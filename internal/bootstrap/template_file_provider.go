@@ -104,7 +104,7 @@ func (p *fileTemplateProvider) CreateTemplate(_ context.Context, req TemplateUps
 		Name:              strings.TrimSpace(req.Name),
 		DisplayName:       strings.TrimSpace(req.DisplayName),
 		OID:               strings.TrimSpace(req.OID),
-		KeyUsage:          req.KeyUsage,
+		KeyUsage:          templateKeyUsage(req.KeyUsage, req.AllowedAlgorithms),
 		ExtendedKeyUsage:  req.ExtendedKeyUsage,
 		AllowedAlgorithms: req.AllowedAlgorithms,
 		MinKeySize:        req.MinKeySize,
@@ -166,7 +166,7 @@ func (p *fileTemplateProvider) ReplaceTemplate(_ context.Context, id string, req
 		items[i].Name = strings.TrimSpace(req.Name)
 		items[i].DisplayName = strings.TrimSpace(req.DisplayName)
 		items[i].OID = strings.TrimSpace(req.OID)
-		items[i].KeyUsage = req.KeyUsage
+		items[i].KeyUsage = templateKeyUsage(req.KeyUsage, req.AllowedAlgorithms)
 		items[i].ExtendedKeyUsage = req.ExtendedKeyUsage
 		items[i].AllowedAlgorithms = req.AllowedAlgorithms
 		items[i].MinKeySize = req.MinKeySize
@@ -233,6 +233,7 @@ func (p *fileTemplateProvider) CloneTemplate(_ context.Context, id string, req T
 	clone.IssuedCount = 0
 	clone.CreatedAt = now
 	clone.UpdatedAt = now
+	clone.KeyUsage = templateKeyUsage(clone.KeyUsage, clone.AllowedAlgorithms)
 
 	items = append(items, clone)
 	if err := p.saveItems(items); err != nil {
@@ -274,6 +275,7 @@ func (p *fileTemplateProvider) PatchTemplate(_ context.Context, id string, req T
 		}
 		if req.AllowedAlgorithms != nil {
 			items[i].AllowedAlgorithms = *req.AllowedAlgorithms
+			items[i].KeyUsage = templateKeyUsage(items[i].KeyUsage, items[i].AllowedAlgorithms)
 		}
 		if req.EnrollmentPermissions != nil {
 			items[i].EnrollmentPermissions = patchPerms
@@ -329,6 +331,11 @@ func (p *fileTemplateProvider) loadItems() ([]TemplateItem, bool) {
 	if err := json.Unmarshal(body, &items); err != nil {
 		logging.Infof("template file fallback: invalid JSON")
 		return nil, false
+	}
+	// Templates saved before templateKeyUsage existed read back as issuance
+	// treats them; the next write of the file stores the corrected value.
+	for i := range items {
+		items[i].KeyUsage = templateKeyUsage(items[i].KeyUsage, items[i].AllowedAlgorithms)
 	}
 	return items, true
 }

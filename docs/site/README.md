@@ -19,6 +19,7 @@ deciding where it goes on the site.
 | `site/features/**`, `site/paths/**`, `site/proof/index.html`, `site/sitemap.xml` | Generated pages. | No, run `build.mjs` |
 | `site/index.html` | Home page. The regions between `<!-- hubs:start/end -->`, `<!-- paths:start/end -->` and `<!-- proof:start/end -->` are generated; the rest is hand-written. | Outside the markers only |
 | `site/style.css`, `site/lightbox.js`, `site/_headers`, `site/_redirects` | Hand-written. | Yes |
+| `site/media/demo-tour.mp4`, `site/media/demo-tour-poster.webp`, `site/og.jpg` | The recorded tour of the five-minute demo (home page and /try/) and the link-preview image every page names in `og:image`. Recorded from a hub seeded with `kryptkeeper demo seed`; re-record when the dashboard changes (ROADMAP SITE-14). | No, re-record |
 | `site/tools/` | `content.mjs` (loading and validation), `build.mjs` (pages and `--check`), `images.mjs` (WebP conversion), `content.test.mjs`. | Yes |
 
 ## Structure
@@ -57,6 +58,12 @@ explicitly unlisted. CI enforces this (`ci-pr`, step "Website in sync with the g
 4. Commit `site/content/hubs.json`, the new `site/shots/U-NN/`, and the regenerated pages
    in the same PR as the feature.
 
+On a walkthrough page, Previous and Next follow the walkthrough's path when it is in exactly
+one path, so a reader on step 1 of "Replace ADCS" is sent to step 2 and not to the next card
+in the hub. A walkthrough in several paths (or none) keeps the hub order, and the buttons say
+which hub they move through. Screenshot frames show the console route only (`/templates`),
+not a made-up host name.
+
 `build.mjs --check` fails when:
 - a spec on disk is on no hub and not in `unlisted` (a new story nobody placed);
 - `hubs.json` names a spec that does not exist;
@@ -64,6 +71,8 @@ explicitly unlisted. CI enforces this (`ci-pr`, step "Website in sync with the g
 - a docs link points at a file missing from this repo, or from the public checkout with `--public`;
 - a generated page on disk differs from what the generator would write, or is stale;
 - with `--shots`, a screenshot a walkthrough needs is missing.
+- a page loads an image, poster or video (`src=`/`poster=` starting with `/`) that is not under `site/`;
+- a page (generated or hand-written) lacks `og:title`, `og:description`, `og:url`, `og:image` or `twitter:card`.
 
 ## Regenerating all screenshots
 

@@ -790,6 +790,10 @@ components:
         key_usage:
           type: array
           items: { type: string }
+          description: >-
+            When allowed_algorithms is set and names no RSA algorithm, keyEncipherment and
+            dataEncipherment are dropped on save and on read, because issuance never puts them on a
+            non-RSA certificate.
         extended_key_usage:
           type: array
           items: { type: string }
@@ -2538,7 +2542,10 @@ paths:
           schema: { type: string }
         - name: status
           in: query
-          schema: { type: string, enum: [active, revoked] }
+          description: >-
+            active = not revoked (expired certificates included); expired = not revoked and past
+            notAfter; revoked; reissue_required = renewal_status reissue_required. Any other value is a 400.
+          schema: { type: string, enum: [active, expired, revoked, reissue_required] }
         # W11-01 estate model (V5/D-106): every certificate carries
         # origin + management_state; both are filterable and returned on
         # every certificate object.

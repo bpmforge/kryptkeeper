@@ -1678,7 +1678,6 @@ export default function Certificates() {
               <option value="active">Active</option>
               <option value="expired">Expired</option>
               <option value="revoked">Revoked</option>
-              <option value="pending">Pending</option>
               <option value="reissue_required">Reissue required</option>
             </Select>
           </label>

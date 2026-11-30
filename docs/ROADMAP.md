@@ -152,6 +152,8 @@ Last updated: 2026-11-18.
 | Walkthrough: use your existing CA (add an issuer, test it, create an external CA, issue over ACME) | The feature is documented in docs/ops/UPSTREAM_CAS.md; the screen-by-screen walkthrough on the website needs a capture run against a lab Vault. | 1.1 | W36-17 |
 | Capture the install-plugin result step showing trust tier and capabilities | The walkthrough stops at the install dialog, so the signed tiers and declared capabilities are described but not shown. | 1.1 | SITE-11 |
 | Recapture a dark 1.0 dashboard cover for "Getting around", and stronger covers for Windows and AD, Approvals and Build your own | The Getting around cover is from an older build, and the other three reuse screens that do not show the feature. | Later | SITE-12 |
+| Hosted read-only copy of the five-minute demo | Every way to try Kryptkeeper needs a clone and Docker, so a phone reader or a cautious evaluator only gets the recorded tour on /try/. A hosted copy needs its own hub, a scheduled reset, read-only sign-in and abuse limits. | Later | SITE-13 |
+| Re-record the demo tour and og:image on each release | site/media/demo-tour.mp4 and site/og.jpg come from a 1.2.1 hub seeded with `kryptkeeper demo seed`; they go stale when the dashboard changes. | Each release | SITE-14 |
 
 ## Accessibility
 

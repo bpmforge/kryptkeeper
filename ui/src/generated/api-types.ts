@@ -6524,6 +6524,7 @@ export interface components {
             display_name?: string;
             /** @description ISO 8601 duration, e.g. P90D */
             validity_period?: string;
+            /** @description When allowed_algorithms is set and names no RSA algorithm, keyEncipherment and dataEncipherment are dropped on save and on read, because issuance never puts them on a non-RSA certificate. */
             key_usage?: string[];
             extended_key_usage?: string[];
             /** @description Vocabulary: RSA-2048|RSA-3072|RSA-4096|ECDSA-P256|ECDSA-P384|Ed25519| ML-DSA-44|ML-DSA-65|ML-DSA-87| Hybrid-ECDSA-P256-ML-DSA-65|Hybrid-ECDSA-P384-ML-DSA-87. A bare family name (RSA, ECDSA, Ed25519) allows any size/curve of that family. Editable via PATCH /api/v1/templates/{id}. */
@@ -8022,7 +8023,8 @@ export interface operations {
                 cursor?: number;
                 q?: string;
                 ca_id?: string;
-                status?: "active" | "revoked";
+                /** @description active = not revoked (expired certificates included); expired = not revoked and past notAfter; revoked; reissue_required = renewal_status reissue_required. Any other value is a 400. */
+                status?: "active" | "expired" | "revoked" | "reissue_required";
                 origin?: "internal" | "imported" | "discovered" | "synced";
                 management_state?: "managed" | "external" | "unmanaged";
                 /** @description `unassigned` keeps active certificates with no owner team (W22-24); the dashboard `certificates.unowned` count is the same predicate. */

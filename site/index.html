@@ -9,11 +9,17 @@
 <meta property="og:description" content="Self-hosted PKI and certificate lifecycle management. Apache 2.0.">
 <meta property="og:url" content="https://kryptkeeper.io/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Kryptkeeper">
+<meta property="og:image" content="https://kryptkeeper.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kryptkeeper dashboard on the seeded demo hub">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css?v=4ace3829ee">
+<link rel="stylesheet" href="/style.css?v=8a6f996db0">
 <script src="/lightbox.js?v=13e3647da7" defer></script>
 </head>
 <body>
@@ -36,7 +42,7 @@
 </header>
 
 <main id="main">
-<div class="hero">
+<div class="hero stacked">
   <div class="stack">
     <span class="label">Open-source PKI · Apache 2.0</span>
     <h1 style="margin-top:1rem">Run your own certificate authority, and stop finding out about expiry from an outage.</h1>
@@ -50,27 +56,12 @@
     <p class="meta-line">Single Go binary · SQLite or PostgreSQL · signed releases</p>
   </div>
 
-  <figure class="chain" aria-label="Example certificate chain managed by Kryptkeeper" style="margin:0">
-    <div class="cert">
-      <div class="kind"><b>Root CA</b><span class="pill ok">dual control</span></div>
-      <dt>Subject</dt><dd>CN=Example Root CA</dd>
-      <dt>Key</dt><dd>ECDSA P-384 · PKCS#11</dd>
-      <dt>Not after</dt><dd>2046-10-12</dd>
-    </div>
-    <div class="link">signs</div>
-    <div class="cert">
-      <div class="kind"><b>Issuing CA</b><span class="pill ok">OCSP · CRL</span></div>
-      <dt>Subject</dt><dd>CN=Example Issuing CA 1</dd>
-      <dt>Key</dt><dd>ML-DSA-65 + ECDSA P-256 (hybrid)</dd>
-      <dt>Not after</dt><dd>2031-10-12</dd>
-    </div>
-    <div class="link">issues via ACME dns-01</div>
-    <div class="cert leaf">
-      <div class="kind"><b>api.example.com</b><span class="pill renew">renews in 12 days</span></div>
-      <dt>Template</dt><dd>tls-server · P90D</dd>
-      <dt>Installed</dt><dd>nginx on 3 hosts · verified</dd>
-      <dt>Owner</dt><dd>platform-team</dd>
-    </div>
+  <figure class="hero-demo">
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>localhost:3000 · the five-minute demo</span></div>
+    <video src="/media/demo-tour.mp4" poster="/media/demo-tour-poster.webp" width="1280" height="800" muted loop playsinline controls preload="metadata" data-autoplay aria-label="A 22-second silent tour of the seeded demo: the dashboard, the certificate list filtered to expired, the discovery scan, and the PQC migration report."></video>
+  </div>
+  <figcaption class="muted">Recorded from the <a href="/try/">five-minute demo</a> on a running hub: two CAs, 40 sample certificates and two scanned servers. Nothing here is a mock-up.</figcaption>
   </figure>
 </div>
 
@@ -89,7 +80,7 @@
     <a class="how-link" href="/features/windows-active-directory/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/templates</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/templates</span></div>
     <a href="/features/windows-active-directory/" tabindex="-1" aria-hidden="true"><img src="/shots/U-10/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Windows and Active Directory screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -101,7 +92,7 @@
     <a class="how-link" href="/features/discovery-inventory/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/discovery</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/discovery</span></div>
     <a href="/features/discovery-inventory/" tabindex="-1" aria-hidden="true"><img src="/shots/U-25/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Discovery and inventory screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -113,7 +104,7 @@
     <a class="how-link" href="/features/automation-enrollment/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/acme</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/acme</span></div>
     <a href="/features/automation-enrollment/" tabindex="-1" aria-hidden="true"><img src="/shots/U-27/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Automation and enrollment screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -125,7 +116,7 @@
     <a class="how-link" href="/features/approvals-guardrails/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/inbox</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/inbox</span></div>
     <a href="/features/approvals-guardrails/" tabindex="-1" aria-hidden="true"><img src="/shots/U-17/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Approvals and guardrails screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -133,7 +124,7 @@
 <div class="more-hubs">
   <h3>Everything else</h3>
   <div class="more-cols">
-<div><span class="label">Set up</span><ul><li><a href="/features/getting-around/">Getting around</a></li><li><a href="/features/certificate-authorities/">Certificate authorities</a></li><li><a href="/features/templates-policy/">Templates and policy</a></li><li><a href="/features/keys-kms/">Keys and KMS</a></li><li><a href="/features/whats-new-1-1/">What's new in 1.1</a></li></ul></div>
+<div><span class="label">Set up</span><ul><li><a href="/features/getting-around/">Getting around</a></li><li><a href="/features/certificate-authorities/">Certificate authorities</a></li><li><a href="/features/templates-policy/">Templates and policy</a></li><li><a href="/features/keys-kms/">Keys and KMS</a></li><li><a href="/features/whats-new-1-2/">What's new in 1.2</a></li><li><a href="/features/whats-new-1-1/">What's new in 1.1</a></li></ul></div>
 <div><span class="label">Issue and renew</span><ul><li><a href="/features/linux-macos-hosts/">Linux and macOS hosts</a></li><li><a href="/features/issuing-certificates/">Issuing certificates</a></li><li><a href="/features/lifecycle/">Renewal and revocation</a></li></ul></div>
 <div><span class="label">Visibility</span><ul><li><a href="/features/alerts-notifications/">Alerts and notifications</a></li><li><a href="/features/compliance-risk/">Compliance, risk and post-quantum</a></li></ul></div>
 <div><span class="label">Govern and extend</span><ul><li><a href="/features/build-your-own/">Build your own integrations</a></li><li><a href="/features/access-tenancy/">Access and tenancy</a></li><li><a href="/features/machine-identity/">Machine and workload identity</a></li></ul></div>
@@ -284,6 +275,16 @@ document.querySelectorAll("button.copy").forEach(function (btn) {
       navigator.clipboard.writeText(text).then(function () { done("Copied"); }, selectIt);
     } else { selectIt(); }
   });
+});
+</script>
+<script>
+// Autoplay the muted demo loop unless the visitor asked for reduced motion;
+// then (and without JavaScript) it waits for a press of play. Controls stay on
+// so a phone reader can open it full screen.
+document.querySelectorAll("video[data-autoplay]").forEach(function (v) {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var p = v.play();
+  if (p && p.catch) p.catch(function () {});
 });
 </script>
 </body>

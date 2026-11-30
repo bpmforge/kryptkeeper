@@ -154,10 +154,10 @@ test("validate rejects a missing thumbSpec and malformed crops", () => {
 
 test("frameRoute uses the first goTo step of a spec cover, the route of a file cover, else the bare host", () => {
   const specs = new Map([["U-10", { steps: [{ action: "click", target: { url: "/x" } }, { action: "goTo", target: { url: "/templates" } }, { action: "goTo", target: { url: "/later" } }] }], ["U-11", { steps: [{ action: "click" }] }]]);
-  assert.equal(frameRoute({ cover: { spec: "U-10" } }, specs), "kryptkeeper.example.com/templates");
-  assert.equal(frameRoute({ cover: { spec: "U-11" } }, specs), "kryptkeeper.example.com");
-  assert.equal(frameRoute({ cover: { file: "/screens/a.webp", width: 1, height: 1, route: "/" } }, specs), "kryptkeeper.example.com/");
-  assert.equal(frameRoute({ cover: { file: "/screens/a.webp", width: 1, height: 1 } }, specs), "kryptkeeper.example.com");
+  assert.equal(frameRoute({ cover: { spec: "U-10" } }, specs), "/templates");
+  assert.equal(frameRoute({ cover: { spec: "U-11" } }, specs), "/");
+  assert.equal(frameRoute({ cover: { file: "/screens/a.webp", width: 1, height: 1, route: "/" } }, specs), "/");
+  assert.equal(frameRoute({ cover: { file: "/screens/a.webp", width: 1, height: 1 } }, specs), "/");
 });
 
 test("thumbImage defaults to the last image and honours a thumb override", () => {

@@ -74,6 +74,7 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
 | U-62 | Push a CA bundle to host trust stores (second approver) | PKI admin | MULTI-USER |
 | U-63 | Start a post-quantum migration wave with a target algorithm | PKI admin | - |
 | U-64 | Install onto SQL Server, Remote Desktop or Exchange over WinRM | PKI admin | LAB |
+| U-65 | Fix subject components on a template for ACME under a name-constrained CA | PKI admin | - |
 
 ### U-01: Sign in and find your way around
 
@@ -910,6 +911,20 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
   5. "Next" -> review · "Finish" -> "Target created"
 - **Capture:** each wizard step; credential form; target created
 - **States exercised:** `S-target-setup`
+
+### U-65: Fix subject components on a template for ACME under a name-constrained CA
+
+- **Persona / role:** PKI admin
+- **Preconditions:** None (works on the demo seed). Issuing through ACME under a CA with directoryName name constraints is covered in `docs/ops/ACME_NAME_CONSTRAINTS.md`.
+- **Flags:** none
+- **Steps:**
+  1. `/templates` · button "New template" -> dialog
+  2. inputs "Name (identifier)", "Display name", "Validity period", "Extended key usage", "Allowed algorithms"
+  3. input "Fixed subject components" -> `DC=foo,DC=bar` (DC, O, OU, L, ST or C, appended after the CN on every certificate)
+  4. button "Create" -> "Template created"
+  5. click the template row -> detail panel "Subject" reads `CN=<requested>,DC=foo,DC=bar`
+- **Capture:** templates list; filled dialog including the fixed components; created; template detail
+- **States exercised:** `S-templates`, `S-templates-dlg-create`
 
 ## 2. Element claim table
 

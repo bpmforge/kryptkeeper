@@ -102,17 +102,11 @@ nav.top a:hover { color: var(--fg); }
 .btn:hover { border-color: var(--accent); }
 .meta-line { margin-top: 1.25rem; font: 400 var(--step--1)/1.5 var(--font-mono); color: var(--muted); }
 
-/* Certificate chain: the product's own subject matter, shown as the hero image */
-.chain { display: flex; flex-direction: column; gap: 0; font-family: var(--font-mono); font-size: 0.8rem; }
-.cert {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-  padding: 0.9rem 1rem; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1rem;
-}
-.cert .kind { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
-.cert .kind b { font: 600 0.85rem/1 var(--font-body); color: var(--fg); }
-.cert dt { color: var(--muted); }
-.cert dd { margin: 0; color: var(--fg); overflow-wrap: anywhere; }
-.cert.leaf { border-color: var(--accent); }
+/* Hero: copy above, the recorded demo below at a size where its text is readable */
+.hero.stacked { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+.hero-demo, .demo-video { margin: 0; }
+.hero-demo figcaption { margin-top: 0.75rem; font-size: var(--step--1); }
+.frame video { display: block; width: 100%; height: auto; background: var(--surface); }
 .pill { font: 500 0.7rem/1 var(--font-mono); padding: 0.25rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; }
 .pill.ok { color: var(--ok); }
 .pill.renew { color: var(--accent-2); }
@@ -172,10 +166,6 @@ footer .addr { font-family: var(--font-mono); color: var(--fg); user-select: all
   .caps, .maturity { grid-template-columns: minmax(0, 1fr); }
   nav.top { display: none; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .cert.leaf .pill.renew { animation: pulse 2.4s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity: 0.55; } }
-}
 
 .chapter { padding-block: 3rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2.5rem; }
 .chapter > header { display: flex; flex-direction: column; gap: 0.6rem; max-width: 42rem; }
@@ -196,11 +186,10 @@ footer .addr { font-family: var(--font-mono); color: var(--fg); user-select: all
 /* Elevation: dark stone surfaces sit too close to the page background, so
    framed content (screenshots, certificate cards, code, tables) gets a lighter
    edge and a soft shadow to lift it off the page. */
-.frame, .cert, .code, .table-scroll {
+.frame, .code, .table-scroll {
   border-color: var(--edge);
   box-shadow: var(--shadow);
 }
-.cert.leaf { border-color: var(--accent); }
 .frame .bar { background: var(--surface-2); }
 .btn { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
 

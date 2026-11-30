@@ -4,6 +4,8 @@
 
 package bootstrap
 
+import "time"
+
 // The one counting rule for "how many certificates do we have".
 //
 // An ACTIVE certificate is one that has not been revoked and has not been
@@ -32,6 +34,49 @@ func isActiveCertificate(item *CertificateItem) bool {
 	return item.RevokedAt == nil &&
 		item.RenewalStatus != string(RenewalStatusRevoked) &&
 		item.RenewalStatus != string(RenewalStatusRenewed)
+}
+
+// Certificate list status filter values (?status=). They are derived states,
+// not the renewal_status column: before this list existed, a value the hub did
+// not know (the console offered "expired") was ignored and the whole inventory
+// came back under an "Expired" filter.
+const (
+	certStatusActive          = "active"
+	certStatusExpired         = "expired"
+	certStatusRevoked         = "revoked"
+	certStatusReissueRequired = "reissue_required"
+)
+
+func validCertStatusFilter(s string) bool {
+	switch s {
+	case certStatusActive, certStatusExpired, certStatusRevoked, certStatusReissueRequired:
+		return true
+	}
+	return false
+}
+
+// matchesCertStatus is the one meaning of the list status filter, shared by
+// the CA-backed index and the file provider. "active" keeps its existing
+// meaning (not revoked), so an expired certificate is both active and expired:
+// it still needs replacing, which is what the active-certificate rule above
+// counts it for. "expired" is not revoked and past its notAfter.
+func matchesCertStatus(item *CertificateItem, status string, now time.Time) bool {
+	revoked := item.RevokedAt != nil
+	switch status {
+	case certStatusActive:
+		return !revoked
+	case certStatusRevoked:
+		return revoked
+	case certStatusExpired:
+		if revoked {
+			return false
+		}
+		until, err := time.Parse(time.RFC3339, item.ValidUntil)
+		return err == nil && !now.Before(until)
+	case certStatusReissueRequired:
+		return item.RenewalStatus == string(RenewalStatusReissueRequired)
+	}
+	return false
 }
 
 // ownerFilterUnassigned is the only value of the list `owner` filter.

@@ -8,6 +8,17 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+Thanks to [@adamdotenv](https://x.com/adamdotenv) for an outside review of kryptkeeper.io: the demo recording, link previews and path-following Next buttons below came from it, and so did the sweep that found the other fixes in this release.
+
+### Fixed
+
+- The certificate list's status filter selects expired and reissue-required certificates. It knew only `active` and `revoked`, so the console's **Expired** filter, and the dashboard's Expired card that links to it, showed the whole inventory. An unknown `status` value is now a 400 instead of being ignored, and the console no longer offers **Pending**, which matched nothing.
+- A template whose allowed algorithms include no RSA key no longer lists `keyEncipherment` or `dataEncipherment` in its key usage. Issuance already left them off every non-RSA certificate (RFC 5480, RFC 8410, the ML-DSA profile), so an ECDSA-only template showed key usage it could never issue. New and edited templates are saved without them, and templates saved earlier read back the same way.
+
+### Other changes
+
+- Website: the home page and /try/ show a recorded tour of the seeded demo hub instead of a hand-drawn certificate chain; every page has a link-preview image; Previous and Next on a walkthrough follow its path; the What's new in 1.2 cover image is back; /try/ names the PQC Migration page correctly.
+
 ## [1.2.1] - 2026-11-19
 
 Release notes: [docs/release/RELEASE_NOTES_v1.2.1.md](docs/release/RELEASE_NOTES_v1.2.1.md).

@@ -299,6 +299,10 @@ func registerCertificateHandlers(mux *http.ServeMux, auth *Authenticator, provid
 			writeBadRequest(w, "trust_class must be one of managed, public, private_other, self_signed, unknown")
 			return
 		}
+		if query.Status != "" && !validCertStatusFilter(query.Status) {
+			writeBadRequest(w, "status must be one of active, expired, revoked, reissue_required")
+			return
+		}
 		if query.SunsetGroup != "" {
 			if _, ok := sunsetRuleByID(query.SunsetGroup); !ok {
 				writeBadRequest(w, "sunset_group must be an id from GET /reports/algorithm-sunset groups")

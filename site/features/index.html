@@ -9,11 +9,17 @@
 <meta property="og:description" content="Every area of Kryptkeeper with step-by-step walkthroughs and screenshots from a running hub.">
 <meta property="og:url" content="https://kryptkeeper.io/features/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Kryptkeeper">
+<meta property="og:image" content="https://kryptkeeper.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kryptkeeper dashboard on the seeded demo hub">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css?v=4ace3829ee">
+<link rel="stylesheet" href="/style.css?v=8a6f996db0">
 <script src="/lightbox.js?v=13e3647da7" defer></script>
 </head>
 <body>
@@ -39,7 +45,7 @@
 <div class="crumb-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li aria-current="page">Features</li></ol></nav></div>
 <header class="page-head">
   <h1>Features</h1>
-  <p class="lede">17 areas of the product, each shown on real screens from a running hub. Open one to follow it step by step, in the order you would do the work.</p>
+  <p class="lede">18 areas of the product, each shown on real screens from a running hub. Open one to follow it step by step, in the order you would do the work.</p>
   <nav class="band-jump" aria-label="Jump to a group"><a href="#setup">Set up</a><a href="#issue">Issue and renew</a><a href="#see">Visibility</a><a href="#govern">Govern and extend</a></nav>
 </header>
 <section class="chapter" id="setup">
@@ -56,7 +62,7 @@
     <a class="how-link" href="/features/getting-around/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/</span></div>
     <a href="/features/getting-around/" tabindex="-1" aria-hidden="true"><img src="/screens/01-dashboard.webp" width="2880" height="1800" loading="lazy" decoding="async" alt="Getting around screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -68,7 +74,7 @@
     <a class="how-link" href="/features/certificate-authorities/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/cas</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/cas</span></div>
     <a href="/features/certificate-authorities/" tabindex="-1" aria-hidden="true"><img src="/shots/U-07/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Certificate authorities screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -80,7 +86,7 @@
     <a class="how-link" href="/features/templates-policy/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/policies</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/policies</span></div>
     <a href="/features/templates-policy/" tabindex="-1" aria-hidden="true"><img src="/shots/U-42/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Templates and policy screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -92,11 +98,23 @@
     <a class="how-link" href="/features/keys-kms/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/keys</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/keys</span></div>
     <a href="/features/keys-kms/" tabindex="-1" aria-hidden="true"><img src="/shots/U-48/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Keys and KMS screen in Kryptkeeper"></a>
   </div>
 </figure>
 <figure class="shot">
+  <figcaption>
+    <h3><a href="/features/whats-new-1-2/">What's new in 1.2</a></h3>
+    <p>ACME clients that only send a CN now fit a CA with name constraints.</p>
+    <p>Version 1.2 lets a template fix subject components such as DC, O, OU, L, ST and C, appended after the CN of every certificate issued under it. ACME clients can only send a CN, so this is how they fit an issuing CA with directoryName name constraints. The CA also refuses, before it signs, any certificate its issuing CA's name constraints would make invalid. Version 1.2.1 is a patch release. These walkthroughs show each screen that exists in the console today.</p>
+    <a class="how-link" href="/features/whats-new-1-2/">How it works &rarr;</a>
+  </figcaption>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>/templates</span></div>
+    <a href="/features/whats-new-1-2/" tabindex="-1" aria-hidden="true"><img src="/shots/U-65/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.2 screen in Kryptkeeper"></a>
+  </div>
+</figure>
+<figure class="shot flip">
   <figcaption>
     <h3><a href="/features/whats-new-1-1/">What's new in 1.1</a></h3>
     <p>Keep your CA, trust it everywhere, and get ahead of post-quantum.</p>
@@ -104,7 +122,7 @@
     <a class="how-link" href="/features/whats-new-1-1/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/agents</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/agents</span></div>
     <a href="/features/whats-new-1-1/" tabindex="-1" aria-hidden="true"><img src="/shots/U-62/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.1 screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -123,7 +141,7 @@
     <a class="how-link" href="/features/windows-active-directory/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/templates</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/templates</span></div>
     <a href="/features/windows-active-directory/" tabindex="-1" aria-hidden="true"><img src="/shots/U-10/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Windows and Active Directory screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -135,7 +153,7 @@
     <a class="how-link" href="/features/linux-macos-hosts/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/targets/setup</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/targets/setup</span></div>
     <a href="/features/linux-macos-hosts/" tabindex="-1" aria-hidden="true"><img src="/shots/U-29/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Linux and macOS hosts screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -147,7 +165,7 @@
     <a class="how-link" href="/features/issuing-certificates/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/certificates</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/certificates</span></div>
     <a href="/features/issuing-certificates/" tabindex="-1" aria-hidden="true"><img src="/shots/U-16/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Issuing certificates screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -159,7 +177,7 @@
     <a class="how-link" href="/features/lifecycle/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/certificates</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/certificates</span></div>
     <a href="/features/lifecycle/" tabindex="-1" aria-hidden="true"><img src="/shots/U-22/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Renewal and revocation screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -171,7 +189,7 @@
     <a class="how-link" href="/features/automation-enrollment/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/acme</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/acme</span></div>
     <a href="/features/automation-enrollment/" tabindex="-1" aria-hidden="true"><img src="/shots/U-27/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Automation and enrollment screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -190,7 +208,7 @@
     <a class="how-link" href="/features/discovery-inventory/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/discovery</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/discovery</span></div>
     <a href="/features/discovery-inventory/" tabindex="-1" aria-hidden="true"><img src="/shots/U-25/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Discovery and inventory screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -202,7 +220,7 @@
     <a class="how-link" href="/features/alerts-notifications/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/alerts</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/alerts</span></div>
     <a href="/features/alerts-notifications/" tabindex="-1" aria-hidden="true"><img src="/shots/U-36/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Alerts and notifications screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -214,7 +232,7 @@
     <a class="how-link" href="/features/compliance-risk/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/crypto-posture</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/crypto-posture</span></div>
     <a href="/features/compliance-risk/" tabindex="-1" aria-hidden="true"><img src="/shots/U-55/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Compliance, risk and post-quantum screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -233,7 +251,7 @@
     <a class="how-link" href="/features/approvals-guardrails/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/inbox</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/inbox</span></div>
     <a href="/features/approvals-guardrails/" tabindex="-1" aria-hidden="true"><img src="/shots/U-17/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Approvals and guardrails screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -245,7 +263,7 @@
     <a class="how-link" href="/features/build-your-own/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/settings</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/settings</span></div>
     <a href="/features/build-your-own/" tabindex="-1" aria-hidden="true"><img src="/shots/U-58b/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Build your own integrations screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -257,7 +275,7 @@
     <a class="how-link" href="/features/access-tenancy/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/roles</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/roles</span></div>
     <a href="/features/access-tenancy/" tabindex="-1" aria-hidden="true"><img src="/shots/U-39/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Access and tenancy screen in Kryptkeeper"></a>
   </div>
 </figure>
@@ -269,7 +287,7 @@
     <a class="how-link" href="/features/machine-identity/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/nhi</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/nhi</span></div>
     <a href="/features/machine-identity/" tabindex="-1" aria-hidden="true"><img src="/shots/U-43/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="Machine and workload identity screen in Kryptkeeper"></a>
   </div>
 </figure>

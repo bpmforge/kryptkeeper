@@ -82,7 +82,8 @@ export function coverImage(hub) {
   return { spec: null, src: null, href: c.file, width: c.width, height: c.height, crop: null };
 }
 
-export const HOST = "kryptkeeper.example.com";
+// The frame bar shows only the console route. It used to read
+// "kryptkeeper.example.com/...", which made real screenshots look like mock-ups.
 
 /** Route shown in a .frame bar for a hub cover: the first goTo step of a spec cover, a file cover's route, else the bare host. */
 export function frameRoute(hub, specs) {
@@ -92,7 +93,7 @@ export function frameRoute(hub, specs) {
     const step = specs?.get(c.spec)?.steps?.find((s) => s.action === "goTo" && s.target?.url);
     route = step?.target.url;
   }
-  return `${HOST}${route ?? ""}`;
+  return route || "/";
 }
 
 /** The steps of `spec` that walkthrough `w` shows, in order: [{ step, n }] where n is the step's number in the spec. */

@@ -86,6 +86,7 @@ func filterFileCertificates(items []CertificateItem, query CertificateListQuery)
 		}
 	}
 
+	now := time.Now()
 	filtered := make([]CertificateItem, 0, len(items))
 	for _, item := range items {
 		if query.CAID != "" && item.CAID != query.CAID {
@@ -112,7 +113,7 @@ func filterFileCertificates(items []CertificateItem, query CertificateListQuery)
 		if query.TeamID != "" && item.TeamID != query.TeamID {
 			continue
 		}
-		if query.Status != "" && item.RenewalStatus != query.Status {
+		if query.Status != "" && !matchesCertStatus(&item, query.Status, now) {
 			continue
 		}
 		if len(gradeSet) > 0 && !gradeSet[strings.ToUpper(strings.TrimSpace(item.Grade))] {

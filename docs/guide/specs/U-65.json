@@ -1,0 +1,335 @@
+{
+  "task": "U-65",
+  "title": "Fix subject components on a template for ACME under a name-constrained CA",
+  "sourceStory": "STORIES.md#u-65",
+  "persona": "ada.admin (pki-admin)",
+  "steps": [
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/templates"
+      },
+      "caption": "Open /templates",
+      "slug": "templates-list",
+      "expect": {
+        "role": "button",
+        "name": "New template"
+      },
+      "n": 1,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/01-templates-list.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "New template"
+      },
+      "caption": "Click **New template**",
+      "slug": "new-template-dialog",
+      "expect": {
+        "role": "heading",
+        "name": "New template"
+      },
+      "n": 2,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/02-new-template-dialog.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Name (identifier)",
+        "within": "[role=dialog]"
+      },
+      "caption": "Fill **Name (identifier)** with \"acme-name-constrained\"",
+      "slug": "template-name",
+      "value": "acme-name-constrained",
+      "n": 3,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/03-template-name.png",
+        "annotated": "docs/guide/screenshots/U-65/03-template-name-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 405,
+          "y": 142,
+          "w": 630,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Display name",
+        "within": "[role=dialog]"
+      },
+      "caption": "Fill **Display name** with \"ACME (name-constrained CA)\"",
+      "slug": "display-name",
+      "value": "ACME (name-constrained CA)",
+      "n": 4,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/04-display-name.png",
+        "annotated": "docs/guide/screenshots/U-65/04-display-name-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 405,
+          "y": 212,
+          "w": 630,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Validity period",
+        "within": "[role=dialog]"
+      },
+      "caption": "Fill **Validity period** with \"90d\"",
+      "slug": "validity-period",
+      "value": "90d",
+      "n": 5,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/05-validity-period.png",
+        "annotated": "docs/guide/screenshots/U-65/05-validity-period-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 405,
+          "y": 282,
+          "w": 630,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Extended key usage",
+        "within": "[role=dialog]"
+      },
+      "caption": "Fill **Extended key usage** with \"serverAuth\"",
+      "slug": "extended-key-usage",
+      "value": "serverAuth",
+      "n": 6,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/06-extended-key-usage.png",
+        "annotated": "docs/guide/screenshots/U-65/06-extended-key-usage-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 405,
+          "y": 352,
+          "w": 630,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Allowed algorithms",
+        "within": "[role=dialog]"
+      },
+      "caption": "Fill **Allowed algorithms** with \"ECDSA-P256\"",
+      "slug": "allowed-algorithms",
+      "value": "ECDSA-P256",
+      "n": 7,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/07-allowed-algorithms.png",
+        "annotated": "docs/guide/screenshots/U-65/07-allowed-algorithms-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 405,
+          "y": 422,
+          "w": 630,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Fixed subject components",
+        "within": "[role=dialog]"
+      },
+      "caption": "Fill **Fixed subject components** with \"DC=foo,DC=bar\"",
+      "slug": "fixed-subject-components",
+      "value": "DC=foo,DC=bar",
+      "n": 8,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/08-fixed-subject-components.png",
+        "annotated": "docs/guide/screenshots/U-65/08-fixed-subject-components-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 418,
+          "y": 792,
+          "w": 604,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Create",
+        "exact": true,
+        "within": "[role=dialog]"
+      },
+      "caption": "Click **Create**",
+      "slug": "template-created",
+      "expect": {
+        "text": "Template created"
+      },
+      "n": 9,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/09-template-created.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "css": "tr",
+        "filterText": "ACME (name-constrained CA)"
+      },
+      "caption": "Click the new template row",
+      "slug": "template-detail-subject",
+      "expect": {
+        "text": "CN=<requested>,DC=foo,DC=bar"
+      },
+      "n": 10,
+      "capture": {
+        "file": "docs/guide/screenshots/U-65/10-template-detail-subject.png",
+        "annotated": "docs/guide/screenshots/U-65/10-template-detail-subject-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 266,
+          "y": 604,
+          "w": 587,
+          "h": 47
+        }
+      }
+    }
+  ],
+  "lastRun": {
+    "at": "2026-11-19T18:07:11.464Z",
+    "base": "http://127.0.0.1:14465",
+    "theme": "light",
+    "viewport": "1440x900",
+    "task": "U-65",
+    "steps": 10,
+    "shots": 10,
+    "annotated": 7,
+    "blocked": 0,
+    "retries": 0,
+    "errors": [],
+    "finalUrl": "/templates"
+  }
+}

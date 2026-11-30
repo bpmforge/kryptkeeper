@@ -5,15 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Try Kryptkeeper in five minutes · Kryptkeeper</title>
 <meta name="description" content="One command starts a Kryptkeeper hub with labelled demo data: two CAs, about 40 certificates in mixed states, and a discovery scan. Nothing to configure, and one command removes it.">
-<meta property="og:title" content="Try Kryptkeeper in five minutes">
+<meta property="og:title" content="Try Kryptkeeper in five minutes · Kryptkeeper">
 <meta property="og:description" content="One command, a seeded hub on localhost, and a one-click reset.">
 <meta property="og:url" content="https://kryptkeeper.io/try/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Kryptkeeper">
+<meta property="og:image" content="https://kryptkeeper.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kryptkeeper dashboard on the seeded demo hub">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css?v=4ace3829ee">
+<link rel="stylesheet" href="/style.css?v=8a6f996db0">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,9 +47,20 @@
   <p class="lede">One command starts a hub with sample data, so the first screen you see is a working estate instead of an empty console. Everything it creates is labelled <code>demo=true</code>, and one command removes it.</p>
 </header>
 
+<section aria-labelledby="see-it">
+  <h2 id="see-it">See it before you install</h2>
+  <p>This is the demo below, recorded on a running hub: the dashboard, the certificate list filtered to the expired one, the discovery scan of the two demo servers, and the PQC migration report. On a phone, this is the way to see it; the install needs a computer with Docker.</p>
+  <figure class="demo-video">
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>localhost:3000</span></div>
+    <video src="/media/demo-tour.mp4" poster="/media/demo-tour-poster.webp" width="1280" height="800" muted loop playsinline controls preload="metadata" data-autoplay aria-label="A 22-second silent tour of the seeded demo: the dashboard, the certificate list filtered to expired, the discovery scan, and the PQC migration report."></video>
+  </div>
+  </figure>
+</section>
+
 <section>
   <h2>1. Start it</h2>
-  <p>You need Docker (or Podman) with Compose. The first run pulls five small images; after that it starts in about ten seconds.</p>
+  <p>You need Docker (or Podman) with Compose. The first run pulls four small images; after that it starts in about ten seconds.</p>
   <div class="code">
     <button class="copy" type="button" data-copy="up">Copy</button>
 <pre id="up">git clone https://github.com/bpmforge/kryptkeeper.git
@@ -56,7 +73,7 @@ docker compose -f deploy/try/compose.yaml up</pre>
 <section>
   <h2>2. Sign in</h2>
   <p>Open <code>http://localhost:3000</code> and sign in as <code>admin@demo.test</code> with the password <code>kryptkeeper-demo</code>. You land on a dashboard with two CAs, about 40 certificates (active, expiring within two weeks, expired, revoked, and one with a weak 1024-bit RSA key and a SHA-1 signature), plus the two certificates the hub found on the demo servers. A banner marks it all as demo data.</p>
-  <p>A good first tour: <strong>Certificates</strong> to filter by state, <strong>Discovery</strong> for the two servers that were scanned, and <strong>Compliance</strong> to see which certificates are not quantum-safe.</p>
+  <p>A good first tour: <strong>Certificates</strong> to filter by state, <strong>Discovery</strong> for the two servers that were scanned, and <strong>PQC Migration</strong> (under Analysis) to see which certificates are not quantum-safe.</p>
 </section>
 
 <section>
@@ -111,6 +128,16 @@ document.querySelectorAll("button.copy").forEach(function (btn) {
       navigator.clipboard.writeText(text).then(function () { done("Copied"); }, selectIt);
     } else { selectIt(); }
   });
+});
+</script>
+<script>
+// Autoplay the muted demo loop unless the visitor asked for reduced motion;
+// then (and without JavaScript) it waits for a press of play. Controls stay on
+// so a phone reader can open it full screen.
+document.querySelectorAll("video[data-autoplay]").forEach(function (v) {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var p = v.play();
+  if (p && p.catch) p.catch(function () {});
 });
 </script>
 </body>

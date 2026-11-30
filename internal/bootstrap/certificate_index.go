@@ -10,6 +10,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"time"
 )
 
 // maxCertificatePageSize is the HTTP list contract's page cap. It is a
@@ -45,7 +46,7 @@ func newCertFilter(q CertificateListQuery) certFilter {
 // a page be served from the order index without scanning.
 func (f certFilter) matchesAll() bool {
 	return f.caID == "" && f.templateID == "" && f.teamID == "" && f.origin == "" && f.managementState == "" && f.trustClass == "" && f.owner == "" && f.sunsetGroup == "" &&
-		f.qLower == "" && f.status != "active" && f.status != "revoked"
+		f.qLower == "" && f.status == ""
 }
 
 func (f certFilter) matches(item *CertificateItem) bool {
@@ -58,15 +59,8 @@ func (f certFilter) matches(item *CertificateItem) bool {
 	if f.teamID != "" && item.TeamID != f.teamID {
 		return false
 	}
-	switch f.status {
-	case "active":
-		if item.RevokedAt != nil {
-			return false
-		}
-	case "revoked":
-		if item.RevokedAt == nil {
-			return false
-		}
+	if f.status != "" && !matchesCertStatus(item, f.status, time.Now()) {
+		return false
 	}
 	if f.qLower != "" && !strings.Contains(strings.ToLower(item.CommonName), f.qLower) {
 		return false

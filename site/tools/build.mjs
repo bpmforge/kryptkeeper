@@ -85,6 +85,18 @@ const FOOTER = `<footer class="site">
   </div>
 </footer>`;
 
+// Link previews (Reddit, X, Slack, chat apps): every page shares one real
+// screenshot of the seeded demo dashboard. Hand-written pages carry the same
+// tags, and --check fails on any page without them.
+const OG_IMAGE = { src: "/og.jpg", width: 1200, height: 630, alt: "The Kryptkeeper dashboard on the seeded demo hub" };
+const SOCIAL_TAGS = `<meta property="og:site_name" content="Kryptkeeper">
+<meta property="og:image" content="${BASE}${OG_IMAGE.src}">
+<meta property="og:image:width" content="${OG_IMAGE.width}">
+<meta property="og:image:height" content="${OG_IMAGE.height}">
+<meta property="og:image:alt" content="${OG_IMAGE.alt}">
+<meta name="twitter:card" content="summary_large_image">`;
+const REQUIRED_META = ["og:title", "og:description", "og:url", "og:image", "twitter:card"];
+
 function page({ title, description, url, body, canonical }) {
   const full = `${title} · Kryptkeeper`;
   return `<!doctype html>
@@ -98,6 +110,7 @@ function page({ title, description, url, body, canonical }) {
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${BASE}${url}">
 <meta property="og:type" content="website">
+${SOCIAL_TAGS}
 ${canonical ? `<link rel="canonical" href="${BASE}${canonical}">\n` : ""}<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -269,18 +282,38 @@ function walkthroughPage(hub, w, idx) {
     ? ws.map((s) => `<section class="part"><h2>${esc(partTitle(s))}</h2><p class="as">As ${rolePill(s)}</p>\n${stepList(w, s)}</section>`).join("\n")
     : ws.map((s) => stepList(w, s)).join("\n");
   const as = !multi && ws[0] ? `<p class="as">As ${rolePill(ws[0])}</p>` : "";
-  const prev = hub.walkthroughs[idx - 1];
-  const next = hub.walkthroughs[idx + 1];
   const key = wKey(hub, w);
-  const pathNext = pathsUsing(key).map(({ p, i }) => p.steps[i + 1]);
-  const showNext = next && !pathNext.includes(wKey(hub, next));
-  const pager = `<nav class="pager" aria-label="More in ${esc(hub.title)}">${prev ? `<a class="prev" href="${wUrl(hub, prev)}"><span class="label">Previous</span>${esc(prev.title)}</a>` : "<span></span>"}${showNext ? `<a class="next" href="${wUrl(hub, next)}"><span class="label">Next</span>${esc(next.title)}</a>` : "<span></span>"}</nav>`;
-  const used = pathsUsing(key).map(({ p, i }) => {
+  const inPaths = pathsUsing(key);
+  // Previous/Next must not lead off the route the reader is on. A walkthrough
+  // in exactly one path steps through that path (an ADCS admin on step 1 of
+  // "Replace ADCS" goes to step 2, not to the next card in the hub). One in
+  // several paths keeps the hub order, says so on the buttons, and lists each
+  // path's next step in the box above. One in no path keeps the hub order.
+  const onePath = inPaths.length === 1 ? inPaths[0] : null;
+  const pagerLink = (cls, label, target) => target
+    ? `<a class="${cls}" href="${wUrl(target.hub, target.w)}"><span class="label">${esc(label)}</span>${esc(target.w.title)}</a>`
+    : "<span></span>";
+  let pager;
+  if (onePath) {
+    const { p, i } = onePath;
+    const prevStep = i > 0 ? walkthroughByKey(p.steps[i - 1]) : null;
+    const nextStep = p.steps[i + 1] ? walkthroughByKey(p.steps[i + 1]) : null;
+    // Step 1 has no previous walkthrough, so its back button returns to the path itself.
+    const back = prevStep ? pagerLink("prev", `Previous in ${p.title}`, prevStep) : `<a class="prev" href="/paths/${p.id}/"><span class="label">Back to the path</span>${esc(p.title)}</a>`;
+    pager = `<nav class="pager" aria-label="Steps in ${esc(p.title)}">${back}${pagerLink("next", `Next in ${p.title}`, nextStep)}</nav>`;
+  } else {
+    const prev = hub.walkthroughs[idx - 1];
+    const next = hub.walkthroughs[idx + 1];
+    const at = (x) => (x ? { hub, w: x } : null);
+    pager = `<nav class="pager" aria-label="More in ${esc(hub.title)}">${pagerLink("prev", `Previous in ${hub.title}`, at(prev))}${pagerLink("next", `Next in ${hub.title}`, at(next))}</nav>`;
+  }
+  const used = inPaths.map(({ p, i }) => {
+    if (onePath) return `<li>Step ${i + 1} of ${p.steps.length} in <a href="/paths/${p.id}/">${esc(p.title)}</a>.${p.steps[i + 1] ? "" : ` <span class="muted">Last step.</span>`}</li>`;
     const nextStep = p.steps[i + 1] && walkthroughByKey(p.steps[i + 1]);
     const link = nextStep ? ` <a href="${wUrl(nextStep.hub, nextStep.w)}">Next: ${esc(nextStep.w.title)} →</a>` : ` <span class="muted">Last step.</span>`;
     return `<li>Step ${i + 1} of ${p.steps.length} in <a href="/paths/${p.id}/">${esc(p.title)}</a>.${link}</li>`;
   });
-  const usedBox = used.length ? `<aside class="path-box" aria-labelledby="in-paths"><h2 id="in-paths">Part of these paths</h2><ul>${used.join("")}</ul></aside>\n` : "";
+  const usedBox = used.length ? `<aside class="path-box" aria-labelledby="in-paths"><h2 id="in-paths">${onePath ? "Part of a path" : "Part of these paths"}</h2><ul>${used.join("")}</ul></aside>\n` : "";
   const docs = hub.docs?.length
     ? `<aside class="path-box" aria-labelledby="hub-docs"><h2 id="hub-docs">Docs for ${esc(hub.title)}</h2><ul class="link-list">${hub.docs.map((d) => `<li><a href="${esc(docUrl(d))}">${esc(d.title)}</a></li>`).join("")}</ul></aside>\n`
     : "";
@@ -512,6 +545,20 @@ function listGenerated() {
 }
 
 const errors = validate(content, ROOT, { shotsDir: opt("--shots"), publicRoot: opt("--public") });
+for (const [rel, text] of out) {
+  if (!rel.endsWith(".html") || rel.startsWith("proof/records/")) continue;
+  const missing = REQUIRED_META.filter((m) => !text.includes(`"${m}"`));
+  if (missing.length) errors.push(`site/${rel} is missing link-preview tags: ${missing.join(", ")}`);
+}
+if (!fs.existsSync(path.join(SITE, OG_IMAGE.src))) errors.push(`site${OG_IMAGE.src} (the og:image) is missing`);
+// Every image, poster and video a page loads must be on disk: the 1.2 hub went
+// live with a cover (shots/U-65/cover-dark.webp) that images.mjs never wrote.
+for (const [rel, text] of out) {
+  if (!rel.endsWith(".html")) continue;
+  for (const m of text.matchAll(/\b(?:src|poster)="(\/[^"?#]+)"/g)) {
+    if (!fs.existsSync(path.join(SITE, m[1]))) errors.push(`site/${rel} loads ${m[1]}, which is not under site/`);
+  }
+}
 const stale = listGenerated().filter((f) => !out.has(f));
 for (const [rel, text] of out) {
   // The proof page quotes dated records about earlier releases on purpose

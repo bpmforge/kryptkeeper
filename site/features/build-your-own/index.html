@@ -9,11 +9,17 @@
 <meta property="og:description" content="Plugins, an API and SDKs, so Kryptkeeper fits your stack. If Kryptkeeper doesn't support a device yet, write a delivery plugin for it. Plugins are WebAssembly modules that run sandboxed in the hub, declare exactly what they may touch, and are signed so you can tell first-party, verified and communit">
 <meta property="og:url" content="https://kryptkeeper.io/features/build-your-own/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Kryptkeeper">
+<meta property="og:image" content="https://kryptkeeper.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kryptkeeper dashboard on the seeded demo hub">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css?v=4ace3829ee">
+<link rel="stylesheet" href="/style.css?v=8a6f996db0">
 <script src="/lightbox.js?v=13e3647da7" defer></script>
 </head>
 <body>
@@ -44,7 +50,7 @@
   <p class="intro">If Kryptkeeper doesn't support a device yet, write a delivery plugin for it. Plugins are WebAssembly modules that run sandboxed in the hub, declare exactly what they may touch, and are signed so you can tell first-party, verified and community plugins apart. Everything in the console is also available over a documented REST API, with SDKs, a Terraform provider and an MCP server.</p>
 </header>
 <figure class="hub-hero"><div class="frame">
-    <div class="bar"><i></i><i></i><i></i><span>kryptkeeper.example.com/settings</span></div>
+    <div class="bar"><i></i><i></i><i></i><span>/settings</span></div>
     <a href="/features/build-your-own/" tabindex="-1" aria-hidden="true"><img src="/shots/U-58b/cover-dark.webp" width="1220" height="762" alt="Build your own integrations screen in Kryptkeeper"></a>
   </div></figure>
 <section aria-labelledby="points"><h2 id="points">What you get</h2><ul class="card-grid points"><li class="card"><h3>Write a plugin in three functions</h3><p>Start from the example plugin and implement Validate, Push and Rollback. The hub checks what the device actually serves, so a plugin cannot claim success it didn't earn.</p></li><li class="card"><h3>Sandboxed and least privilege</h3><p>A manifest declares whether the plugin receives private keys and which hosts it may reach. The hub refuses anything undeclared, and new plugins start disabled.</p></li><li class="card"><h3>Signed and tiered</h3><p>Plugins signed with the Kryptkeeper key are first-party, plugins signed by a publisher you trust are verified, and unsigned ones are community.</p></li><li class="card"><h3>First-party plugins to copy</h3><p>AWS (ACM, ALB, CloudFront), Azure (Key Vault, App Gateway, Front Door), HashiCorp Vault, cloud secret managers, Cloudflare, F5 and Citrix ship as plugins built on the same SDK.</p></li><li class="card"><h3>API, SDKs and Terraform</h3><p>Go, Python and TypeScript SDKs, a Terraform provider and an MCP server sit on the same REST API the console uses.</p></li><li class="card"><h3>Events out</h3><p>Webhooks, ITSM tickets and SIEM forwarding (CEF) carry every alert and security event to your own tools.</p></li></ul></section>
