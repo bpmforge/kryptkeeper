@@ -7,7 +7,9 @@ and was deliberately left out of a release, so it is written down rather than fo
 Each item has a target:
 
 - **1.3**: planned for the next feature release.
-- **Later**: planned, but not scheduled for 1.3. Some of these need a design decision first.
+- **1.4**, **1.5**, **2.0**: planned for that release. Releases 1.3 to 1.5 add features without breaking
+  anything; 2.0 is where older behaviour is removed.
+- **Later**: planned, but not scheduled for a numbered release. Some of these need a design decision first.
 - **Needs an account**: the feature is built and tested against emulators or stand-ins. The
   real product or service is cheap or free to get (a trial, a free edition, a cloud or SaaS
   account), so the live run is waiting on us setting one up.
@@ -20,7 +22,7 @@ The `Ref` column is our internal ticket or decision number, so you can ask about
 name. This page is updated in the same change that defers anything new
 (see [ROADMAP_PROCESS.md](ROADMAP_PROCESS.md)).
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-01.
 
 ## Windows and application installs
 
@@ -90,6 +92,27 @@ Last updated: 2026-11-30.
 | Trust store push on SUSE and other distributions | Debian, Ubuntu and RHEL-family hosts are supported and proven live; SUSE uses a different anchor directory and refuses with a clear message today. | Later | W40-03 |
 | Trust store push proven on Windows and macOS hosts | The Windows (certutil) and macOS (security) commands are covered by exact-command tests but have not run on real hosts. The Linux path is proven hub to agent in one run (debian:12, rockylinux:9; docs/release/LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md). | Needs partner or hardware | W40-03 |
 | IETF LAMPS composite signatures | Our hybrid certificates use their own documented encoding; we will move to the standard composite format once it is an RFC and mainstream verifiers accept it. | Later | D-172 |
+
+## Crypto posture: keys, data encryption, source code and Bluetooth
+
+Kryptkeeper manages certificates today. These rows are the plan to cover the rest of an
+organisation's cryptography. Each area ships as a preview first and loses the label once it is
+proven against real systems.
+
+| Item | Why it matters | Target | Ref |
+|---|---|---|---|
+| A stored inventory of cloud keys and what each one protects | Cloud keys are listed today, but only on demand and without history. You cannot yet see which buckets, volumes, databases and secrets a key protects, or get findings for rotation, custody and access. Covers AWS, Azure and Google Cloud, read-only. | 1.3 | W41, D-337 |
+| Findings for unencrypted storage and badly kept keys | Flags storage with encryption off, keys with rotation off, keys that anyone in the account can use and keys pending deletion that still protect live data. | 1.3 | W41-07, D-338 |
+| Cloud key and data-encryption inventory proven on real Azure and Google Cloud accounts | Built and tested against recorded responses; the AWS half is also tested on AWS's emulator. A real run needs an account for each cloud. | Needs an account | W41-05, W41-06, W41-13 |
+| Scan source code for cryptography | A command-line scanner for your own pipeline that finds weak algorithms, short keys, home-made cryptography, committed private keys and every use of quantum-vulnerable algorithms, with fix guidance. Your code stays on your runner. | 1.4 | D-335 |
+| Disk, database and secret-manager encryption on hosts | Shows whether disks are encrypted and how (LUKS, BitLocker, FileVault), database encryption keys, Kubernetes secret encryption, and the age and rotation of entries in Vault, OpenBao and cloud secret managers. Never reads a secret value. | 1.5 | D-333 |
+| Bluetooth pairing strength on managed Linux hosts | Reports how each bonded Bluetooth device was paired and how strong the stored key is. Experimental, Linux first. Devices that are merely nearby are not audited. | 1.5 | D-336 |
+| Act on a finding from Kryptkeeper | Propose a key rotation or a re-encryption with a stronger key and have a second person approve it. Until then Kryptkeeper reports and you make the change in your cloud or secret manager. | 2.0 | D-334 |
+| Scan connected repositories on a schedule from the hub | Connect a Git provider and have the hub scan repositories for you, as an alternative to running the scanner in your pipeline. | 2.0 | D-335 |
+| See which automation accounts are over-privileged | Lists every account Kryptkeeper uses to reach your systems with its privilege level, age and last rotation, flags standing super-admin and never-rotated accounts, and shows the smallest access each managed certificate or key needs. A privileged account used for the first scan can be set to expire from Kryptkeeper's store. | 1.5 | D-341 |
+| Step down to least-privilege accounts and rotate them | After a first scan with a privileged account, hand each certificate and key to a narrow account, verify a renewal with it, and retire the privileged one. Rotate stored passwords and SSH keys on a schedule. Each change is approved by a second person. Kryptkeeper stores only its own automation accounts and is not a general password vault. | 2.0 | D-341 |
+| Find old unencrypted objects inside a bucket | The inventory reports a bucket's default encryption, not the state of each object written before the default changed. Needs an import of the provider's own inventory report. | Later | W41-00 |
+| Classify how sensitive the data behind a key is | Kryptkeeper reports the key and the resource. It does not inspect the data, and it takes cloud tags only as hints. | Not planned | W41-00 |
 
 ## Notifications, ITSM and reports
 
