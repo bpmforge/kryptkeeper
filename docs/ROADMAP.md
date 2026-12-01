@@ -28,46 +28,46 @@ Last updated: 2026-12-01.
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Windows autoenrollment proof on Windows 10 and Server 2019, plus a lab runbook | Autoenrollment is proven on Windows 11, Server 2022 and Server 2025; Windows 10 and Server 2019 need ISOs the lab does not have (the owner-only); those versions and a step-by-step runbook are next. | 1.3 | W26-13, W26-14 |
-| Alerts page form for plugin notification channels | A notify plugin is chosen with channel `plugin` and target `<plugin_id>/<credential_id>` through the API; the Alerts page rule form does not offer it yet. | 1.3 | W38-02 |
+| Windows autoenrollment proof on Windows 10 and Server 2019, plus a lab runbook | Autoenrollment is proven on Windows 11, Server 2022 and Server 2025; Windows 10 and Server 2019 need ISOs the lab does not have (the owner-only); those versions and a step-by-step runbook are next. | Later | W26-13, W26-14 |
+| Alerts page form for plugin notification channels | A notify plugin is chosen with channel `plugin` and target `<plugin_id>/<credential_id>` through the API; the Alerts page rule form does not offer it yet. | 1.4 | W38-02 |
 | Ticket plugins: find op and approval sync | Plugin connections cannot adopt a ticket made just before a hub crash (no `ticket.find`), and cannot carry approval sync, which stays native (ServiceNow, Jira). Both need their own design before third-party code gets them. | Later | D-326 |
 | Plugin SDK and runtime renamed from "delivery" to "plugin" | The SDK module (`sdk/delivery-go`) and runtime package (`internal/plugins/delivery`) now serve every plugin kind but keep their delivery names, so no plugin go.mod or import had to change (D-321). A rename is a mechanical follow-up with a compatibility module. | Later | D-321 |
 | NSS certificate databases | Applications that keep certificates in an NSS database (for example some Firefox, Chrome-on-Linux and Red Hat directory server setups) are not discovered or updated today. | Later | lab coverage review, 2026-10-18 |
 | Push renewals to nginx, Apache or Tomcat running on Windows through the Windows agent | The Windows agent discovers certificates (machine store, PEM and PFX files) but refuses install tasks; Windows installs go through agentless WinRM to IIS today. | Later | v1 lab, 2026-10-18 |
-| Server 2025 member: clock-skew refusal and the `wstep.renew` predecessor label | Autoenrollment and chain validation are proven on a Server 2025 member (lab-ws25, 2026-10-26). The Kerberos clock-skew test was not run there, and the last two renewals audited as `wstep.enroll`: Windows sent no old-certificate signature. | 1.3 | docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
-| ECDSA machine templates through GPO autoenrollment | XCEP advertises RSA only, so an ECDSA-only template is withheld from Windows. ECDSA leaves are proven to be accepted by Windows (certreq, certutil, Schannel) when issued by CSR, not by autoenrollment. | 1.3 | docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
+| Server 2025 member: clock-skew refusal and the `wstep.renew` predecessor label | Autoenrollment and chain validation are proven on a Server 2025 member (lab-ws25, 2026-10-26). The Kerberos clock-skew test was not run there, and the last two renewals audited as `wstep.enroll`: Windows sent no old-certificate signature. | Later | docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
+| ECDSA machine templates through GPO autoenrollment | XCEP advertises RSA only, so an ECDSA-only template is withheld from Windows. ECDSA leaves are proven to be accepted by Windows (certreq, certutil, Schannel) when issued by CSR, not by autoenrollment. | Later | docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
 | Offer ECDSA keys to Windows clients over XCEP | XCEP advertises RSA key sizes the issuance policy accepts; templates whose policy allows only ECDSA are not offered to Windows yet. | Later | v1 lab, 2026-10-18 |
 
 ## Discovery and inventory
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Show where a cloud certificate lives on its detail page, and retire ones removed at the source | Cloud certificates are inventory rows and each records its account, region and resource, but that is only in the database and the scan summary today. The certificate page does not show it, and a certificate whose cloud resource was deleted stays listed. | 1.3 | W38-05 |
+| Show where a cloud certificate lives on its detail page, and retire ones removed at the source | Cloud certificates are inventory rows and each records its account, region and resource, but that is only in the database and the scan summary today. The certificate page does not show it, and a certificate whose cloud resource was deleted stays listed. | 1.4 | W38-05 |
 | Real certificates for Key Vault and Certificate Manager keys that cannot be read, and for ACM certificates still pending | Without the certificate body only AWS ACM certificates with a known key become rows. Azure and GCP ones without a readable body are counted as skipped. | Later | W38-05 |
-| Re-run the agent live harness against the inventory API | The W24-16 live agent checks now read GET /api/v1/agents/{id}/inventory instead of the hub database, but the edit has not been run against a real hub and agent yet. | 1.3 | W38-05 |
-| Inventory of SSH user keys | SSH host keys and SSH certificates are tracked; plain user keys are not yet collected. | 1.3 | W24-47 |
-| Keep short-lived service-mesh certificates out of headline counts | Mesh certificates that live for hours inflate dashboard totals. | 1.3 | W24-51 |
-| Quieter SSH discovery | Scanning an SSH port also logs a harmless TLS handshake error, which looks like a fault. | 1.3 | W24-52 |
-| Keep custom ports when a scan is retried | A retried scan currently falls back to the default port list. | 1.3 | V1 scan 2026-10-17 |
+| Re-run the agent live harness against the inventory API | The W24-16 live agent checks now read GET /api/v1/agents/{id}/inventory instead of the hub database, but the edit has not been run against a real hub and agent yet. | 1.4 | W38-05 |
+| Inventory of SSH user keys | SSH host keys and SSH certificates are tracked; plain user keys are not yet collected. | 1.5 | W24-47 |
+| Keep short-lived service-mesh certificates out of headline counts | Mesh certificates that live for hours inflate dashboard totals. | 1.5 | W24-51 |
+| Quieter SSH discovery | Scanning an SSH port also logs a harmless TLS handshake error, which looks like a fault. | 1.4 | W24-52 |
+| Keep custom ports when a scan is retried | A retried scan currently falls back to the default port list. | 1.4 | V1 scan 2026-10-17 |
 | Fetch missing intermediate certificates | When a server sends an incomplete chain, Kryptkeeper reports it but does not download the missing intermediate to complete the picture. | Later | post-0.9.3 planning |
 | Merge the IP and hostname views of the same server | A server scanned by IP and by name shows up as two endpoints. | Later | post-0.9.3 planning |
-| Agent reports unreadable files and listening ports the same way agentless scans do | Today the agent silently skips files it cannot read, so a gap in coverage looks like nothing is there. Includes the live agent test for this report. | 1.3 | W34-09 |
-| Browser test for a target blocked by a root-owned install path | Proves end to end that the dashboard explains why such a target is blocked and clears once the credential is switched to helper mode. | 1.3 | W33-26 |
-| Mark a scan job completed only after its certificates are in the inventory | A job reports `completed` a few seconds before its certificates appear in the estate, so anything that reads the estate right after must wait. | 1.3 | DAY_ONE_RUN_v1.1 |
+| Agent reports unreadable files and listening ports the same way agentless scans do | Today the agent silently skips files it cannot read, so a gap in coverage looks like nothing is there. Includes the live agent test for this report. | 1.5 | W34-09 |
+| Browser test for a target blocked by a root-owned install path | Proves end to end that the dashboard explains why such a target is blocked and clears once the credential is switched to helper mode. | 1.5 | W33-26 |
+| Mark a scan job completed only after its certificates are in the inventory | A job reports `completed` a few seconds before its certificates appear in the estate, so anything that reads the estate right after must wait. | 1.4 | DAY_ONE_RUN_v1.1 |
 
 ## Renewal, issuance and CA operations
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| More DNS-01 providers (Infoblox, PowerDNS) | Domain validation reuse drops to 10 days by 2029, so every renewal will need an automated DNS check wherever your zones live. DigitalOcean, GoDaddy, NS1 and Akamai Edge DNS now ship as DNS-01 plugins; the rest can be written the same way. | 1.3 | W40, W38-08 |
+| More DNS-01 providers (Infoblox, PowerDNS) | Domain validation reuse drops to 10 days by 2029, so every renewal will need an automated DNS check wherever your zones live. DigitalOcean, GoDaddy, NS1 and Akamai Edge DNS now ship as DNS-01 plugins; the rest can be written the same way. | Later | W40, W38-08 |
 | GoDaddy DNS-01 on the v3 API with personal access tokens | The GoDaddy plugin uses the v1 API with a classic developer key, which GoDaddy lists as deprecated for Domains through 2026. | Later | W38-08 |
 | Sectigo, GlobalSign, Entrust and DigiCert issuers as signed first-party plugins | Vendor API changes could then ship without a Kryptkeeper release; they are built in for 1.1. | Later | D-320 |
 | Commercial CA order workflows beyond issue and revoke (OV/EV validation, organisation and domain pre-validation) | Kryptkeeper waits while the CA validates; that work still happens in the CA's own portal. | Later | W36-00-DESIGN §1.8 |
 | Venafi and Keyfactor inventory import | Lets you see what another certificate manager already tracks during a migration. | Later | W36-00-DESIGN §1.8 |
-| Test an SSH key credential before saving it | Catches a wrong key or host before the first scheduled renewal fails. | 1.3 | W33-30 |
-| Show which delivery path each certificate uses | Makes it obvious whether a certificate is installed by the agent, over SSH, by a plugin or by hand. | 1.3 | W20-25 |
+| Test an SSH key credential before saving it | Catches a wrong key or host before the first scheduled renewal fails. | 1.5 | W33-30 |
+| Show which delivery path each certificate uses | Makes it obvious whether a certificate is installed by the agent, over SSH, by a plugin or by hand. | 1.5 | W20-25 |
 | Revoke on Intune's request (wipe, retire) | Intune queues revocations for the certificates it asked for; the hub does not yet download them through the Intune revocation API and revoke, so a wiped device's certificate stays valid until it expires. | Later | W20-23, D-327 |
-| Tenant scoping for migration batches | Under multi-tenancy, migration batches are not yet limited to the tenant that created them. | 1.3 | W24-53 |
+| Tenant scoping for migration batches | Under multi-tenancy, migration batches are not yet limited to the tenant that created them. | 1.4 | W24-53 |
 | Name constraints on CAs the hub does not hold, and on directoryName SANs | The pre-signing check reads the issuing CA and the ancestors in the hub; a constraint only on an offline root that was never imported is still enforced by relying parties but not caught at issuance. directoryName SANs are not checked. | Later | D-332 |
 | Readable DC in inventory subjects | The inventory shows a subject's DC components as a dotted OID with a hex value (the Go library's form); the template and ACME error messages already print DC=. | Later | D-332 |
 | Bulk reissue from the certificate list | Bulk reissue cannot yet rebuild certificates that were issued from a client's own CSR; it needs a design decision on which certificates can be reissued without one. | Later | W33-33 |
@@ -81,12 +81,12 @@ Last updated: 2026-12-01.
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
 | PQC wave delivery to F5, Citrix and plugin targets | Waves install ML-DSA certificates on SSH nginx, Apache and HAProxy servers and on Kubernetes TLS Secrets, and roll back on a failed check. Proven live: HAProxy and a kind Secret (W40-01), and Apache httpd 2.4 on OpenSSL 3.5 with Apache and Kubernetes Secret rollback after a forced verify failure (docs/release/LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md). Not yet live: Debian or RHEL httpd packages and real ingress controllers. F5 and Citrix targets and delivery plugins are still reported as "delivery unsupported": ML-DSA key import is not proven on those device APIs. | Needs partner or hardware | D-300, D-315, W31F-06, W40-01, P13 |
-| Inventory-sources live harness uses the mTLS Entrust credential | W36-11 moved the Entrust source to client-certificate credentials; `tests/live/inventory-sources` still posts an API key to a plain-HTTP fixture, so the harness fails (docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md). Needs a TLS fixture with a client certificate. | 1.3 | P17 |
+| Inventory-sources live harness uses the mTLS Entrust credential | W36-11 moved the Entrust source to client-certificate credentials; `tests/live/inventory-sources` still posts an API key to a plain-HTTP fixture, so the harness fails (docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md). Needs a TLS fixture with a client certificate. | 1.4 | P17 |
 | S/MIME certificates carry the mailbox as an email SAN | The engine ignores CSR email addresses, so `emailProtection` templates issue certificates with no rfc822Name SAN (pkilint, allowlisted as known-defect in scripts/lint/allowlist.json). Needs a name policy for who may claim which mailbox. | Later | T6 |
 | Kubernetes Secret rollback without a window of the unverified certificate | After a failed verify the hub restores the Secret byte for byte, but the workload can serve the unverified successor until the kubelet syncs the volume again (seen live, docs/release/LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md). Staging the successor in a second Secret, or verifying before the swap, would close it. | Later | P13 |
 | PQC wave delivery to Tomcat | Tomcat is reported as "delivery unsupported" in a wave: our installer writes a PKCS#12 or JKS keystore, which we cannot build around an ML-DSA key, and it does not switch the connector to PEM files (which Tomcat supports). Needs a PEM install mode and a proof on Tomcat with JDK 24 or later. | Later | D-315, W40-01 |
 | PQC wave delivery to Windows services (IIS, SQL Server, RDP, Exchange) | Reported as "delivery unsupported": these installers import a PFX file, we cannot build one around an ML-DSA key, and Microsoft documents ML-DSA certificate templates for AD CS (Windows Server 2025 with KB5087539 or later) but not Schannel serving ML-DSA certificates. Revisit once Microsoft documents it and a lab Windows host can prove it. | Needs partner or hardware | D-315, W40-01 |
-| Prove the PQC posture page against more certificate types | The posture page matched the API on a live mixed estate, but certificates expiring after 2030, unrecognised key types and RSA-2048 were not in that estate. | 1.3 | W31F-07 |
+| Prove the PQC posture page against more certificate types | The posture page matched the API on a live mixed estate, but certificates expiring after 2030, unrecognised key types and RSA-2048 were not in that estate. | Later | W31F-07 |
 | MCP tool to propose a trust bundle | The hub API already lets the MCP agent propose a trust bundle (a human still approves); an MCP tool would let an assistant draft a CA rollover. | Later | W40-03 |
 | Trust bundle targets by label and tenant | Agents carry neither today (D-203), so bundles target agent ids, a platform or all; labels would let you say "the web tier". | Later | W40-03 |
 | Trust store push on SUSE and other distributions | Debian, Ubuntu and RHEL-family hosts are supported and proven live; SUSE uses a different anchor directory and refuses with a clear message today. | Later | W40-03 |
@@ -103,7 +103,13 @@ proven against real systems.
 |---|---|---|---|
 | A stored inventory of cloud keys and what each one protects | Cloud keys are listed today, but only on demand and without history. You cannot yet see which buckets, volumes, databases and secrets a key protects, or get findings for rotation, custody and access. Covers AWS, Azure and Google Cloud, read-only. | 1.3 | W41, D-337 |
 | Findings for unencrypted storage and badly kept keys | Flags storage with encryption off, keys with rotation off, keys that anyone in the account can use and keys pending deletion that still protect live data. | 1.3 | W41-07, D-338 |
-| Cloud key and data-encryption inventory proven on real Azure and Google Cloud accounts | Built and tested against recorded responses; the AWS half is also tested on AWS's emulator. A real run needs an account for each cloud. | Needs an account | W41-05, W41-06, W41-13 |
+| Cloud key and data-encryption inventory proven on real Azure and Google Cloud accounts | Built and tested against fixtures that follow each cloud's API reference; the AWS half is also tested on AWS's emulator. A real run needs an account for each cloud. | Needs an account | W41-05, W41-06, W41-13 |
+| Cloud key and data-encryption inventory proven on a real AWS account | Proven on AWS's emulator. Four emulator behaviours differ from real AWS (the account's default EBS key, a volume with no key id, rotation status on an asymmetric key, and the rotation date on an unfinished rotation) and are covered by fixtures only. | Needs an account | W41-13 |
+| Access findings for Azure and Google Cloud keys | AWS keys are checked for a policy that lets any principal use them and for cross-account access. Azure and Google Cloud keys are not checked yet: that needs each cloud's role assignments or access policies. | 1.4 | W41-07 |
+| Edit the crypto policy in the console | The policy (standard profile, rotation limits, customer-managed keys required) is set through the API today. | 1.4 | W41-08 |
+| Website walkthrough for connecting a cloud account and reading what a key protects | The guide story (U-66) is written; its screenshots need a capture run against a hub holding an account or the AWS emulator, after the live results are recorded. | 1.4 | W41-12 |
+| Connect every account of an AWS organization at once | Each AWS account is one source today. | Later | W41-03 |
+| More services in the inventory | Redshift, OpenSearch, Kinesis, CloudWatch Logs and other services that hold data at rest. | Later | W41-04 |
 | Scan source code for cryptography | A command-line scanner for your own pipeline that finds weak algorithms, short keys, home-made cryptography, committed private keys and every use of quantum-vulnerable algorithms, with fix guidance. Your code stays on your runner. | 1.4 | D-335 |
 | Disk, database and secret-manager encryption on hosts | Shows whether disks are encrypted and how (LUKS, BitLocker, FileVault), database encryption keys, Kubernetes secret encryption, and the age and rotation of entries in Vault, OpenBao and cloud secret managers. Never reads a secret value. | 1.5 | D-333 |
 | Bluetooth pairing strength on managed Linux hosts | Reports how each bonded Bluetooth device was paired and how strong the stored key is. Experimental, Linux first. Devices that are merely nearby are not audited. | 1.5 | D-336 |
@@ -125,55 +131,55 @@ proven against real systems.
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Keep the dashboard sign-in refresh token in an httpOnly cookie | Removes the token from browser script storage as defence in depth. | 1.3 | V1 scan 2026-10-17 |
-| Tenant name in structured logs | Makes log searches per tenant possible in multi-tenant installs. | 1.3 | V1 scans 2026-10-17 and 2026-10-18 |
-| Pin container base images by digest | Today base images are pinned by tag; a digest makes builds fully repeatable. | 1.3 | V1 scan 2026-10-17 |
+| Keep the dashboard sign-in refresh token in an httpOnly cookie | Removes the token from browser script storage as defence in depth. | 1.4 | V1 scan 2026-10-17 |
+| Tenant name in structured logs | Makes log searches per tenant possible in multi-tenant installs. | Later | V1 scans 2026-10-17 and 2026-10-18 |
+| Pin container base images by digest | Today base images are pinned by tag; a digest makes builds fully repeatable. | 1.4 | V1 scan 2026-10-17 |
 | Tenant ownership for agents, workload identities and imported certificates | Under multi-tenancy these are global-admin-only, and certificates without a hub CA belong to the default tenant, until they carry their own tenant. | Later | D-203, S-06 |
 | Use a workload's SPIFFE identity to call the hub | Workload identity scopes are enforced in tests but nothing yet signs in to the hub with an SVID. | Later | D-150 |
-| Publish the plugin catalogue to the site automatically | The release workflow signs the catalogue and attaches it to the release, but copying it to kryptkeeper.io/plugins and deploying the site is still a manual step, and the workflow needs the plugin signing key added as repository secrets first. | 1.3 | W37-11, D-328 |
+| Publish the plugin catalogue to the site automatically | The release workflow signs the catalogue and attaches it to the release, but copying it to kryptkeeper.io/plugins and deploying the site is still a manual step, and the workflow needs the plugin signing key added as repository secrets first. | Later | W37-11, D-328 |
 | Catalogue upgrade prompts and plugin removal notices | The Catalogue tab marks an installed older version as upgradable, but it does not say when a catalogue plugin is withdrawn or revoked, and there is no keyless-signed catalogue option. | Later | D-328 |
-| Client certificates for CyberArk CCP and other credential sources | CCP trusts the calling machine by AppID and allowed-machine list, so under multi-tenancy one tenant's admin can name another tenant's AppID. A per-source client certificate (or a per-tenant AppID allow-list) closes it. | 1.3 | A-01, D-330 |
-| Per-credential use grants | Connectors and targets check that a credential belongs to the caller's tenant, but within one tenant anyone who can manage discovery can bind any of its credentials to an endpoint they choose. A use grant per credential (or binding limited to the credential's creator role) closes that. | 1.3 | C-02, D-330 |
+| Client certificates for CyberArk CCP and other credential sources | CCP trusts the calling machine by AppID and allowed-machine list, so under multi-tenancy one tenant's admin can name another tenant's AppID. A per-source client certificate (or a per-tenant AppID allow-list) closes it. | 1.4 | A-01, D-330 |
+| Per-credential use grants | Connectors and targets check that a credential belongs to the caller's tenant, but within one tenant anyone who can manage discovery can bind any of its credentials to an endpoint they choose. A use grant per credential (or binding limited to the credential's creator role) closes that. | 1.4 | C-02, D-330 |
 | Allow-list for plugin `elevated_exec` | The gate is a deny-list of escalation and inline-shell forms; an allow-list of approved programs per plugin would make it a real boundary rather than a speed bump. | Later | A-04 |
-| Credential-source and plugin-host reachability limits | Vault `base_url` and plugin credential URLs may name any private host and `/test` echoes the transport error; a per-tenant address allow-list and generic test errors stop it doubling as a port scanner. | 1.3 | A-07 |
-| Require signed plugins, and refuse rollbacks | A hub setting to refuse community (unsigned) plugins, a minimum version per plugin id, a freshness check on the catalogue, and redaction of fetched values in credentials-plugin errors. | 1.3 | A-08, A-09 |
-| Move PFX transfer off the WinRM command line | The encrypted PFX and its one-time password pass through PowerShell command lines and script text, which hosts with command-line or script-block logging record. A file-transfer channel (or WinRM file copy) with the password over stdin keeps them out of the logs. | 1.3 | B-03 |
-| Root-owned trust-push state directory | The trust helper now writes its state symlink-safely, but the directory is still owned by the agent user; moving it to a root-owned path removes the agent user's say over which roots get removed. | 1.3 | B-04 |
-| Windows install hardening | Import IIS and Exchange keys non-exportable, clean up machine-store keys when an early step fails, lock down the stage folder ACL, and report RollbackFailed for IIS and Exchange. | 1.3 | B-06, B-07, B-08, B-11 |
-| Template policy on Intune, SCEP and EST issuance | ACME applies its template's whole policy since 1.2.0 (D-332). These paths still check enroll roles only, not the template's key, SAN and validity policy, fixed subject RDNs or `require_approval`; Intune also fixes validity at 365 days. | 1.3 | C-04, D-332 |
+| Credential-source and plugin-host reachability limits | Vault `base_url` and plugin credential URLs may name any private host and `/test` echoes the transport error; a per-tenant address allow-list and generic test errors stop it doubling as a port scanner. | 1.4 | A-07 |
+| Require signed plugins, and refuse rollbacks | A hub setting to refuse community (unsigned) plugins, a minimum version per plugin id, a freshness check on the catalogue, and redaction of fetched values in credentials-plugin errors. | 1.4 | A-08, A-09 |
+| Move PFX transfer off the WinRM command line | The encrypted PFX and its one-time password pass through PowerShell command lines and script text, which hosts with command-line or script-block logging record. A file-transfer channel (or WinRM file copy) with the password over stdin keeps them out of the logs. | 1.4 | B-03 |
+| Root-owned trust-push state directory | The trust helper now writes its state symlink-safely, but the directory is still owned by the agent user; moving it to a root-owned path removes the agent user's say over which roots get removed. | 1.4 | B-04 |
+| Windows install hardening | Import IIS and Exchange keys non-exportable, clean up machine-store keys when an early step fails, lock down the stage folder ACL, and report RollbackFailed for IIS and Exchange. | 1.4 | B-06, B-07, B-08, B-11 |
+| Template policy on Intune, SCEP and EST issuance | ACME applies its template's whole policy since 1.2.0 (D-332). These paths still check enroll roles only, not the template's key, SAN and validity policy, fixed subject RDNs or `require_approval`; Intune also fixes validity at 365 days. | 1.4 | C-04, D-332 |
 | Device attestation hardening | Per-tenant device identifiers, a required non-exportable TPM key (fixedTPM, sensitiveDataOrigin), and a hub-side record of consumed Intune transactions. | Later | C-05, C-06, C-12 |
-| External CA create and verify edge cases | Fail the create when the tenant mapping cannot be stored, and compare the upstream subject with the CSR when the request sets none. | 1.3 | C-08, C-09 |
-| Scorecard hygiene on the public repository | Add a dependency-update tool and a SAST job, scope release-workflow write tokens, and stop shipping the historical 10-09 SBOM where OSV reads it as live dependencies (the public Scorecard is 4.6). | 1.3 | v1.1 scan 2026-10-27 |
+| External CA create and verify edge cases | Fail the create when the tenant mapping cannot be stored, and compare the upstream subject with the CSR when the request sets none. | 1.4 | C-08, C-09 |
+| Scorecard hygiene on the public repository | Add a dependency-update tool and a SAST job, scope release-workflow write tokens, and stop shipping the historical 10-09 SBOM where OSV reads it as live dependencies (the public Scorecard is 4.6). | 1.4 | v1.1 scan 2026-10-27 |
 | Independent penetration test | Our own scans found no critical or high issues; an outside test is the next level of assurance. | Later | W33-29 |
 
 ## Packaging and distribution
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Container images published by every release | 1.0.0 ships binaries, packages and the Windows MSI; 1.1.0 publishes a signed Helm chart at `oci://ghcr.io/bpmforge/charts/kryptkeeper`. Images still need their own publishing step on our release pipeline. | 1.3 | D-210 |
-| Homebrew tap | One command to install and update on macOS, instead of downloading the formula from the release. | 1.3 | D-210, W25-10 |
-| Signed apt and yum repositories | Lets Debian, Ubuntu, RHEL and Rocky hosts install and update with their normal package manager. | 1.3 | D-210, W25-11 |
-| Reproducible-build check and post-release signature verification | Proves anyone can rebuild the same binaries and that published signatures verify. | 1.3 | W33-09 |
-| macOS notarization | Without it, Gatekeeper may quarantine a downloaded agent binary until you allow it. | 1.3 | macOS agent guide, W37 |
-| Terraform provider in a public registry | Today the provider is installed from the release; a registry entry makes `terraform init` just work. | 1.3 | S-04, W37 |
+| Container images published by every release | 1.0.0 ships binaries, packages and the Windows MSI; 1.1.0 publishes a signed Helm chart at `oci://ghcr.io/bpmforge/charts/kryptkeeper`. Images still need their own publishing step on our release pipeline. | 1.4 | D-210 |
+| Homebrew tap | One command to install and update on macOS, instead of downloading the formula from the release. | Later | D-210, W25-10 |
+| Signed apt and yum repositories | Lets Debian, Ubuntu, RHEL and Rocky hosts install and update with their normal package manager. | Later | D-210, W25-11 |
+| Reproducible-build check and post-release signature verification | Proves anyone can rebuild the same binaries and that published signatures verify. | 1.4 | W33-09 |
+| macOS notarization | Without it, Gatekeeper may quarantine a downloaded agent binary until you allow it. | Later | macOS agent guide, W37 |
+| Terraform provider in a public registry | Today the provider is installed from the release; a registry entry makes `terraform init` just work. | Later | S-04, W37 |
 | Ansible collection published on Galaxy | The `kryptkeeper.pki` collection is built in 1.1.0; publishing it on Galaxy needs a Galaxy namespace. | Needs an account | W37 |
-| Code and config comments cite docs/design/SECURITY_PRINCIPLES.md | About 25 Go, YAML and shell comments still name the private contributor rules file (`CLAUDE.md`) as the source of a rule; the public docs already point at the security principles page. | 1.3 | public cleanup 2026-10-27 |
-| Five-minute trial: one command brings up a hub with demo data | Evaluators should reach a working dashboard before they read a guide. | 1.3 | W37 |
-| Nightly fuzzing on a dedicated runner | The nightly fuzz workflow uses the same `ubuntu-latest` label as PR CI, so it lands on whichever shared Mac runner is free and competes with interactive dev work. It needs its own label and a dedicated (or cloud) runner. | 1.3 | M5 runner 2026-10-27 |
-| Stamp the version into images built with Docker Compose | Source builds report version `dev`, so a support question cannot tell which code a hub runs. | 1.3 | DAY_ONE_RUN_v1.1 |
+| Code and config comments cite docs/design/SECURITY_PRINCIPLES.md | About 25 Go, YAML and shell comments still name the private contributor rules file (`CLAUDE.md`) as the source of a rule; the public docs already point at the security principles page. | 1.4 | public cleanup 2026-10-27 |
+| Five-minute trial: one command brings up a hub with demo data | Evaluators should reach a working dashboard before they read a guide. | Later | W37 |
+| Nightly fuzzing on a dedicated runner | The nightly fuzz workflow uses the same `ubuntu-latest` label as PR CI, so it lands on whichever shared Mac runner is free and competes with interactive dev work. It needs its own label and a dedicated (or cloud) runner. | Later | M5 runner 2026-10-27 |
+| Stamp the version into images built with Docker Compose | Source builds report version `dev`, so a support question cannot tell which code a hub runs. | 1.4 | DAY_ONE_RUN_v1.1 |
 
 ## Website and walkthroughs
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Windows-side walkthrough screens: the Group Policy enrollment policy, a domain client enrolling, the certificate in certlm.msc, and the ADCS dual-issue and cutover view | The Windows and Active Directory pages show the Kryptkeeper side today; the client side is proven in the lab but not yet shown step by step. | 1.3 | SITE-01, SITE-02, SITE-03 |
-| Linux host-side walkthrough screens: installing the agent and a certificate landing on disk with the service reloading | Same as above for Linux and macOS hosts. | 1.3 | SITE-04, SITE-05 |
+| Windows-side walkthrough screens: the Group Policy enrollment policy, a domain client enrolling, the certificate in certlm.msc, and the ADCS dual-issue and cutover view | The Windows and Active Directory pages show the Kryptkeeper side today; the client side is proven in the lab but not yet shown step by step. | Later | SITE-01, SITE-02, SITE-03 |
+| Linux host-side walkthrough screens: installing the agent and a certificate landing on disk with the service reloading | Same as above for Linux and macOS hosts. | Later | SITE-04, SITE-05 |
 | Search across the website walkthroughs | With 68 walkthroughs, finding one by keyword is faster than browsing the feature pages. | Later | SITE-06 |
 | Short video versions of the main paths | Some evaluators would rather watch a two-minute run-through than read steps. | Later | SITE-07 |
 | Dark-theme screenshots on the website | Walkthrough screens are captured in the light theme only, so they stand out on the dark site. | Later | SITE-08 |
-| Crop dialog-only walkthrough steps, or merge the "fill X" steps | Long walkthroughs repeat a full-page capture for every field; the key ceremony page is about 11,900px tall and unreadable on phones. | 1.3 | SITE-10 |
-| Walkthrough: use your existing CA (add an issuer, test it, create an external CA, issue over ACME) | The feature is documented in docs/ops/UPSTREAM_CAS.md; the screen-by-screen walkthrough on the website needs a capture run against a lab Vault. | 1.3 | W36-17 |
-| Capture the install-plugin result step showing trust tier and capabilities | The walkthrough stops at the install dialog, so the signed tiers and declared capabilities are described but not shown. | 1.3 | SITE-11 |
+| Crop dialog-only walkthrough steps, or merge the "fill X" steps | Long walkthroughs repeat a full-page capture for every field; the key ceremony page is about 11,900px tall and unreadable on phones. | Later | SITE-10 |
+| Walkthrough: use your existing CA (add an issuer, test it, create an external CA, issue over ACME) | The feature is documented in docs/ops/UPSTREAM_CAS.md; the screen-by-screen walkthrough on the website needs a capture run against a lab Vault. | Later | W36-17 |
+| Capture the install-plugin result step showing trust tier and capabilities | The walkthrough stops at the install dialog, so the signed tiers and declared capabilities are described but not shown. | Later | SITE-11 |
 | Recapture a dark 1.0 dashboard cover for "Getting around", and stronger covers for Windows and AD, Approvals and Build your own | The Getting around cover is from an older build, and the other three reuse screens that do not show the feature. | Later | SITE-12 |
 | Hosted read-only copy of the five-minute demo | Every way to try Kryptkeeper needs a clone and Docker, so a phone reader or a cautious evaluator only gets the recorded tour on /try/. A hosted copy needs its own hub, a scheduled reset, read-only sign-in and abuse limits. | Later | SITE-13 |
 | Re-record the demo tour and og:image on each release | site/media/demo-tour.mp4 and site/og.jpg come from a 1.2.1 hub seeded with `kryptkeeper demo seed`; they go stale when the dashboard changes. | Each release | SITE-14 |
@@ -182,13 +188,13 @@ proven against real systems.
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Dashboard risk gauge agrees with its own breakdown | The gauge can read "low" directly above a breakdown with critical and high findings and next to expired certificates, and Live activity shows raw event codes (`nhi.propose`) instead of readable text. | 1.3 | UI review, 2026-11-30 |
-| Smaller console polish from the 1.2 review | The user chip shows the role rather than the signed-in user, the Users table header stops short of the table width, the issue wizard draws a focus box around its step heading on load, the Migration source list says "Adcs", Settings has a stray sentence between cards and its report-schedule table clips recipients on phones, and the 404 page has no heading. | 1.3 | UI review, 2026-11-30 |
+| Dashboard risk gauge agrees with its own breakdown | The gauge can read "low" directly above a breakdown with critical and high findings and next to expired certificates, and Live activity shows raw event codes (`nhi.propose`) instead of readable text. | 1.4 | UI review, 2026-11-30 |
+| Smaller console polish from the 1.2 review | The user chip shows the role rather than the signed-in user, the Users table header stops short of the table width, the issue wizard draws a focus box around its step heading on load, the Migration source list says "Adcs", Settings has a stray sentence between cards and its report-schedule table clips recipients on phones, and the 404 page has no heading. | 1.4 | UI review, 2026-11-30 |
 
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|
-| Screen-reader pass with VoiceOver and NVDA, and an updated accessibility conformance report | Automated WCAG checks pass; a manual screen-reader pass is what confirms the dashboard is usable without sight. | 1.3 | W33-15 |
+| Screen-reader pass with VoiceOver and NVDA, and an updated accessibility conformance report | Automated WCAG checks pass; a manual screen-reader pass is what confirms the dashboard is usable without sight. | Later | W33-15 |
 
 ## Proven against real systems
 

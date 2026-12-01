@@ -35,6 +35,14 @@ type cbomDocument struct {
 	Version      int             `json:"version"`
 	Metadata     cbomMetadata    `json:"metadata"`
 	Components   []cbomComponent `json:"components"`
+	// Dependencies lists what each protected resource depends on: its key
+	// (W41-10).
+	Dependencies []cbomDependency `json:"dependencies,omitempty"`
+}
+
+type cbomDependency struct {
+	Ref       string   `json:"ref"`
+	DependsOn []string `json:"dependsOn,omitempty"`
 }
 
 type cbomMetadata struct {
@@ -45,7 +53,7 @@ type cbomComponent struct {
 	Type             string                `json:"type"` // always "cryptographic-asset"
 	BOMRef           string                `json:"bom-ref"`
 	Name             string                `json:"name"`
-	CryptoProperties *cbomCryptoProperties `json:"cryptoProperties"`
+	CryptoProperties *cbomCryptoProperties `json:"cryptoProperties,omitempty"`
 	Properties       []cbomProperty        `json:"properties,omitempty"`
 }
 
@@ -76,8 +84,12 @@ type cbomCertificateProperties struct {
 type cbomRelatedCryptoMaterial struct {
 	Type         string `json:"type"` // "private-key"
 	ID           string `json:"id,omitempty"`
+	State        string `json:"state,omitempty"`
 	Size         int    `json:"size,omitempty"`
 	CreationDate string `json:"creationDate,omitempty"`
+	// ExpirationDate and AlgorithmRef describe a stored cloud key (W41-10).
+	ExpirationDate string `json:"expirationDate,omitempty"`
+	AlgorithmRef   string `json:"algorithmRef,omitempty"`
 }
 
 type cbomAlgorithmProperties struct {
@@ -164,7 +176,7 @@ func BuildCBOM(ctx context.Context, certs CertificateProvider, keys keystore.Sto
 // of its own tenant's CAs. Keys and discovered endpoints carry no tenant yet, so
 // they are withheld from scoped callers (deny by default) instead of leaking
 // other tenants' assets.
-func buildCBOMFor(ctx context.Context, pd AuthPrincipal, certs CertificateProvider, keys keystore.Store, discovery DiscoveryProvider) (cbomDocument, error) {
+func buildCBOMFor(ctx context.Context, pd AuthPrincipal, certs CertificateProvider, keys keystore.Store, discovery DiscoveryProvider, crypto ...*CryptoInventoryService) (cbomDocument, error) {
 	doc := cbomDocument{
 		BOMFormat:    "CycloneDX",
 		SpecVersion:  "1.6",
@@ -288,6 +300,16 @@ func buildCBOMFor(ctx context.Context, pd AuthPrincipal, certs CertificateProvid
 		}
 	}
 
+	if len(crypto) > 0 && crypto[0] != nil {
+		comps, deps, err := cryptoCBOM(ctx, crypto[0], cryptoScope(pd))
+		if err != nil {
+			return cbomDocument{}, fmt.Errorf("cbom: crypto inventory: %w", err)
+		}
+		for _, c := range comps {
+			add(c)
+		}
+		doc.Dependencies = deps
+	}
 	for name := range algorithms {
 		add(algorithmAsset(name))
 	}
@@ -361,7 +383,15 @@ func writeCBOM(w io.Writer, doc cbomDocument) error {
 			}
 		}
 	}
-	if _, err := bw.WriteString("]}\n"); err != nil {
+	if _, err := bw.WriteString("]"); err != nil {
+		return err
+	}
+	if len(doc.Dependencies) > 0 {
+		if err := writeField(",", "dependencies", doc.Dependencies); err != nil {
+			return err
+		}
+	}
+	if _, err := bw.WriteString("}\n"); err != nil {
 		return err
 	}
 	if err := bw.Flush(); err != nil {
@@ -375,7 +405,7 @@ func writeCBOM(w io.Writer, doc cbomDocument) error {
 
 // RegisterCBOMHandlers mounts GET /api/v1/cbom — the always-current
 // CycloneDX export.
-func RegisterCBOMHandlers(mux *http.ServeMux, auth *Authenticator, certs CertificateProvider, keys keystore.Store, discovery DiscoveryProvider, auditProvider AuditProvider) {
+func RegisterCBOMHandlers(mux *http.ServeMux, auth *Authenticator, certs CertificateProvider, keys keystore.Store, discovery DiscoveryProvider, auditProvider AuditProvider, crypto ...*CryptoInventoryService) {
 	mux.HandleFunc("/api/v1/cbom", func(w http.ResponseWriter, r *http.Request) {
 		pd, err := auth.AuthenticatePrincipalDetails(r, time.Now())
 		if err != nil {
@@ -387,7 +417,7 @@ func RegisterCBOMHandlers(mux *http.ServeMux, auth *Authenticator, certs Certifi
 			writeMethodNotAllowed(w, http.MethodGet)
 			return
 		}
-		doc, err := buildCBOMFor(r.Context(), pd, certs, keys, discovery)
+		doc, err := buildCBOMFor(r.Context(), pd, certs, keys, discovery, crypto...)
 		if err != nil {
 			emitAuditEvent(r, auditProvider, pd.ID, "cbom.export", "cbom", "-", AuditOutcomeFailure)
 			writeServiceUnavailable(w, "cbom export failed")

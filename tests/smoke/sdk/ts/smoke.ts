@@ -3,7 +3,7 @@
 // from the raw fetch Response returned by the generated *Raw() methods.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { CertificatesApi, Configuration } from "../../../../sdk/api-ts/src/index";
+import { CertificatesApi, Configuration, CryptoEstateApi } from "../../../../sdk/api-ts/src/index";
 
 function fail(msg: string): never {
   console.error(`[sdk-smoke ts] FAIL ${msg}`);
@@ -57,7 +57,12 @@ async function main() {
   const gotText = await got.raw.text();
   const d = JSON.parse(gotText)?.data;
   if (d?.renewal_status !== "revoked" || !d?.revoked_at) fail(`get after revoke: renewal_status ${d?.renewal_status}, body ${gotText}`)
-  console.log(`[sdk-smoke ts] ok: issued 5, listed in ${requests} requests, revoked 1`);
+  // W41-08: the crypto inventory summary, a read of the new route family.
+  const estate = new CryptoEstateApi(new Configuration({ basePath: `${hub}/api/v1`, accessToken: token }));
+  const sum = await estate.getCryptoSummaryRaw();
+  const sumText = await sum.raw.text();
+  if (sum.raw.status !== 200 || JSON.parse(sumText)?.data?.preview !== true) fail(`crypto summary: status ${sum.raw.status}, body ${sumText}`);
+  console.log(`[sdk-smoke ts] ok: issued 5, listed in ${requests} requests, revoked 1, read the crypto summary`);
 }
 
 main().catch((e) => fail(String(e?.stack ?? e)));

@@ -230,7 +230,7 @@ func TestWriteRoutesUseTheVocabulary(t *testing.T) {
 // each handler), so they need no rule. A route on neither list fails the
 // coverage test below: decide it, then put it on one.
 var readOnlyAPIRoutes = map[string]bool{
-	"/api/v1/agents": true, "/api/v1/audit": true, "/api/v1/trust-bundles/x": true,
+	"/api/v1/agents": true, "/api/v1/crypto/assets": true, "/api/v1/crypto/assets/x": true, "/api/v1/crypto/findings": true, "/api/v1/crypto/summary": true, "/api/v1/audit": true, "/api/v1/trust-bundles/x": true,
 	"/api/v1/audit/export":                  true,
 	"/api/v1/audit/transparency/checkpoint": true, "/api/v1/audit/transparency/consistency": true,
 	"/api/v1/audit/transparency/inclusion": true, "/api/v1/authz-check": true, "/api/v1/blast-radius": true,

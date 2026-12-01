@@ -381,6 +381,7 @@
     }
   ],
   "unlisted": {
-    "U-60": "Empty, error and not-found states: a QA story, not a task anyone sets out to do."
+    "U-60": "Empty, error and not-found states: a QA story, not a task anyone sets out to do.",
+    "U-66": "Cloud keys and data encryption (preview): the screens are captured after the AWS emulator run records its results; until then the operator guide in docs/ops/CRYPTO_POSTURE.md is the public description (ROADMAP row)."
   }
 }

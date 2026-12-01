@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"kryptkeeper/internal/cryptoinventory"
 	"net/http"
 	"net/mail"
 	"sort"
@@ -141,6 +142,10 @@ func renderEvidencePackWithExceptions(ctx context.Context, certProvider Certific
 	closeAttestationStore(attestStore)
 	report.AcceptedRisks = buildAcceptedRisks(ctx, store, result.Items, cas.Items, createdAt)
 	report.KeyCustody, report.KeyCustodyNote = loadPackCustody(ctx)
+	// The pack is fleet-wide, like the certificates above (W41-10).
+	report.CryptoEstate = estateCountsIfWired(ctx, cryptoinventory.Scope{All: true}, createdAt)
+	report.AcceptedRisks = append(report.AcceptedRisks, cryptoAcceptedRisks(ctx, keyInventoryCrypto, store, cryptoinventory.Scope{All: true}, createdAt)...)
+	sortAcceptedRisks(report.AcceptedRisks)
 	pdfBytes, err := renderComplianceEvidencePDF(report, len(result.Items), createdAt)
 	if err != nil {
 		return nil, "", err

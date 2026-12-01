@@ -131,7 +131,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	registerSSEHandlers(mux, auth, eventBus, auditProvider, sseConfigFromEnv())
 	registerDiscoveryHandlers(mux, auth, discoveryProvider, eventBus, auditProvider)
 	// W6-05: the always-current CycloneDX CBOM export.
-	RegisterCBOMHandlers(mux, auth, certificateProvider, keys, discoveryProvider, auditProvider)
+	RegisterCBOMHandlers(mux, auth, certificateProvider, keys, discoveryProvider, auditProvider, cfg.crypto)
 	registerNotificationHandlersWithPlugins(mux, auth, notificationProvider, auditProvider, newITSMConnectionVisible(cfg.itsm),
 		newPluginChannelTarget(NewPluginNotifyChannel(func() *DeliveryPluginManager { return cfg.plugins }, nil)),
 		newSilenceTargetVisible(certificateProvider, caProvider, templateProvider))
@@ -222,12 +222,14 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	registerCodeSigningIssueHandler(mux, auth, certificateProvider, templateProvider, approvalStore, keys, auditProvider)
 	// W17-03: unified cloud KMS key inventory — the PQC denominator for
 	// KEYS, completing the cert-side inventory story.
-	registerKeyInventoryHandler(mux, auth, roleStore, auditProvider, discoveryProvider)
+	registerKeyInventoryHandler(mux, auth, roleStore, auditProvider, discoveryProvider, cfg.crypto)
+	// W41-08: the stored crypto inventory behind it (D-340: preview).
+	registerCryptoHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
 	// W17-04: RFC 6962 transparency surface over the audit trail — a plain
 	// log proves nothing to anyone who can edit the rows.
 	registerAuditTrustHandlers(mux, auth, roleStore, auditProvider)
 	// W17-05: what-breaks-if pre-flight over the live inventory.
-	registerBlastRadiusHandler(mux, auth, certificateProvider, caProvider, auditProvider)
+	registerBlastRadiusHandler(mux, auth, certificateProvider, caProvider, auditProvider, cfg.crypto)
 	// W17-06: crypto-agility roadmap — PQC is one instance of the
 	// transition pattern, not a special case.
 	WarnIfKeyDualControlDisabled()

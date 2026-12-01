@@ -8,10 +8,13 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
 	"github.com/go-pdf/fpdf"
+
+	"kryptkeeper/internal/cryptoinventory"
 )
 
 // orgName returns the organization name printed on evidence packs.
@@ -172,6 +175,7 @@ func renderComplianceEvidencePDF(report ComplianceEvidenceReport, certCount int,
 		pdf.Ln(2)
 	}
 
+	renderCryptoEstateSection(pdf, tr, report.CryptoEstate)
 	renderAcceptedRisksSection(pdf, tr, report.AcceptedRisks)
 	renderKeyCustodySection(pdf, tr, report.KeyCustody, report.KeyCustodyNote)
 
@@ -332,6 +336,10 @@ func renderExecutiveSummaryPDF(s ExecutiveSummary, createdAt time.Time) ([]byte,
 	// rather than printed as zeros; counts are the PQC posture page's own.
 	if k := s.KeyPQC; k != nil {
 		pdf.CellFormat(0, 6, tr(fmt.Sprintf("Keys ready / not ready / unknown for PQC migration: %d / %d / %d", k.Ready, k.NotReady, k.Unknown)), "", 1, "L", false, 0, "")
+	}
+	if c := s.CryptoEstate; c != nil {
+		pdf.CellFormat(0, 6, tr(cryptoEstateLine(c)), "", 1, "L", false, 0, "")
+		pdf.CellFormat(0, 6, tr(fmt.Sprintf("Open key and encryption findings: %d critical · %d high", c.OpenCritical, c.OpenHigh)), "", 1, "L", false, 0, "")
 	}
 	if pc := s.PrivilegedCredentials; pc != nil {
 		pdf.CellFormat(0, 6, tr(fmt.Sprintf("Privileged credentials: %d in use on %d hosts", pc.Count, pc.HostCount)), "", 1, "L", false, 0, "")
@@ -514,4 +522,35 @@ func renderPQCCountdownPDF(rep PQCCountdownReport, createdAt time.Time) ([]byte,
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+func cryptoEstateLine(c *CryptoEstateCounts) string {
+	return fmt.Sprintf("Cloud keys and data encryption (preview): %d keys (%d customer-managed) · %d resources, %d unencrypted",
+		c.Keys, c.KeysByCustody[cryptoinventory.CustodyCustomerManaged], c.Resources, c.Unencrypted)
+}
+
+// renderCryptoEstateSection is the evidence pack's key and data-encryption
+// section. It says plainly when no cloud account is connected.
+func renderCryptoEstateSection(pdf *fpdf.Fpdf, tr func(string) string, c *CryptoEstateCounts) {
+	pdf.Ln(4)
+	pdf.SetTextColor(15, 23, 42)
+	pdf.SetFont("Helvetica", "B", 13)
+	pdf.CellFormat(0, 9, tr("Cloud keys and data encryption (preview)"), "", 1, "L", false, 0, "")
+	pdf.SetFont("Helvetica", "", 9)
+	pdf.SetTextColor(51, 65, 85)
+	if c == nil {
+		pdf.MultiCell(0, 5, tr("No cloud account is connected to the crypto inventory."), "", "L", false)
+		return
+	}
+	pdf.MultiCell(0, 5, tr(cryptoEstateLine(c)), "", "L", false)
+	custody := make([]string, 0, len(c.KeysByCustody))
+	for k, n := range c.KeysByCustody {
+		custody = append(custody, fmt.Sprintf("%s %d", strings.ReplaceAll(k, "_", " "), n))
+	}
+	sort.Strings(custody)
+	if len(custody) > 0 {
+		pdf.MultiCell(0, 5, tr("Keys by custody: "+strings.Join(custody, " · ")), "", "L", false)
+	}
+	pdf.MultiCell(0, 5, tr(fmt.Sprintf("Open findings: %d critical · %d high · %d in all. Sources: %d connected, %d failing.",
+		c.OpenCritical, c.OpenHigh, c.OpenFindings, c.Sources, c.SourcesFailing)), "", "L", false)
 }

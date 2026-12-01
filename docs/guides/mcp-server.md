@@ -25,8 +25,12 @@ All read tools are `GET`s against `/api/v1`. `*` marks a required input.
 | `renewal_slo` | none | `/reports/renewal-slo` |
 | `compliance_evidence` | `framework` (pci, soc2, nist, or all; default all) | `/reports/compliance-evidence` |
 | `blast_radius` | `action` (`revoke`, `retire_ca` or `deprecate_algorithm`; default `revoke`), `target`* (certificate fingerprint, CA id or algorithm) | `/blast-radius` |
+| `list_crypto_assets` | `kind`, `subtype`, `source`, `custody`, `encryption`, `finding`, `severity`, `q`, `cursor`, `limit` (all optional) | `/crypto/assets` |
+| `get_crypto_asset` | `id`* (crypto asset id) | `/crypto/assets/{id}` |
 | `list_cas` | none | `/cas` |
 | `ca_health` | none | `/reports/ca-health` |
+
+`list_crypto_assets` and `get_crypto_asset` read the stored cloud key and data-encryption inventory (preview): keys, secrets and the storage resources keys protect, as metadata only. There is no tool that changes a key or a source; the agent role reads the same tenant-scoped data its token allows.
 
 `blast_radius` answers "what breaks if I revoke this certificate or retire this
 CA". The hub computes it (it wraps the dependency graph in

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"kryptkeeper/internal/cryptopolicy"
 	"kryptkeeper/internal/keyinventory"
 )
 
@@ -43,6 +44,9 @@ type ExecutiveSummary struct {
 	// PrivilegedCredentials is the W34-11 count of high-impact outbound
 	// credentials and the hosts they reach (D-208), scoped to the principal's tenant.
 	PrivilegedCredentials *PrivilegedCredentialsSummary `json:"privileged_credentials,omitempty"`
+	// CryptoEstate is the cloud key and data-encryption block (W41-10),
+	// scoped to the principal's tenant; omitted when nothing is inventoried.
+	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
 }
 
 // executiveTrendDays is the look-back window of the summary's posture trend.
@@ -87,8 +91,9 @@ func loadExecutiveTrend(ctx context.Context, store PostureSnapshotStore, now tim
 	return out, nil
 }
 
-// KeyPQCSummary counts keys by post-quantum readiness. Ready = quantum_safe,
-// NotReady = vulnerable, Unknown = anything else (including empty).
+// KeyPQCSummary counts keys by post-quantum readiness. Ready = quantum_safe
+// or quantum_weakened (AES-128 meets IR 8547 category 1, so nothing has to
+// migrate), NotReady = vulnerable, Unknown = anything else (including empty).
 type KeyPQCSummary struct {
 	Ready    int      `json:"ready"`
 	NotReady int      `json:"not_ready"`
@@ -101,7 +106,7 @@ func summarizeKeyPQC(inv keyinventory.KeyInventory) KeyPQCSummary {
 	out := KeyPQCSummary{Total: len(inv.Keys), Errors: sanitizeInventoryErrors(inv.Errors)}
 	for _, k := range inv.Keys {
 		switch k.PQCReadiness {
-		case "quantum_safe":
+		case cryptopolicy.QuantumSafe, cryptopolicy.QuantumWeakened:
 			out.Ready++
 		case "vulnerable":
 			out.NotReady++
@@ -228,6 +233,7 @@ func registerExecutiveSummaryHandlerWithTrend(mux *http.ServeMux, auth *Authenti
 		}
 		summary := computeExecutiveSummary(r.Context(), certs, reportScopeCAs(r.Context(), pd, cas.Items), activeFindingExceptions(r.Context(), findingExceptionStore))
 		summary.PrivilegedCredentials = buildPrivilegedCredentialsSummary(r.Context(), pd, credSources.creds, credSources.targets)
+		summary.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
 		if tenantBypass(pd) {
 			ks := summarizeKeyPQC(collectKeyInventory(r.Context()))
 			summary.KeyPQC = &ks

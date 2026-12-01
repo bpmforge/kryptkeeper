@@ -116,13 +116,15 @@ func blastRadiusNodeKind(action string) (blastradius.NodeKind, bool) {
 		return blastradius.KindCA, true
 	case "deprecate_algorithm":
 		return blastradius.KindAlgorithm, true
+	case "disable_key":
+		return blastradius.KindKey, true
 	}
 	return "", false
 }
 
 // registerBlastRadiusHandler mounts the what-breaks-if simulation. caProvider
 // may be nil (cert-only edges).
-func registerBlastRadiusHandler(mux *http.ServeMux, auth *Authenticator, certProvider CertificateProvider, caProvider CAProvider, auditProvider AuditProvider) {
+func registerBlastRadiusHandler(mux *http.ServeMux, auth *Authenticator, certProvider CertificateProvider, caProvider CAProvider, auditProvider AuditProvider, crypto ...*CryptoInventoryService) {
 	mux.HandleFunc("/api/v1/blast-radius", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			writeMethodNotAllowed(w, http.MethodGet)
@@ -144,12 +146,49 @@ func registerBlastRadiusHandler(mux *http.ServeMux, auth *Authenticator, certPro
 		}
 		kind, ok := blastRadiusNodeKind(action)
 		if !ok {
-			writeBadRequest(w, "action must be revoke, retire_ca or deprecate_algorithm")
+			writeBadRequest(w, "action must be revoke, retire_ca, deprecate_algorithm or disable_key")
 			return
 		}
 
 		fail := func(outcome AuditOutcome) {
 			emitAuditEvent(r, auditProvider, principal, "blast_radius.simulate", "simulation", "blast-radius", outcome)
+		}
+
+		// W41-10: a key's blast radius is the resources behind it, from the
+		// stored crypto inventory. Another tenant's key is a 404, as a missing one.
+		if kind == blastradius.KindKey {
+			if len(crypto) == 0 || crypto[0] == nil {
+				fail(AuditOutcomeFailure)
+				writeServiceUnavailable(w, "crypto inventory unavailable")
+				return
+			}
+			graph, byID, err := cryptoBlastGraph(r.Context(), crypto[0], cryptoScope(pd))
+			if err != nil {
+				fail(AuditOutcomeFailure)
+				logging.Infof("blast radius: crypto inventory: %v", err)
+				writeServiceUnavailable(w, "crypto inventory unavailable")
+				return
+			}
+			if !graph.HasNode(kind, target) {
+				fail(AuditOutcomeFailure)
+				writeNotFound(w, "target not found")
+				return
+			}
+			impact := graph.SimulateDisableKey(target)
+			emitAuditEventDetail(r, auditProvider, principal, "blast_radius.simulate", "simulation", "blast-radius", AuditOutcomeSuccess,
+				fmt.Sprintf(`{"action":%q,"target":%q,"affected":%d,"severity":%q}`, action, target, impact.TotalAffected, impact.Severity))
+			affected := map[string][]string{}
+			assets := map[string][]cryptoBlastAsset{}
+			for k, ids := range impact.AffectedByKind {
+				affected[string(k)] = ids
+				assets[string(k)] = cryptoBlastAssets(ids, byID)
+			}
+			writeJSONData(w, map[string]any{
+				"action": action, "target": impact.Target, "total_affected": impact.TotalAffected, "severity": impact.Severity,
+				"affected_by_kind": affected, "affected_assets": assets,
+				"graph_size": strconv.Itoa(len(byID)) + " crypto assets",
+			})
+			return
 		}
 
 		items, err := blastRadiusInventory(r.Context(), certProvider)

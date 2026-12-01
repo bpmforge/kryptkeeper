@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"kryptkeeper/internal/cryptoinventory"
 	"os"
 	"strconv"
 	"strings"
@@ -211,6 +212,7 @@ func (s *ReportScheduler) renderScheduledReport(ctx context.Context, sched Repor
 		// key counts apply, as in the HTTP handler for an unscoped caller.
 		ks := summarizeKeyPQC(collectKeyInventory(ctx))
 		summary.KeyPQC = &ks
+		summary.CryptoEstate = estateCountsIfWired(ctx, cryptoinventory.Scope{All: true}, now)
 		trend, terr := loadExecutiveTrend(ctx, s.postureStore, now)
 		if terr != nil {
 			// The trend is a chart on the page, not the report: degrade like

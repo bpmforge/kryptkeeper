@@ -307,6 +307,14 @@ export default function Dashboard() {
   // existing "/" route.
   const firstRun = useFirstRun();
 
+  const cryptoQ = useQuery({
+    queryKey: ["dashboard-crypto-summary"],
+    queryFn: () => api.cryptoSummary(),
+    retry: false,
+    staleTime: 60_000,
+  });
+  const crypto = cryptoQ.data?.data;
+
   const summaryQ = useQuery({
     queryKey: ["dashboard-summary"],
     queryFn: api.dashboardSummary,
@@ -427,6 +435,37 @@ export default function Dashboard() {
           {certsQ.data.total} certificate records (revoked and superseded
           records are not plotted).
         </p>
+      ) : null}
+
+      {crypto && (crypto.sources?.total ?? 0) > 0 ? (
+        <div
+          data-testid="crypto-strip"
+          className="flex flex-wrap items-center gap-4 rounded-xl border border-border bg-background/60 px-4 py-3 text-sm"
+        >
+          <span className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+            Keys and encryption
+          </span>
+          <Badge tone="neutral">Preview</Badge>
+          <button
+            type="button"
+            className={
+              ((crypto.findings?.today ?? 0) > 0
+                ? "text-state-attn"
+                : "text-muted-foreground") + " hover:underline"
+            }
+            onClick={() => navigate("/inventory/keys")}
+          >
+            {crypto.findings?.today ?? 0} critical or high{" "}
+            {(crypto.findings?.today ?? 0) === 1 ? "finding" : "findings"}
+          </button>
+          <button
+            type="button"
+            className="text-muted-foreground hover:underline"
+            onClick={() => navigate("/data-encryption")}
+          >
+            {crypto.resources?.by_encryption?.none ?? 0} not encrypted
+          </button>
+        </div>
       ) : null}
 
       {/* Estate split (W11-08): who manages what */}

@@ -156,6 +156,9 @@ func (f *Fixture) seedVictimData(c *apiClient) {
 	f.family(c, "target", "/api/v1/targets", map[string]any{"name": m + "-target", "host": m + ".example.test"}, []string{"id"}, "targets")
 	f.family(c, "connector", "/api/v1/connectors", map[string]any{"name": m + "-conn", "type": "internal"}, []string{"id"}, "connectors")
 	f.family(c, "inventory-source", "/api/v1/inventory-sources", map[string]any{"name": m + "-inv", "type": "adcs_export", "config_json": "{}"}, []string{"id"}, "inventory-sources")
+	// W41-08: a crypto source of the victim tenant; its assets cannot be seeded offline.
+	f.family(c, "crypto-source", "/api/v1/crypto/sources", map[string]any{"name": m + "-crypto", "provider": "aws",
+		"scope": map[string]any{"regions": []string{"us-east-1"}}, "cloud_identity": "123456789012"}, []string{"id"}, "crypto/sources")
 	if fp != "" {
 		f.family(c, "pending-action", "/api/v1/pending-actions", map[string]any{"action_type": "revoke", "rationale": m + "-pa", "params": map[string]any{"fingerprint": fp}}, []string{"id"}, "pending-actions")
 	} else {

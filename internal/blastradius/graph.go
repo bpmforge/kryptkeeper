@@ -24,6 +24,8 @@ const (
 	KindKey       NodeKind = "key"
 	KindCA        NodeKind = "ca"
 	KindAlgorithm NodeKind = "algorithm"
+	// KindResource is a storage resource, database, queue or secret that a key protects (W41-10).
+	KindResource NodeKind = "resource"
 )
 
 // nodeID is the internal "kind:id" key.
@@ -176,4 +178,14 @@ func (g *Graph) SimulateRetireCA(caID string) Impact {
 // disallowed in 2030") as a query.
 func (g *Graph) SimulateDeprecateAlgorithm(algorithm string) Impact {
 	return g.simulate(nodeID(KindAlgorithm, algorithm))
+}
+
+// SimulateDisableKey reports what stops working if a key is disabled or
+// deleted: the resources it protects and the keys it wraps, and what depends
+// on those. Severity counts the protected resources, the consequence an
+// approver of a key change cares about.
+func (g *Graph) SimulateDisableKey(keyID string) Impact {
+	impact := g.simulate(nodeID(KindKey, keyID))
+	impact.Severity = severityFromServices(len(impact.AffectedByKind[KindResource]))
+	return impact
 }

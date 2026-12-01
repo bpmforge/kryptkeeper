@@ -45,6 +45,8 @@ type ServerConfig struct {
 	onDrain func()
 	// policyEngine is set by WithPolicyAdmin; nil means no migration key floor.
 	policyEngine *ca.PolicyEngine
+	// crypto is the crypto inventory (W41); nil serves the 1.2 live key list.
+	crypto *CryptoInventoryService
 }
 
 // WithReadinessProbe adds a probe /readyz runs after the built-in dependency

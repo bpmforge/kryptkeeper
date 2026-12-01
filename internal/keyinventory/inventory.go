@@ -14,8 +14,9 @@ package keyinventory
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
+
+	"kryptkeeper/internal/cryptopolicy"
 )
 
 // Key is one cloud KMS key's metadata.
@@ -28,7 +29,7 @@ type Key struct {
 	State           string `json:"state,omitempty"`
 	RotationEnabled bool   `json:"rotation_enabled"`
 	CreatedAt       string `json:"created_at,omitempty"`
-	PQCReadiness    string `json:"pqc_readiness"` // vulnerable | quantum_safe | unknown
+	PQCReadiness    string `json:"pqc_readiness"` // vulnerable | quantum_weakened | quantum_safe | unknown
 	// KeyType is "" for cloud KMS keys, "host" or "user" for SSH keys (W24-33).
 	KeyType string `json:"key_type,omitempty"`
 	// Stale is true when the key is past its rotation window (SSH user keys).
@@ -109,32 +110,10 @@ func CollectWithTimeout(ctx context.Context, perProvider time.Duration, sources 
 	return inv
 }
 
-// scoreKeyPQC classifies an algorithm for post-quantum readiness. This
-// is the PQC denominator for keys, extending the cert-side story to
-// the KMS surface. Classical RSA/ECC/symmetric are harvest-now-
-// decrypt-later exposed; the NIST PQC families are quantum-safe.
+// scoreKeyPQC is the PQC denominator for keys. The labels come from the one
+// strength policy (D-338, D-342), so a key never carries two different
+// answers: AES-256 is quantum_safe, AES-128 quantum_weakened, and every
+// classical public-key algorithm vulnerable.
 func scoreKeyPQC(algorithm string) string {
-	a := strings.ToUpper(algorithm)
-	switch {
-	// AWS KMS key specs (ML_DSA_65) and GCP KMS algorithms (PQ_SIGN_ML_DSA_65,
-	// PQ_SIGN_SLH_DSA_SHA2_128S) spell the families with underscores.
-	case strings.Contains(a, "ML-DSA"), strings.Contains(a, "MLDSA"), strings.Contains(a, "ML_DSA"),
-		strings.Contains(a, "ML-KEM"), strings.Contains(a, "MLKEM"), strings.Contains(a, "ML_KEM"),
-		strings.Contains(a, "SLH-DSA"), strings.Contains(a, "SLH_DSA"), strings.Contains(a, "DILITHIUM"),
-		strings.Contains(a, "KYBER"), strings.Contains(a, "FALCON"),
-		strings.Contains(a, "SPHINCS"):
-		return "quantum_safe"
-	case strings.Contains(a, "RSA"), strings.Contains(a, "ECC"),
-		strings.Contains(a, "EC_"), strings.HasPrefix(a, "EC-"), strings.Contains(a, "ECDSA"),
-		strings.Contains(a, "P256"), strings.Contains(a, "P-256"),
-		strings.Contains(a, "P384"), strings.Contains(a, "P-384"),
-		strings.Contains(a, "P521"), strings.Contains(a, "P-521"),
-		strings.Contains(a, "SECP"), strings.Contains(a, "AES"),
-		strings.Contains(a, "SYMMETRIC"), strings.Contains(a, "HMAC"):
-		return "vulnerable"
-	case a == "":
-		return "unknown"
-	default:
-		return "unknown"
-	}
+	return cryptopolicy.Default().Evaluate(algorithm, cryptopolicy.Parameters{}, time.Now()).Quantum
 }

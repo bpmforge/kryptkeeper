@@ -12,7 +12,7 @@ const ALL_PATHS = [
   "/reports/compliance-evidence", "/audit", "/reports/change-audit", "/history",
   "/crypto-posture", "/reports/pqc-migration", "/reports/algorithm-sunset",
   "/reports/expiry-timeline", "/reports/ca-health", "/reports/issuance-velocity",
-  "/reports/revocation-activity", "/inventory/keys", "/inventory-sources", "/acme",
+  "/reports/revocation-activity", "/inventory/keys", "/data-encryption", "/crypto-sources", "/inventory-sources", "/acme",
   "/enrollment", "/migration", "/users", "/access-review", "/tenants", "/policies",
   "/roles", "/settings",
   "/blast-radius", "/issuers", "/nhi", "/reports/anomalies", "/reports/slo", "/reports/key-custody", "/targets",

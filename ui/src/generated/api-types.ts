@@ -4546,7 +4546,7 @@ export interface paths {
         };
         /**
          * What breaks if I revoke this, retire that CA, or disallow an algorithm
-         * @description Pre-flight simulation over the live inventory. Edges run dependent->dependency, so impact propagates transitively: retiring a CA reaches its certificates and then the services those certificates serve. Algorithm targets are named algorithm+size ("RSA-2048") because deprecation deadlines are written against a key size, not a bare family. Child CAs depend on their parent, so retiring a CA also reaches its sub-CAs. Services are derived from certificate SANs and common names and attach to every certificate naming them, so a service served by two certificates is reported when either breaks (over-reported, never under-reported). `edge_coverage` discloses how many certificates carry dependency edges. Unknown targets return 404; a target owned by another tenant returns 403.
+         * @description Pre-flight simulation over the live inventory. Edges run dependent->dependency, so impact propagates transitively: retiring a CA reaches its certificates and then the services those certificates serve. Algorithm targets are named algorithm+size ("RSA-2048") because deprecation deadlines are written against a key size, not a bare family. Child CAs depend on their parent, so retiring a CA also reaches its sub-CAs. Services are derived from certificate SANs and common names and attach to every certificate naming them, so a service served by two certificates is reported when either breaks (over-reported, never under-reported). `edge_coverage` discloses how many certificates carry dependency edges. Unknown targets return 404; a target owned by another tenant returns 403. `disable_key` (preview) lists the resources behind a stored cloud key and the keys it wraps, from the crypto inventory; another tenant's key is 404.
          */
         get: operations["simulateBlastRadius"];
         put?: never;
@@ -4628,6 +4628,160 @@ export interface paths {
         get: operations["getCloudKeyInventory"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stored keys, secrets and protected resources (preview)
+         * @description The crypto estate of every connected cloud account: keys, secrets and the storage resources keys protect, as of each source's last refresh. Metadata only; no key bytes, secret values or policy documents. Requires `key.manage` or `report.read`. Paged by `cursor` (the id to start after); `finding` takes a code or `any`.
+         */
+        get: operations["listCryptoAssets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/assets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One asset with what it protects, what protects it and its findings (preview) */
+        get: operations["getCryptoAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Findings on crypto assets (preview)
+         * @description Rotation, strength, access and encryption findings, most severe first. `suppressed` findings are covered by an accepted-risk exception. Only critical and high findings are shown on Today.
+         */
+        get: operations["listCryptoFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Counts across the crypto estate (preview) */
+        get: operations["getCryptoSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The tenant's crypto policy (preview) */
+        get: operations["getCryptoPolicy"];
+        /** Replace the tenant's crypto policy (administrators) */
+        put: operations["updateCryptoPolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cloud sources the tenant inventories (preview) */
+        get: operations["listCryptoSources"];
+        put?: never;
+        /**
+         * Connect an AWS account, Azure subscription or Google Cloud project (read-only)
+         * @description The hub only lists, describes and reads configuration. `credential_ref` names an outbound credential of this tenant; an AWS source without one uses the hub's own identity and must name the account in `cloud_identity`. `endpoint_url` (AWS only, for an emulator) is accepted only for hosts listed in `KRYPTKEEPER_CRYPTO_SOURCE_ENDPOINT_ALLOW` and needs a `credential_ref`. Requires `discovery.manage`.
+         */
+        post: operations["createCryptoSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** One source (preview) */
+        get: operations["getCryptoSource"];
+        /** Replace a source's settings */
+        put: operations["updateCryptoSource"];
+        post?: never;
+        /** Remove a source and everything it collected */
+        delete: operations["deleteCryptoSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/crypto/sources/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refresh a source now
+         * @description Starts a refresh in the background; poll the source for its status.
+         */
+        post: operations["refreshCryptoSource"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7032,7 +7186,215 @@ export interface components {
             port?: number | null;
             server_type?: string;
         };
+        /** @description A key, secret or protected resource, as of its source's last refresh. Metadata only. */
+        CryptoAsset: {
+            id?: string;
+            tenant?: string;
+            /** @enum {string} */
+            kind?: "key" | "secret" | "protected_resource";
+            source_id?: string;
+            /** @description ARN */
+            native_id?: string;
+            name?: string;
+            /** @description For example aws-kms-key, s3-bucket, ebs-volume */
+            subtype?: string;
+            account?: string;
+            region?: string;
+            algorithm?: string;
+            /** @description Classical security strength; 0 is unknown */
+            strength_bits?: number;
+            usage?: string;
+            /** @description `not_visible` marks a key a resource names but the source cannot describe */
+            state?: string;
+            /** @enum {string} */
+            custody?: "provider_owned" | "provider_managed" | "customer_managed" | "imported" | "hsm" | "external" | "";
+            /** @enum {string} */
+            encryption?: "none" | "provider_default" | "kms" | "dsse" | "unknown" | "";
+            /** @description Null where rotation does not apply or is unknown */
+            rotation_enabled?: boolean | null;
+            rotation_days?: number | null;
+            /** @enum {string} */
+            pqc_readiness?: "quantum_safe" | "quantum_weakened" | "vulnerable" | "unknown";
+            /** @description Derived provider facts; never a policy document or a secret */
+            attributes?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            first_seen_at?: string;
+            /** Format: date-time */
+            last_seen_at?: string;
+            currently_active?: boolean;
+            /** Format: date-time */
+            removed_at?: string;
+            /** @description Open findings */
+            finding_count?: number;
+            top_severity?: string;
+        };
+        CryptoRelation: {
+            /**
+             * @description `out`: this asset protects or wraps the other end
+             * @enum {string}
+             */
+            direction?: "out" | "in";
+            /** @enum {string} */
+            relation?: "protects" | "wraps" | "stored_in" | "used_by";
+            /** @enum {string} */
+            type?: "crypto_asset" | "certificate";
+            id?: string;
+            name?: string;
+            kind?: string;
+            subtype?: string;
+            encryption?: string;
+            state?: string;
+        };
+        CryptoFinding: {
+            code?: string;
+            /** @enum {string} */
+            severity?: "critical" | "high" | "medium" | "low" | "info";
+            asset_id?: string;
+            message?: string;
+            /** @description Shown on Today (critical and high only) */
+            today?: boolean;
+            tenant?: string;
+            /** Format: date-time */
+            first_seen?: string;
+            suppressed?: boolean;
+            exception_id?: string;
+        };
+        CryptoSource: {
+            id?: string;
+            tenant?: string;
+            /** @enum {string} */
+            provider?: "aws" | "azure" | "gcp";
+            name?: string;
+            scope?: components["schemas"]["CryptoSourceScope"];
+            credential_ref?: string;
+            /** @description The pinned account */
+            cloud_identity?: string;
+            endpoint_url?: string;
+            schedule_minutes?: number;
+            enabled?: boolean;
+            /** Format: date-time */
+            last_run_at?: string;
+            /** @enum {string} */
+            last_status?: "ok" | "partial" | "failed" | "";
+            /** @description A fixed word such as access_denied; never provider detail */
+            last_error_class?: string;
+            facts?: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+            /** @description Made from the 1.2 environment variables */
+            read_only?: boolean;
+            running?: boolean;
+            /** Format: date-time */
+            next_run_at?: string;
+            asset_count?: number;
+        };
+        CryptoSourceScope: {
+            regions?: string[];
+            /** @description Empty means every service the provider has */
+            services?: string[];
+            subscription_id?: string;
+            vault_urls?: string[];
+            project_id?: string;
+            key_rings?: string[];
+        };
+        CryptoSourceRequest: {
+            /** @enum {string} */
+            provider: "aws" | "azure" | "gcp";
+            name: string;
+            scope?: components["schemas"]["CryptoSourceScope"];
+            credential_ref?: string;
+            cloud_identity?: string;
+            endpoint_url?: string;
+            /** @default 360 */
+            schedule_minutes: number;
+            /** @default true */
+            enabled: boolean;
+        };
+        CryptoPolicy: {
+            /** @enum {string} */
+            profile?: "nist-2030" | "cnsa-2.0";
+            /** @description Turns on resource.provider_managed_key */
+            require_customer_managed_keys?: boolean;
+            max_rotation_days?: number;
+            secret_max_age_days?: number;
+            import_expiry_window_days?: number;
+            readonly profiles?: string[];
+        };
+        CryptoSummary: {
+            /** Format: date-time */
+            generated_at?: string;
+            preview?: boolean;
+            keys?: {
+                total?: number;
+                by_custody?: {
+                    [key: string]: number;
+                };
+                by_quantum?: {
+                    [key: string]: number;
+                };
+                not_visible?: number;
+            };
+            resources?: {
+                total?: number;
+                by_encryption?: {
+                    [key: string]: number;
+                };
+                by_custody?: {
+                    [key: string]: number;
+                };
+                by_subtype?: {
+                    [key: string]: number;
+                };
+            };
+            secrets?: {
+                total?: number;
+                rotation_enabled?: number;
+            };
+            findings?: {
+                open?: number;
+                suppressed?: number;
+                today?: number;
+                by_severity?: {
+                    [key: string]: number;
+                };
+                by_code?: {
+                    [key: string]: number;
+                };
+            };
+            sources?: {
+                total?: number;
+                ok?: number;
+                partial?: number;
+                failed?: number;
+                pending?: number;
+            };
+        };
+        /** @description Cloud key and data-encryption counts from the crypto inventory (preview), scoped to the caller's tenant. Absent when nothing is inventoried. In a posture snapshot they are hub-wide, so the trend has a line for them. */
+        CryptoEstateCounts: {
+            keys?: number;
+            keys_by_custody?: {
+                [key: string]: number;
+            };
+            resources?: number;
+            resources_by_encryption?: {
+                [key: string]: number;
+            };
+            unencrypted?: number;
+            secrets?: number;
+            open_critical?: number;
+            open_high?: number;
+            open_findings?: number;
+            sources?: number;
+            sources_failing?: number;
+        };
         CryptoPostureReport: {
+            crypto_estate?: components["schemas"]["CryptoEstateCounts"];
             total_certs?: number;
             /** Format: date-time */
             generated_at?: string;
@@ -7173,6 +7535,7 @@ export interface components {
             top_risks?: string[];
             findings?: components["schemas"]["FindingFunnelSummary"];
             privileged_credentials?: components["schemas"]["PrivilegedCredentialsSummary"];
+            crypto_estate?: components["schemas"]["CryptoEstateCounts"];
             /** @description Post-quantum readiness of cloud KMS and SSH keys from the unified key inventory. Omitted for tenant-scoped principals (keys are hub-wide). JSON only; the PDF one-pager does not render it. */
             key_pqc?: {
                 /** @description quantum_safe keys. */
@@ -7289,7 +7652,7 @@ export interface components {
         AcceptedRisk: {
             id?: string;
             /** @enum {string} */
-            target_type?: "certificate" | "ca" | "target_file";
+            target_type?: "certificate" | "ca" | "target_file" | "crypto_asset";
             target_id?: string;
             finding_code?: string;
             justification_code?: string;
@@ -7297,7 +7660,7 @@ export interface components {
             /** @description Empty for CA targets and unowned certificates */
             owner_team?: string;
             owner_email?: string;
-            /** @description host:path of a target_file exception's file */
+            /** @description host:path of a target_file exception's file, or the name of a crypto_asset target */
             target_label?: string;
             created_by?: string;
             created_at?: string;
@@ -7347,6 +7710,7 @@ export interface components {
             } | null;
             /** @description Why key_custody is absent */
             key_custody_note?: string;
+            crypto_estate?: components["schemas"]["CryptoEstateCounts"];
             /** @description Every active accepted-risk exception in the caller's scope (tenant-scoped); [] when none. */
             accepted_risks?: components["schemas"]["AcceptedRisk"][];
         };
@@ -7361,7 +7725,7 @@ export interface components {
         };
         ExceptionRequest: {
             /** @enum {string} */
-            target_type: "certificate" | "ca" | "target_file";
+            target_type: "certificate" | "ca" | "target_file" | "crypto_asset";
             /** @description Certificate fingerprint */
             target_id: string;
             finding_code: string;
@@ -7374,7 +7738,7 @@ export interface components {
         Exception: {
             id?: string;
             /** @enum {string} */
-            target_type?: "certificate" | "ca" | "target_file";
+            target_type?: "certificate" | "ca" | "target_file" | "crypto_asset";
             target_id?: string;
             finding_code?: string;
             justification_code?: string;
@@ -7385,7 +7749,7 @@ export interface components {
             /** @enum {string} */
             status?: "active" | "pending";
             pending_action_id?: string;
-            /** @description host:path of a target_file exception's file */
+            /** @description host:path of a target_file exception's file, or the name of a crypto_asset target */
             target_label?: string;
         };
         PendingAction: {
@@ -20004,8 +20368,8 @@ export interface operations {
     simulateBlastRadius: {
         parameters: {
             query: {
-                action: "revoke" | "retire_ca" | "deprecate_algorithm";
-                /** @description Certificate fingerprint, CA id, or algorithm-size label. */
+                action: "revoke" | "retire_ca" | "deprecate_algorithm" | "disable_key";
+                /** @description Certificate fingerprint, CA id, algorithm-size label, or (disable_key) a crypto asset id of a key. */
                 target: string;
             };
             header?: never;
@@ -20226,7 +20590,7 @@ export interface operations {
                             /** Format: date-time */
                             generated_at?: string;
                             total?: number;
-                            /** @description Counts keyed by vulnerable | quantum_safe | unknown. */
+                            /** @description Counts keyed by vulnerable | quantum_weakened | quantum_safe | unknown. Served from the stored crypto inventory (D-340); AES-256 keys read quantum_safe (D-342). */
                             pqc_summary?: {
                                 [key: string]: number;
                             };
@@ -20261,6 +20625,499 @@ export interface operations {
             };
             /** @description Requires the key.manage or report.read permission (mcp-agent is refused) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCryptoAssets: {
+        parameters: {
+            query?: {
+                kind?: "key" | "secret" | "protected_resource";
+                subtype?: string;
+                /** @description Source id */
+                source?: string;
+                custody?: "provider_owned" | "provider_managed" | "customer_managed" | "imported" | "hsm" | "external";
+                encryption?: "none" | "provider_default" | "kms" | "dsse" | "unknown";
+                /** @description A finding code or `any` */
+                finding?: string;
+                severity?: "critical" | "high" | "medium" | "low" | "info";
+                /** @description Substring of the name or native id */
+                q?: string;
+                state?: "active" | "retired" | "all";
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of assets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            assets?: components["schemas"]["CryptoAsset"][];
+                            /** @description Empty on the last page */
+                            next_cursor?: string;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCryptoAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The asset, its relations in both directions and its findings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            asset?: components["schemas"]["CryptoAsset"];
+                            relations?: components["schemas"]["CryptoRelation"][];
+                            findings?: components["schemas"]["CryptoFinding"][];
+                            source?: components["schemas"]["CryptoSource"];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCryptoFindings: {
+        parameters: {
+            query?: {
+                severity?: string;
+                code?: string;
+                /** @description `false` hides suppressed findings */
+                suppressed?: "false";
+                today?: "true";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Findings and the list of finding codes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            findings?: components["schemas"]["CryptoFinding"][];
+                            codes?: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCryptoSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keys by custody and quantum label, resources by encryption, findings by severity, sources by status */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoSummary"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCryptoPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Profile and thresholds that decide which findings are raised */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoPolicy"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCryptoPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CryptoPolicy"];
+            };
+        };
+        responses: {
+            /** @description The stored policy */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoPolicy"];
+                    };
+                };
+            };
+            /** @description A value is outside its range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires an administrator */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCryptoSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sources with status, last run, next run and error class */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoSource"][];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCryptoSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CryptoSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description The new source */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoSource"];
+                    };
+                };
+            };
+            /** @description A field is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires discovery.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A source with that name exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCryptoSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoSource"];
+                    };
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCryptoSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CryptoSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CryptoSource"];
+                    };
+                };
+            };
+            /** @description A field is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Name taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteCryptoSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The source is made from the environment and read-only */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refreshCryptoSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Started */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A refresh of this source is already running */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

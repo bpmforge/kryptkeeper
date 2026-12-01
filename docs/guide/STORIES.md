@@ -75,6 +75,7 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
 | U-63 | Start a post-quantum migration wave with a target algorithm | PKI admin | - |
 | U-64 | Install onto SQL Server, Remote Desktop or Exchange over WinRM | PKI admin | LAB |
 | U-65 | Fix subject components on a template for ACME under a name-constrained CA | PKI admin | - |
+| U-66 | Connect an AWS account and see what a key protects (preview) | PKI admin | EXTERNAL |
 
 ### U-01: Sign in and find your way around
 
@@ -925,6 +926,20 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
   5. click the template row -> detail panel "Subject" reads `CN=<requested>,DC=foo,DC=bar`
 - **Capture:** templates list; filled dialog including the fixed components; created; template detail
 - **States exercised:** `S-templates`, `S-templates-dlg-create`
+
+### U-66: Connect an AWS account and see what a key protects (preview)
+
+- **Persona / role:** PKI admin
+- **Preconditions:** a stored cloud credential (type `cloud_iam`, access key of the read-only policy in `docs/ops/CRYPTO_POSTURE.md`), or the hub's own AWS identity plus the 12-digit account id. Capture needs an AWS account or the AWS emulator (`KRYPTKEEPER_CRYPTO_SOURCE_ENDPOINT_ALLOW`).
+- **Flags:** EXTERNAL
+- **Steps:**
+  1. `/crypto-sources` · button "Add source" -> dialog; provider AWS · inputs "Name", "Regions" · credential select · "Add"
+  2. the new row shows "Waiting for first refresh" -> button "Refresh now" -> the status badge moves to "OK" and the asset count fills in
+  3. `/inventory/keys` ("Cloud Keys", Crypto estate group) · filter "Custody" -> the customer-managed keys with rotation, strength and findings
+  4. click a key -> its page: facts, findings, and the section "What this key protects" listing buckets, volumes, databases, tables, queues, topics, file systems and secrets
+  5. `/data-encryption` · filter "Encryption" -> "Not encrypted" lists what needs fixing, each with its key
+- **Capture:** sources list with the new row; refresh finished; keys table; key page with the protects list; data encryption filtered
+- **States exercised:** none yet (the Crypto estate pages are not in `APP_MAP.md`; add them with the first capture run)
 
 ## 2. Element claim table
 

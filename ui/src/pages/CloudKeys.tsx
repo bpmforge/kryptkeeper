@@ -1,9 +1,25 @@
 import { useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp, RefreshCw } from "lucide-react";
+import { api, type CloudKey, type CryptoAsset } from "../lib/api";
 import { scrollableProps } from "../lib/scrollable";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Copy, RefreshCw } from "lucide-react";
-import { toast } from "sonner";
-import { api, type CloudKey } from "../lib/api";
+import { useDebouncedValue } from "../lib/useDebouncedValue";
+import {
+  CUSTODY_LABELS,
+  CRYPTO_SOURCES_PATH,
+  assetProvider,
+  errorClassText,
+  keyPath,
+  providerLabel,
+  rotationLabel,
+  rotationTone,
+  severityRank,
+  sourceStatus,
+  stateLabel,
+  stateTone,
+  strengthLabel,
+} from "../lib/cryptoEstate";
 import {
   Badge,
   Button,
@@ -15,149 +31,256 @@ import {
 } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/EmptyState";
-
-// Metadata only: the inventory endpoint never returns key material, so every
-// field rendered here is an identifier or a label.
+import {
+  CryptoError,
+  CustodyBadge,
+  FindingsCell,
+  NativeId,
+  PreviewBadge,
+  QuantumBadge,
+} from "../components/CryptoBadges";
 
 type SortKey =
+  | "name"
   | "provider"
-  | "location"
-  | "key_id"
   | "algorithm"
-  | "usage"
+  | "strength"
+  | "custody"
+  | "rotation"
   | "state"
-  | "rotation_enabled"
-  | "created_at"
-  | "pqc_readiness";
+  | "quantum"
+  | "findings";
 
 const COLUMNS: { key: SortKey; label: string }[] = [
-  { key: "provider", label: "Provider" },
-  { key: "location", label: "Location" },
-  { key: "key_id", label: "Key" },
+  { key: "name", label: "Key" },
+  { key: "provider", label: "Provider / account / region" },
   { key: "algorithm", label: "Algorithm" },
-  { key: "usage", label: "Usage" },
+  { key: "strength", label: "Strength" },
+  { key: "custody", label: "Custody" },
+  { key: "rotation", label: "Rotation" },
   { key: "state", label: "State" },
-  { key: "rotation_enabled", label: "Rotation" },
-  { key: "created_at", label: "Created" },
-  { key: "pqc_readiness", label: "PQC readiness" },
+  { key: "quantum", label: "Quantum" },
+  { key: "findings", label: "Findings" },
 ];
 
-const PROVIDER_LABELS: Record<string, string> = {
-  "aws-kms": "AWS KMS",
-  "azure-kv": "Azure Key Vault",
-  "gcp-kms": "GCP KMS",
+const QUANTUM_ORDER: Record<string, number> = {
+  quantum_safe: 0,
+  quantum_weakened: 1,
+  vulnerable: 2,
+  unknown: 3,
 };
 
-const providerLabel = (p: string) => PROVIDER_LABELS[p] ?? p;
-
-function stateTone(
-  state?: string,
-): "success" | "warning" | "danger" | "neutral" {
-  const s = (state ?? "").toLowerCase().replace(/[^a-z]/g, "");
-  if (s === "enabled" || s === "active") return "success";
-  if (s.includes("pending") || s.includes("destroy") || s.includes("delet"))
-    return "danger";
-  if (s === "disabled") return "warning";
-  return "neutral";
-}
-
-function pqcTone(r?: string): "success" | "danger" | "neutral" {
-  if (r === "quantum_safe") return "success";
-  if (r === "vulnerable") return "danger";
-  return "neutral";
-}
-
-const pqcLabel = (r?: string) =>
-  r === "quantum_safe"
-    ? "Quantum safe"
-    : r === "vulnerable"
-      ? "Vulnerable"
-      : "Unknown";
-
-// Cloud key ARNs / resource paths are long; keep both ends (account and key
-// id are at opposite ends) and expose the full value via title + copy.
-function middleTruncate(v: string, max = 40): string {
-  if (v.length <= max) return v;
-  const head = Math.ceil((max - 1) * 0.45);
-  const tail = max - 1 - head;
-  return `${v.slice(0, head)}…${v.slice(v.length - tail)}`;
-}
-
-async function copy(value: string) {
-  try {
-    await navigator.clipboard.writeText(value);
-    toast.success("Key identifier copied");
-  } catch {
-    toast.error("Could not copy to clipboard");
+function sortValue(
+  a: CryptoAsset,
+  key: SortKey,
+  providers: Map<string, string>,
+): string | number {
+  switch (key) {
+    case "name":
+      return (a.name ?? "").toLowerCase();
+    case "provider":
+      return `${providers.get(a.id ?? "") ?? ""}${a.account ?? ""}${a.region ?? ""}`;
+    case "algorithm":
+      return a.algorithm ?? "";
+    case "strength":
+      return a.strength_bits ?? 0;
+    case "custody":
+      return a.custody ?? "";
+    case "rotation":
+      return a.rotation_enabled === null || a.rotation_enabled === undefined
+        ? -1
+        : Number(a.rotation_enabled);
+    case "state":
+      return a.state ?? "";
+    case "quantum":
+      return QUANTUM_ORDER[a.pqc_readiness ?? "unknown"] ?? 3;
+    case "findings":
+      return severityRank(a.top_severity) * 1000 + (a.finding_count ?? 0);
   }
 }
 
-// The server sanitises errors to "cloud key inventory unavailable: <provider>".
-function errorProvider(e: string): string | null {
-  const i = e.lastIndexOf(": ");
-  return i >= 0 ? e.slice(i + 2).trim() || null : null;
-}
+const SSH_PROVIDERS = new Set(["ssh-host", "ssh-user"]);
+const SSH_LABELS: Record<string, string> = {
+  "ssh-host": "SSH host key",
+  "ssh-user": "SSH user key",
+};
 
-function compare(a: CloudKey, b: CloudKey, key: SortKey): number {
-  if (key === "rotation_enabled") {
-    return Number(!!a.rotation_enabled) - Number(!!b.rotation_enabled);
-  }
-  return (a[key] ?? "").localeCompare(b[key] ?? "");
-}
-
-export default function CloudKeys() {
-  const { data, isLoading, error, refetch, isFetching } = useQuery({
+function SshKeys() {
+  const { data, isLoading, error } = useQuery({
     queryKey: ["cloud-key-inventory"],
     queryFn: api.cloudKeyInventory,
     staleTime: 60_000,
     retry: false,
   });
-  const [provider, setProvider] = useState("");
+  const keys = useMemo<CloudKey[]>(
+    () =>
+      (data?.data?.keys ?? []).filter((k) =>
+        SSH_PROVIDERS.has(k.provider ?? ""),
+      ),
+    [data],
+  );
+  return (
+    <Panel
+      title="SSH keys"
+      subtitle="Host and user keys from SSH discovery. These are not cloud keys."
+    >
+      {isLoading ? (
+        <p className="text-sm text-muted-foreground">Loading SSH keys…</p>
+      ) : error ? (
+        <CryptoError error={error} />
+      ) : keys.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No SSH keys have been discovered.
+        </p>
+      ) : (
+        <div className="overflow-x-auto" {...scrollableProps}>
+          <table className="w-full text-sm">
+            <caption className="sr-only">SSH keys</caption>
+            <thead>
+              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                {[
+                  "Provider",
+                  "Location",
+                  "Key",
+                  "Algorithm",
+                  "Usage",
+                  "State",
+                  "Rotation",
+                  "Created",
+                  "PQC readiness",
+                ].map((c) => (
+                  <th key={c} scope="col" className="py-2 pr-4">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {keys.map((k) => (
+                <tr
+                  key={`${k.provider}|${k.location}|${k.key_id}`}
+                  className="border-b border-border"
+                >
+                  <td className="py-2 pr-4">
+                    {SSH_LABELS[k.provider ?? ""] ?? k.provider}
+                  </td>
+                  <td className="py-2 pr-4">{k.location || "—"}</td>
+                  <td className="py-2 pr-4">
+                    <NativeId value={k.key_id} />
+                  </td>
+                  <td className="py-2 pr-4">{k.algorithm || "—"}</td>
+                  <td className="py-2 pr-4">{k.usage || "—"}</td>
+                  <td className="py-2 pr-4">
+                    {k.state ? (
+                      <Badge tone={stateTone(k.state)}>{k.state}</Badge>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+                  <td className="py-2 pr-4">
+                    <Badge tone={k.rotation_enabled ? "success" : "warning"}>
+                      {k.rotation_enabled ? "Enabled" : "Not enabled"}
+                    </Badge>
+                  </td>
+                  <td className="py-2 pr-4">
+                    {k.created_at && !Number.isNaN(Date.parse(k.created_at))
+                      ? new Date(k.created_at).toLocaleDateString()
+                      : k.created_at || "—"}
+                  </td>
+                  <td className="py-2 pr-4">
+                    <Badge
+                      tone={
+                        k.pqc_readiness === "quantum_safe"
+                          ? "success"
+                          : k.pqc_readiness === "vulnerable"
+                            ? "danger"
+                            : "neutral"
+                      }
+                    >
+                      {k.pqc_readiness === "quantum_safe"
+                        ? "Quantum safe"
+                        : k.pqc_readiness === "vulnerable"
+                          ? "Vulnerable"
+                          : "Unknown"}
+                    </Badge>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+export default function CloudKeys() {
+  const navigate = useNavigate();
   const [search, setSearch] = useState("");
+  const [custody, setCustody] = useState("");
+  const [source, setSource] = useState("");
+  const [findings, setFindings] = useState("");
+  const [state, setState] = useState<"active" | "retired" | "all">("active");
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({
-    key: "provider",
+    key: "name",
     dir: "asc",
   });
+  const q = useDebouncedValue(search.trim(), 250);
 
-  const inv = data?.data;
-  const keys = useMemo(() => inv?.keys ?? [], [inv]);
-  const errors = useMemo(() => inv?.errors ?? [], [inv]);
-
-  const providers = useMemo(
-    () =>
-      Array.from(new Set(keys.map((k) => k.provider ?? "")))
-        .filter(Boolean)
-        .sort(),
-    [keys],
+  const summary = useQuery({
+    queryKey: ["crypto-summary"],
+    queryFn: api.cryptoSummary,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const sourcesQ = useQuery({
+    queryKey: ["crypto-sources"],
+    queryFn: api.cryptoSources,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const sources = useMemo(() => sourcesQ.data?.data ?? [], [sourcesQ.data]);
+  const sourceMap = useMemo(
+    () => new Map(sources.map((s) => [s.id ?? "", s])),
+    [sources],
   );
 
-  const sources = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const k of keys)
-      counts.set(k.provider ?? "", (counts.get(k.provider ?? "") ?? 0) + 1);
-    const failed = errors.map((e) => ({ raw: e, provider: errorProvider(e) }));
-    return { counts: Array.from(counts.entries()), failed };
-  }, [keys, errors]);
+  const assetsQ = useInfiniteQuery({
+    queryKey: ["crypto-assets", "key", { q, custody, source, findings, state }],
+    queryFn: ({ pageParam }) =>
+      api.cryptoAssets({
+        kind: "key",
+        q: q || undefined,
+        custody: custody || undefined,
+        source: source || undefined,
+        finding: findings ? "any" : undefined,
+        severity: findings && findings !== "any" ? findings : undefined,
+        state,
+        cursor: pageParam || undefined,
+        limit: 100,
+      }),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.data?.next_cursor || undefined,
+    staleTime: 30_000,
+    retry: false,
+  });
 
+  const keys = useMemo(
+    () => assetsQ.data?.pages.flatMap((p) => p.data?.assets ?? []) ?? [],
+    [assetsQ.data],
+  );
+  const providers = useMemo(
+    () => new Map(keys.map((k) => [k.id ?? "", assetProvider(k, sourceMap)])),
+    [keys, sourceMap],
+  );
   const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const filtered = keys.filter((k) => {
-      if (provider && k.provider !== provider) return false;
-      if (!q) return true;
-      return [
-        k.key_id,
-        k.location,
-        k.algorithm,
-        k.usage,
-        k.state,
-        k.provider,
-      ].some((v) => (v ?? "").toLowerCase().includes(q));
-    });
     const dir = sort.dir === "asc" ? 1 : -1;
-    return [...filtered].sort((a, b) => dir * compare(a, b, sort.key));
-  }, [keys, provider, search, sort]);
-
-  const status = (error as { status?: number } | null)?.status;
+    return [...keys].sort((a, b) => {
+      const x = sortValue(a, sort.key, providers);
+      const y = sortValue(b, sort.key, providers);
+      return dir * (x < y ? -1 : x > y ? 1 : 0);
+    });
+  }, [keys, sort, providers]);
 
   const toggleSort = (key: SortKey) =>
     setSort((s) =>
@@ -166,271 +289,310 @@ export default function CloudKeys() {
         : { key, dir: "asc" },
     );
 
-  const pqc = inv?.pqc_summary ?? {};
+  const filtered = !!(q || custody || source || findings || state !== "active");
+  const sum = summary.data?.data;
+  const highOpen =
+    (sum?.findings?.by_severity?.critical ?? 0) +
+    (sum?.findings?.by_severity?.high ?? 0);
+  const failedSources = sources.filter(
+    (s) => s.last_status === "failed" || s.last_status === "partial",
+  );
 
   return (
     <div className="space-y-6 p-6">
       <PageHeader
-        eyebrow="Analysis"
+        eyebrow="Crypto estate"
         title="Cloud Keys"
-        description="Read-only inventory of KMS keys across AWS, Azure and GCP. Metadata only; no key material is fetched or shown."
+        description="Read-only inventory of the encryption keys in your cloud accounts: who holds them, how strong they are, whether they rotate and what they protect. Metadata only; no key material is fetched or shown."
         actions={
-          <Button
-            tone="secondary"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            <RefreshCw size={13} aria-hidden="true" />
-            Refresh
-          </Button>
+          <>
+            <PreviewBadge />
+            <Button
+              tone="secondary"
+              onClick={() => {
+                void assetsQ.refetch();
+                void summary.refetch();
+                void sourcesQ.refetch();
+              }}
+              disabled={assetsQ.isFetching}
+            >
+              <RefreshCw size={13} aria-hidden="true" />
+              Refresh
+            </Button>
+          </>
         }
       />
 
-      <p className="text-xs text-muted-foreground">
-        PQC keys are not held in cloud KMS: custody is software-only
-        (docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md).
-      </p>
-
-      {isLoading ? (
-        <StateMessage title="Loading" message="Querying cloud key sources…" />
-      ) : status === 403 ? (
-        <StateMessage
-          tone="error"
-          title="Access denied"
-          message="Your role can't view cloud keys."
+      <section aria-label="Metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <MetricCard label="Keys" value={sum?.keys?.total ?? "—"} />
+        <MetricCard
+          label="Customer managed"
+          value={sum?.keys?.by_custody?.customer_managed ?? "—"}
+          tone="success"
         />
-      ) : error || !inv ? (
-        <StateMessage
-          tone="error"
-          title="Cloud key inventory unavailable"
-          message={
-            error instanceof Error
-              ? error.message
-              : "The cloud key inventory could not be loaded."
+        <MetricCard
+          label="Open high or critical findings"
+          value={sum ? highOpen : "—"}
+          tone={highOpen > 0 ? "danger" : "neutral"}
+        />
+        <MetricCard
+          label="Sources"
+          value={sum?.sources?.total ?? "—"}
+          hint={
+            sum?.sources && (sum.sources.failed ?? 0) > 0
+              ? `${sum.sources.failed} failed`
+              : undefined
           }
+          onClick={() => navigate(CRYPTO_SOURCES_PATH)}
+        />
+      </section>
+
+      {sources.length > 0 ? (
+        <section aria-label="Source status" className="space-y-2">
+          {failedSources.length > 0 ? (
+            <StateMessage
+              tone="error"
+              title="Partial result: some cloud sources had problems"
+              message="Keys from those sources may be missing or out of date in the table below."
+            />
+          ) : null}
+          <ul className="flex flex-wrap gap-2 text-xs" aria-label="Per-source status">
+            {sources.map((s) => {
+              const st = sourceStatus(s);
+              return (
+                <li key={s.id}>
+                  <Badge tone={st.tone}>
+                    {s.name} ({providerLabel(s.provider)}): {st.label}
+                    {s.last_error_class
+                      ? ` — ${errorClassText(s.last_error_class)}`
+                      : ""}
+                  </Badge>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {assetsQ.isLoading ? (
+        <StateMessage title="Loading" message="Reading the stored key inventory…" />
+      ) : assetsQ.error ? (
+        <CryptoError error={assetsQ.error} onRetry={() => assetsQ.refetch()} />
+      ) : keys.length === 0 && !filtered ? (
+        <EmptyState
+          title="No cloud keys yet"
+          description="A source is a read-only connection to a cloud account. The hub uses list, describe and get-configuration calls only; it never changes anything. Connect a cloud account and its keys appear here."
+          actionLabel="Connect a cloud account"
+          onAction={() => navigate(CRYPTO_SOURCES_PATH)}
         />
       ) : (
-        <>
-          <section aria-label="Source status" className="space-y-2">
-            {sources.failed.length > 0 ? (
-              <StateMessage
-                tone="error"
-                title="Partial result: some cloud sources failed"
-                message="Keys from the failing sources are missing from the table below."
-              />
-            ) : null}
-            {sources.counts.length > 0 || sources.failed.length > 0 ? (
-              <ul
-                className="flex flex-wrap gap-2 text-xs"
-                aria-label="Per-source status"
+        <Panel title="Keys">
+          <div className="mb-4 flex flex-wrap items-end gap-3">
+            <div className="min-w-[12rem] flex-1">
+              <label
+                htmlFor="ck-search"
+                className="mb-1 block text-xs text-muted-foreground"
               >
-                {sources.counts.map(([p, n]) => (
-                  <li key={p}>
-                    <Badge tone="success">
-                      {providerLabel(p)}: ok, {n} {n === 1 ? "key" : "keys"}
-                    </Badge>
-                  </li>
+                Search keys
+              </label>
+              <Input
+                id="ck-search"
+                type="search"
+                placeholder="Name or identifier…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="ck-custody"
+                className="mb-1 block text-xs text-muted-foreground"
+              >
+                Custody
+              </label>
+              <Select
+                id="ck-custody"
+                value={custody}
+                onChange={(e) => setCustody(e.target.value)}
+              >
+                <option value="">All custody</option>
+                {Object.entries(CUSTODY_LABELS).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
                 ))}
-                {sources.failed.map((f) => (
-                  <li key={f.raw}>
-                    <Badge tone="danger">
-                      {f.provider
-                        ? `${providerLabel(f.provider)}: error`
-                        : "error"}
-                      {" — "}
-                      {f.raw}
-                    </Badge>
-                  </li>
+              </Select>
+            </div>
+            <div>
+              <label
+                htmlFor="ck-source"
+                className="mb-1 block text-xs text-muted-foreground"
+              >
+                Source
+              </label>
+              <Select
+                id="ck-source"
+                value={source}
+                onChange={(e) => setSource(e.target.value)}
+              >
+                <option value="">All sources</option>
+                {sources.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
                 ))}
-              </ul>
-            ) : null}
-          </section>
+              </Select>
+            </div>
+            <div>
+              <label
+                htmlFor="ck-findings"
+                className="mb-1 block text-xs text-muted-foreground"
+              >
+                Has findings
+              </label>
+              <Select
+                id="ck-findings"
+                value={findings}
+                onChange={(e) => setFindings(e.target.value)}
+              >
+                <option value="">Any (with or without)</option>
+                <option value="any">Has any finding</option>
+                <option value="critical">Critical</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </Select>
+            </div>
+            <div>
+              <label
+                htmlFor="ck-state"
+                className="mb-1 block text-xs text-muted-foreground"
+              >
+                State
+              </label>
+              <Select
+                id="ck-state"
+                value={state}
+                onChange={(e) =>
+                  setState(e.target.value as "active" | "retired" | "all")
+                }
+              >
+                <option value="active">Active</option>
+                <option value="retired">Retired</option>
+                <option value="all">All</option>
+              </Select>
+            </div>
+          </div>
 
-          {keys.length === 0 && errors.length === 0 ? (
-            <EmptyState
-              title="No cloud keys found"
-              description="No cloud key source is configured, or the configured sources hold no keys. Cloud inventory needs credentials in the hub environment: AWS_REGION (or AWS_DEFAULT_REGION) with the default AWS credential chain; AZURE_KEYVAULT_URL and AZURE_ACCESS_TOKEN; GCP_KMS_KEYRING and GOOGLE_ACCESS_TOKEN."
-            />
+          {rows.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No keys match the current filters.
+            </p>
           ) : (
-            <>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <MetricCard label="Keys" value={inv.total ?? keys.length} />
-                <MetricCard
-                  label="Quantum safe"
-                  value={pqc.quantum_safe ?? 0}
-                  tone="success"
-                />
-                <MetricCard
-                  label="Vulnerable"
-                  value={pqc.vulnerable ?? 0}
-                  tone={(pqc.vulnerable ?? 0) > 0 ? "warning" : "neutral"}
-                />
-                <MetricCard label="Unknown" value={pqc.unknown ?? 0} />
-              </div>
-
-              <Panel title="Keys">
-                <div className="mb-4 flex flex-wrap items-end gap-3">
-                  <div className="min-w-[12rem] flex-1">
-                    <label
-                      htmlFor="cloud-keys-search"
-                      className="mb-1 block text-xs text-muted-foreground"
-                    >
-                      Search keys
-                    </label>
-                    <Input
-                      id="cloud-keys-search"
-                      type="search"
-                      placeholder="Key id, location, algorithm…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="cloud-keys-provider"
-                      className="mb-1 block text-xs text-muted-foreground"
-                    >
-                      Provider
-                    </label>
-                    <Select
-                      id="cloud-keys-provider"
-                      value={provider}
-                      onChange={(e) => setProvider(e.target.value)}
-                    >
-                      <option value="">All providers</option>
-                      {providers.map((p) => (
-                        <option key={p} value={p}>
-                          {providerLabel(p)}
-                        </option>
-                      ))}
-                    </Select>
-                  </div>
-                </div>
-
-                {rows.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {keys.length === 0
-                      ? "No keys were returned by the sources that responded."
-                      : "No keys match the current filters."}
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto" {...scrollableProps}>
-                    <table className="w-full text-sm">
-                      <caption className="sr-only">Cloud KMS keys</caption>
-                      <thead>
-                        <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                          {COLUMNS.map((c) => (
-                            <th
-                              key={c.key}
-                              scope="col"
-                              className="py-2 pr-4"
-                              aria-sort={
-                                sort.key === c.key
-                                  ? sort.dir === "asc"
-                                    ? "ascending"
-                                    : "descending"
-                                  : "none"
-                              }
-                            >
-                              <button
-                                type="button"
-                                onClick={() => toggleSort(c.key)}
-                                className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/60"
-                              >
-                                {c.label}
-                                {sort.key === c.key ? (
-                                  sort.dir === "asc" ? (
-                                    <ArrowUp size={11} aria-hidden="true" />
-                                  ) : (
-                                    <ArrowDown size={11} aria-hidden="true" />
-                                  )
-                                ) : null}
-                              </button>
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map((k) => (
-                          <tr
-                            key={`${k.provider}|${k.location}|${k.key_id}`}
-                            className="border-b border-border"
-                          >
-                            <td className="py-2 pr-4 text-foreground">
-                              {providerLabel(k.provider ?? "")}
-                            </td>
-                            <td className="py-2 pr-4 text-foreground">
-                              {k.location || "—"}
-                            </td>
-                            <td className="py-2 pr-4 font-mono text-xs text-foreground">
-                              <span className="inline-flex items-center gap-1">
-                                <span title={k.key_id}>
-                                  {middleTruncate(k.key_id ?? "—")}
-                                </span>
-                                {k.key_id ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => copy(k.key_id ?? "")}
-                                    aria-label={`Copy key id ${k.key_id}`}
-                                    className="rounded p-1 text-muted-foreground hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/60"
-                                  >
-                                    <Copy size={12} aria-hidden="true" />
-                                  </button>
-                                ) : null}
-                              </span>
-                            </td>
-                            <td className="py-2 pr-4 text-foreground">
-                              {k.algorithm || "—"}
-                            </td>
-                            <td className="py-2 pr-4 text-foreground">
-                              {k.usage || "—"}
-                            </td>
-                            <td className="py-2 pr-4">
-                              {k.state ? (
-                                <Badge tone={stateTone(k.state)}>
-                                  {k.state}
-                                </Badge>
-                              ) : (
-                                "—"
-                              )}
-                            </td>
-                            <td className="py-2 pr-4">
-                              <Badge
-                                tone={
-                                  k.rotation_enabled ? "success" : "warning"
-                                }
-                              >
-                                {k.rotation_enabled ? "Enabled" : "Not enabled"}
-                              </Badge>
-                            </td>
-                            <td className="py-2 pr-4 text-foreground">
-                              {k.created_at &&
-                              !Number.isNaN(Date.parse(k.created_at))
-                                ? new Date(k.created_at).toLocaleDateString()
-                                : k.created_at || "—"}
-                            </td>
-                            <td className="py-2 pr-4">
-                              <Badge tone={pqcTone(k.pqc_readiness)}>
-                                {pqcLabel(k.pqc_readiness)}
-                              </Badge>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Showing {rows.length} of {keys.length}
-                  {inv.generated_at
-                    ? ` · generated ${new Date(inv.generated_at).toLocaleString()}`
-                    : ""}
-                </p>
-              </Panel>
-            </>
+            <div className="overflow-x-auto" {...scrollableProps}>
+              <table className="w-full text-sm">
+                <caption className="sr-only">Stored cloud keys</caption>
+                <thead>
+                  <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                    {COLUMNS.map((c) => (
+                      <th
+                        key={c.key}
+                        scope="col"
+                        className="py-2 pr-4"
+                        aria-sort={
+                          sort.key === c.key
+                            ? sort.dir === "asc"
+                              ? "ascending"
+                              : "descending"
+                            : "none"
+                        }
+                      >
+                        <button
+                          type="button"
+                          onClick={() => toggleSort(c.key)}
+                          className="inline-flex items-center gap-1 uppercase tracking-wide hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring/60"
+                        >
+                          {c.label}
+                          {sort.key === c.key ? (
+                            sort.dir === "asc" ? (
+                              <ArrowUp size={11} aria-hidden="true" />
+                            ) : (
+                              <ArrowDown size={11} aria-hidden="true" />
+                            )
+                          ) : null}
+                        </button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((k) => (
+                    <tr key={k.id} className="border-b border-border align-top">
+                      <td className="py-2 pr-4">
+                        <Link
+                          to={keyPath(k.id ?? "")}
+                          className="font-medium text-primary hover:underline"
+                        >
+                          {k.name || k.native_id || k.id}
+                        </Link>
+                        <div className="mt-0.5">
+                          <NativeId value={k.native_id} />
+                        </div>
+                      </td>
+                      <td className="py-2 pr-4">
+                        <div>{providerLabel(providers.get(k.id ?? ""))}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {[k.account, k.region].filter(Boolean).join(" · ") ||
+                            "—"}
+                        </div>
+                      </td>
+                      <td className="py-2 pr-4">{k.algorithm || "—"}</td>
+                      <td className="py-2 pr-4">
+                        {strengthLabel(k.strength_bits)}
+                      </td>
+                      <td className="py-2 pr-4">
+                        <CustodyBadge value={k.custody} />
+                      </td>
+                      <td className="py-2 pr-4">
+                        <Badge tone={rotationTone(k)}>{rotationLabel(k)}</Badge>
+                      </td>
+                      <td className="py-2 pr-4">
+                        <Badge tone={stateTone(k.state)}>
+                          {stateLabel(k.state)}
+                        </Badge>
+                      </td>
+                      <td className="py-2 pr-4">
+                        <QuantumBadge value={k.pqc_readiness} />
+                      </td>
+                      <td className="py-2 pr-4">
+                        <FindingsCell
+                          count={k.finding_count}
+                          severity={k.top_severity}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </>
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+            <span>
+              Showing {rows.length} key{rows.length === 1 ? "" : "s"}
+            </span>
+            {assetsQ.hasNextPage ? (
+              <Button
+                onClick={() => void assetsQ.fetchNextPage()}
+                disabled={assetsQ.isFetchingNextPage}
+              >
+                Load more
+              </Button>
+            ) : null}
+          </div>
+        </Panel>
       )}
+
+      <SshKeys />
     </div>
   );
 }

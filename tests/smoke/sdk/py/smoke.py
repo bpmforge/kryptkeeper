@@ -7,6 +7,7 @@ import sys
 
 import kryptkeeper_api
 from kryptkeeper_api.api.certificates_api import CertificatesApi
+from kryptkeeper_api.api.crypto_estate_api import CryptoEstateApi
 from kryptkeeper_api.models.issue_certificate_request import IssueCertificateRequest
 from kryptkeeper_api.models.revoke_certificate_request import RevokeCertificateRequest
 
@@ -80,7 +81,12 @@ def main():
         d = json.loads(text).get("data") or {}
         if d.get("renewal_status") != "revoked" or not d.get("revoked_at"):
             fail(f"get after revoke: renewal_status {d.get('renewal_status')!r}, body {text}")
-    print(f"[sdk-smoke py] ok: issued 5, listed in {requests} requests, revoked 1")
+        # W41-08: the crypto inventory summary, a read of the new route family.
+        res = CryptoEstateApi(client).get_crypto_summary_with_http_info()
+        text = body(res)
+        if res.status_code != 200 or (json.loads(text).get("data") or {}).get("preview") is not True:
+            fail(f"crypto summary: status {res.status_code}, body {text}")
+    print(f"[sdk-smoke py] ok: issued 5, listed in {requests} requests, revoked 1, read the crypto summary")
 
 
 main()

@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"kryptkeeper/internal/logging"
@@ -194,6 +195,42 @@ func (s *sqlFindingIdentityStore) Get(ctx context.Context, id string) (FindingId
 		return FindingIdentity{}, false, err
 	}
 	return f, true, nil
+}
+
+// findingIdentityBulk reads many identities in one call; stores without it are
+// read one at a time.
+type findingIdentityBulk interface {
+	GetMany(ctx context.Context, ids []string) (map[string]FindingIdentity, error)
+}
+
+func (s *sqlFindingIdentityStore) GetMany(ctx context.Context, ids []string) (map[string]FindingIdentity, error) {
+	out := make(map[string]FindingIdentity, len(ids))
+	const chunk = 400 // below SQLite's variable limit
+	for start := 0; start < len(ids); start += chunk {
+		part := ids[start:min(start+chunk, len(ids))]
+		marks := make([]string, len(part))
+		args := make([]any, len(part))
+		for i, id := range part {
+			marks[i], args[i] = s.ph(i+1), id
+		}
+		rows, err := s.db.QueryContext(ctx, `SELECT id, tenant, target_type, target_id, finding_code, first_seen, last_seen
+			FROM finding_identities WHERE id IN (`+strings.Join(marks, ",")+`)`, args...)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var f FindingIdentity
+			if err := rows.Scan(&f.ID, &f.Tenant, &f.TargetType, &f.TargetID, &f.FindingCode, &f.FirstSeen, &f.LastSeen); err != nil {
+				_ = rows.Close()
+				return nil, err
+			}
+			out[f.ID] = f
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // newFindingIdentityStoreFromEnv opens the same DB as the exception store.

@@ -208,6 +208,37 @@ func readTools(hub *HubClient) []readTool {
 			},
 		},
 		{
+			mcp.NewTool("list_crypto_assets",
+				mcp.WithDescription("List the stored crypto estate of the connected cloud accounts (preview): KMS keys, secrets and the storage resources keys protect, with custody, encryption state and open finding counts. Metadata only; no key material or secret values. Returns JSON (assets, next_cursor)."),
+				mcp.WithString("kind", mcp.Description("key, secret or protected_resource")),
+				mcp.WithString("subtype", mcp.Description("for example aws-kms-key, s3-bucket, ebs-volume")),
+				mcp.WithString("source", mcp.Description("crypto source id")),
+				mcp.WithString("custody", mcp.Description("provider_owned, provider_managed, customer_managed, imported, hsm or external")),
+				mcp.WithString("encryption", mcp.Description("none, provider_default, kms, dsse or unknown")),
+				mcp.WithString("finding", mcp.Description("a finding code, or any")),
+				mcp.WithString("severity", mcp.Description("critical, high, medium, low or info")),
+				mcp.WithString("q", mcp.Description("substring of the name or native id")),
+				mcp.WithString("cursor", mcp.Description("next_cursor of the previous page")),
+				mcp.WithString("limit", mcp.Description("max results (default 100, at most 500)")),
+			),
+			func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+				return jsonResult(hub.get(ctx, "/crypto/assets", addQuery(req, "kind", "subtype", "source", "custody", "encryption", "finding", "severity", "q", "cursor", "limit")))
+			},
+		},
+		{
+			mcp.NewTool("get_crypto_asset",
+				mcp.WithDescription("Get one crypto asset by id (preview): its facts, what it protects or what protects it, and its findings. Returns JSON."),
+				mcp.WithString("id", mcp.Required(), mcp.Description("crypto asset id")),
+			),
+			func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+				id, err := req.RequireString("id")
+				if err != nil || strings.TrimSpace(id) == "" {
+					return mcp.NewToolResultError("id is required"), nil
+				}
+				return jsonResult(hub.get(ctx, "/crypto/assets/"+url.PathEscape(strings.TrimSpace(id)), nil))
+			},
+		},
+		{
 			mcp.NewTool("list_cas",
 				mcp.WithDescription("List certificate authorities. Returns JSON."),
 			),

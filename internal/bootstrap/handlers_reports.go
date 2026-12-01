@@ -31,6 +31,9 @@ type CryptoPostureReport struct {
 	AutomationCoverage AutomationCoverageSummary `json:"automation_coverage"`
 	RiskBreakdown      RiskBreakdownSummary      `json:"risk_breakdown"`
 	Findings           FindingFunnelSummary      `json:"findings"`
+	// CryptoEstate is stored with each daily snapshot so the key and
+	// data-encryption counts have a trend (W41-10); the live report leaves it out.
+	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
 	// findingKeys are the distinct findings behind Findings, kept off the
 	// wire so the report handler can persist their identities (W22-29).
 	findingKeys []FindingKey
@@ -468,6 +471,9 @@ func registerReportsHandlers(mux *http.ServeMux, auth *Authenticator, certProvid
 		applyManualControls(r.Context(), attestStore, &report, time.Now().UTC())
 		report.AcceptedRisks = buildAcceptedRisks(r.Context(), findingExceptionStore, certs, cas.Items, time.Now())
 		report.KeyCustody, report.KeyCustodyNote = packKeyCustody(r.Context(), pd, keys, auditProvider)
+		report.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
+		report.AcceptedRisks = append(report.AcceptedRisks, cryptoAcceptedRisks(r.Context(), keyInventoryCrypto, findingExceptionStore, cryptoScope(pd), time.Now())...)
+		sortAcceptedRisks(report.AcceptedRisks)
 
 		// PDF evidence pack (v1.4): branded, auditor-ready.
 		if strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format"))) == "pdf" {
@@ -1191,6 +1197,9 @@ type ComplianceEvidenceReport struct {
 	// KeyCustodyNote says why.
 	KeyCustody     *KeyCustodyReport `json:"key_custody,omitempty"`
 	KeyCustodyNote string            `json:"key_custody_note,omitempty"`
+	// CryptoEstate (W41-10): the cloud key and data-encryption section, scoped
+	// like the rest of the report; nil when no cloud account is inventoried.
+	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
 }
 
 type ComplianceControl struct {

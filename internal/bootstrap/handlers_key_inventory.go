@@ -11,9 +11,11 @@ import (
 	"kryptkeeper/internal/logging"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"time"
 
+	"kryptkeeper/internal/cryptoinventory"
 	"kryptkeeper/internal/keyinventory"
 	"kryptkeeper/internal/sshkeys"
 )
@@ -107,15 +109,98 @@ func (l discoverySSHHostKeyLister) ListSSHHostKeys(ctx context.Context) ([]keyin
 // reports (executive summary, W24-35) collect the same unified inventory.
 var keyInventoryDiscovery DiscoveryProvider
 
-// collectKeyInventory gathers cloud, SSH host and SSH user keys, each provider
-// bounded by keyInventoryProviderTimeout.
+// keyInventoryCrypto serves the cloud half of the inventory from the stored
+// crypto inventory (W41-08, D-340); nil keeps the 1.2 live collection.
+var keyInventoryCrypto *CryptoInventoryService
+
+// collectKeyInventory gathers the hub-wide inventory: cloud, SSH host and SSH
+// user keys, each provider bounded by keyInventoryProviderTimeout.
 func collectKeyInventory(ctx context.Context) keyinventory.KeyInventory {
-	sources := newKeyInventorySources(ctx)
+	return collectKeyInventoryScoped(ctx, cryptoinventory.Scope{All: true})
+}
+
+// legacyProviders maps a stored key's subtype to the provider name the 1.2
+// response uses.
+var legacyProviders = map[string]string{
+	"aws-kms-key": "aws-kms", "azure-keyvault-key": "azure-kv", "gcp-kms-key": "gcp-kms",
+}
+
+var legacySourceProviders = map[string]string{
+	cryptoinventory.ProviderAWS: "aws-kms", cryptoinventory.ProviderAzure: "azure-kv", cryptoinventory.ProviderGCP: "gcp-kms",
+}
+
+func attrString(a cryptoinventory.Asset, name string) string {
+	v, _ := a.Attributes[name].(string)
+	return v
+}
+
+// storedCloudKeys is the cloud key list from the stored inventory, in the 1.2
+// shape, with an error line for each source that has failed or not yet run.
+func storedCloudKeys(ctx context.Context, svc *CryptoInventoryService, scope cryptoinventory.Scope) ([]keyinventory.Key, []string) {
+	var errs []string
+	sources, err := svc.Store.ListSources(ctx, scope)
+	if err != nil {
+		return nil, []string{"cloud: stored inventory unavailable"}
+	}
+	for _, src := range sources {
+		name := legacySourceProviders[src.Provider]
+		switch {
+		case !src.Enabled:
+		case src.LastStatus == cryptoinventory.StatusFailed:
+			errs = append(errs, name+": refresh failed")
+		case src.LastStatus == "":
+			errs = append(errs, name+": first refresh pending")
+		}
+	}
+	assets, err := svc.Store.List(ctx, cryptoinventory.Filter{Scope: scope, Kind: cryptoinventory.KindKey})
+	if err != nil {
+		return nil, append(errs, "cloud: stored inventory unavailable")
+	}
+	keys := make([]keyinventory.Key, 0, len(assets))
+	for _, a := range assets {
+		provider, ok := legacyProviders[a.Subtype]
+		if !ok || a.State == cryptoinventory.StateNotVisible {
+			continue
+		}
+		k := keyinventory.Key{
+			Provider: provider, Location: attrString(a, "location"), KeyID: attrString(a, "key_id"), Algorithm: a.Algorithm,
+			Usage: a.Usage, State: a.State, CreatedAt: attrString(a, "created_at"), PQCReadiness: a.PQCReadiness,
+		}
+		if k.Location == "" {
+			k.Location = a.Region
+		}
+		if k.KeyID == "" {
+			k.KeyID = a.NativeID
+		}
+		k.RotationEnabled = a.RotationEnabled != nil && *a.RotationEnabled
+		keys = append(keys, k)
+	}
+	sort.SliceStable(keys, func(i, j int) bool {
+		if keys[i].Provider != keys[j].Provider {
+			return keys[i].Provider < keys[j].Provider
+		}
+		return keys[i].KeyID < keys[j].KeyID
+	})
+	return keys, errs
+}
+
+func collectKeyInventoryScoped(ctx context.Context, scope cryptoinventory.Scope) keyinventory.KeyInventory {
+	var sources []keyinventory.KeySource
+	var stored []keyinventory.Key
+	var storedErrs []string
+	if keyInventoryCrypto != nil {
+		stored, storedErrs = storedCloudKeys(ctx, keyInventoryCrypto, scope)
+	} else {
+		sources = newKeyInventorySources(ctx)
+	}
 	if keyInventoryDiscovery != nil {
 		sources = append(sources, keyinventory.NewSSHHostKeySource(discoverySSHHostKeyLister{keyInventoryDiscovery}))
 	}
 	sources = append(sources, keyinventory.NewSSHUserKeySource(sshUserKeyInventory, time.Now))
-	return keyinventory.CollectWithTimeout(ctx, keyInventoryProviderTimeout, sources...)
+	inv := keyinventory.CollectWithTimeout(ctx, keyInventoryProviderTimeout, sources...)
+	inv.Keys = append(stored, inv.Keys...)
+	inv.Errors = append(storedErrs, inv.Errors...)
+	return inv
 }
 
 // sanitizeInventoryErrors keeps the raw cloud SDK errors (ARNs, account and
@@ -152,8 +237,12 @@ func firstNonEmptyEnv(names ...string) string {
 // accounts and fans out live to each provider, so authentication alone is
 // not enough. It needs key.manage or report.read, resolved by the same
 // principalPermissions the write gate uses (mcp-agent resolves to nothing).
-func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles *CustomRoleStore, auditProvider AuditProvider, discovery DiscoveryProvider) {
+func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles *CustomRoleStore, auditProvider AuditProvider, discovery DiscoveryProvider, crypto ...*CryptoInventoryService) {
 	keyInventoryDiscovery = discovery
+	keyInventoryCrypto = nil
+	if len(crypto) > 0 {
+		keyInventoryCrypto = crypto[0]
+	}
 	mux.HandleFunc("/api/v1/inventory/keys", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {
 			writeMethodNotAllowed(w, http.MethodGet)
@@ -172,7 +261,7 @@ func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles 
 			return
 		}
 
-		inv := collectKeyInventory(r.Context())
+		inv := collectKeyInventoryScoped(r.Context(), cryptoScope(pd))
 
 		resp := KeyInventoryResponse{
 			GeneratedAt: time.Now().UTC().Format(time.RFC3339),

@@ -7,6 +7,7 @@ package bootstrap
 import (
 	"context"
 	"fmt"
+	"kryptkeeper/internal/cryptoinventory"
 	"os"
 	"strconv"
 	"strings"
@@ -226,6 +227,7 @@ func (s *PostureScheduler) capture() {
 	}
 
 	report := computeCryptoPostureReport(result.Items, activeFindingExceptions(ctx, s.exceptionStore))
+	report.CryptoEstate = estateCountsIfWired(ctx, cryptoinventory.Scope{All: true}, now)
 	id, err := newPostureSnapshotID()
 	if err != nil {
 		logging.Warnf("posture scheduler: id generation failed: %v", err)

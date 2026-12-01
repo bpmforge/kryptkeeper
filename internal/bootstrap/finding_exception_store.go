@@ -39,6 +39,9 @@ const (
 	// file (install posture findings such as SERVICE_RUNS_AS_ROOT); target_id
 	// is discovered_files.id and finding_code the bare code.
 	FindingExceptionTargetFile = "target_file"
+	// FindingExceptionTargetCryptoAsset files an exception against one stored
+	// key, secret or protected resource (W41-07); target_id is crypto_assets.id.
+	FindingExceptionTargetCryptoAsset = "crypto_asset"
 )
 
 // FindingException is an accepted-risk exception: a human decision that a
@@ -122,7 +125,7 @@ const findingExceptionSchema = `
 CREATE TABLE IF NOT EXISTS finding_exceptions (
     id                  TEXT PRIMARY KEY,
     target_type         TEXT NOT NULL
-                          CHECK (target_type IN ('certificate', 'ca', 'target_file')),
+                          CHECK (target_type IN ('certificate', 'ca', 'target_file', 'crypto_asset')),
     target_id           TEXT NOT NULL,
     finding_code        TEXT NOT NULL,
     justification_code  TEXT NOT NULL
@@ -591,4 +594,36 @@ func (s *sqliteFindingExceptionStore) LookupDiscoveredFile(ctx context.Context, 
 
 func (s *postgresFindingExceptionStore) LookupDiscoveredFile(ctx context.Context, id string) (DiscoveredFileRef, bool, error) {
 	return lookupDiscoveredFile(ctx, s.db, true, id)
+}
+
+// CryptoAssetRef is what exception handling needs to know about a crypto asset.
+type CryptoAssetRef struct{ ID, Tenant, Name string }
+
+// cryptoAssetLookup resolves a crypto_assets row. found=false covers both "no
+// such row" and "this database has no crypto inventory".
+type cryptoAssetLookup interface {
+	LookupCryptoAsset(ctx context.Context, id string) (ref CryptoAssetRef, found bool, err error)
+}
+
+func lookupCryptoAsset(ctx context.Context, db *sql.DB, postgres bool, id string) (CryptoAssetRef, bool, error) {
+	ref := CryptoAssetRef{ID: id}
+	err := db.QueryRowContext(ctx, dialectQuery(postgres, `SELECT tenant, name FROM crypto_assets WHERE id = ?`), id).Scan(&ref.Tenant, &ref.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return CryptoAssetRef{}, false, nil
+	}
+	if err != nil {
+		if strings.Contains(err.Error(), "no such table") || strings.Contains(err.Error(), "does not exist") {
+			return CryptoAssetRef{}, false, nil
+		}
+		return CryptoAssetRef{}, false, err
+	}
+	return ref, true, nil
+}
+
+func (s *sqliteFindingExceptionStore) LookupCryptoAsset(ctx context.Context, id string) (CryptoAssetRef, bool, error) {
+	return lookupCryptoAsset(ctx, s.db, false, id)
+}
+
+func (s *postgresFindingExceptionStore) LookupCryptoAsset(ctx context.Context, id string) (CryptoAssetRef, bool, error) {
+	return lookupCryptoAsset(ctx, s.db, true, id)
 }

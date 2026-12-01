@@ -142,5 +142,19 @@ func main() {
 	if err := json.Unmarshal(raw, &got); err != nil || got.Data.RenewalStatus != "revoked" || got.Data.RevokedAt == "" {
 		fail("get after revoke: renewal_status %q, body %s", got.Data.RenewalStatus, raw)
 	}
-	fmt.Printf("[sdk-smoke go] ok: issued 5, listed in %d requests, revoked 1\n", requests)
+	// W41-08: the crypto inventory summary, a read of the new route family.
+	_, res, err = client.CryptoEstateAPI.GetCryptoSummary(ctx).Execute()
+	if err != nil {
+		fail("crypto summary: %v", err)
+	}
+	var sum struct {
+		Data struct {
+			Preview bool `json:"preview"`
+		} `json:"data"`
+	}
+	raw = body(res)
+	if res.StatusCode != 200 || json.Unmarshal(raw, &sum) != nil || !sum.Data.Preview {
+		fail("crypto summary: status %d, body %s", res.StatusCode, raw)
+	}
+	fmt.Printf("[sdk-smoke go] ok: issued 5, listed in %d requests, revoked 1, read the crypto summary\n", requests)
 }

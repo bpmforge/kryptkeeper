@@ -1473,9 +1473,177 @@ components:
         port: { type: integer, nullable: true }
         server_type: { type: string }
 
+    CryptoAsset:
+      type: object
+      description: A key, secret or protected resource, as of its source's last refresh. Metadata only.
+      properties:
+        id: { type: string }
+        tenant: { type: string }
+        kind: { type: string, enum: [key, secret, protected_resource] }
+        source_id: { type: string }
+        native_id: { type: string, description: ARN, Azure resource id or Google Cloud resource name }
+        name: { type: string }
+        subtype: { type: string, description: "For example aws-kms-key, s3-bucket, ebs-volume" }
+        account: { type: string }
+        region: { type: string }
+        algorithm: { type: string }
+        strength_bits: { type: integer, description: Classical security strength; 0 is unknown }
+        usage: { type: string }
+        state: { type: string, description: "`not_visible` marks a key a resource names but the source cannot describe" }
+        custody: { type: string, enum: [provider_owned, provider_managed, customer_managed, imported, hsm, external, ""] }
+        encryption: { type: string, enum: [none, provider_default, kms, dsse, unknown, ""] }
+        rotation_enabled: { type: boolean, nullable: true, description: Null where rotation does not apply or is unknown }
+        rotation_days: { type: integer, nullable: true }
+        pqc_readiness: { type: string, enum: [quantum_safe, quantum_weakened, vulnerable, unknown] }
+        attributes:
+          type: object
+          additionalProperties: true
+          description: Derived provider facts; never a policy document or a secret
+        first_seen_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        currently_active: { type: boolean }
+        removed_at: { type: string, format: date-time }
+        finding_count: { type: integer, description: Open findings, not counting suppressed ones }
+        top_severity: { type: string }
+    CryptoRelation:
+      type: object
+      properties:
+        direction: { type: string, enum: [out, in], description: "`out`: this asset protects or wraps the other end" }
+        relation: { type: string, enum: [protects, wraps, stored_in, used_by] }
+        type: { type: string, enum: [crypto_asset, certificate] }
+        id: { type: string }
+        name: { type: string }
+        kind: { type: string }
+        subtype: { type: string }
+        encryption: { type: string }
+        state: { type: string }
+    CryptoFinding:
+      type: object
+      properties:
+        code: { type: string }
+        severity: { type: string, enum: [critical, high, medium, low, info] }
+        asset_id: { type: string }
+        message: { type: string }
+        today: { type: boolean, description: Shown on Today (critical and high only) }
+        tenant: { type: string }
+        first_seen: { type: string, format: date-time }
+        suppressed: { type: boolean }
+        exception_id: { type: string }
+    CryptoSource:
+      type: object
+      properties:
+        id: { type: string }
+        tenant: { type: string }
+        provider: { type: string, enum: [aws, azure, gcp] }
+        name: { type: string }
+        scope: { $ref: "#/components/schemas/CryptoSourceScope" }
+        credential_ref: { type: string }
+        cloud_identity: { type: string, description: The pinned account, subscription or project }
+        endpoint_url: { type: string }
+        schedule_minutes: { type: integer }
+        enabled: { type: boolean }
+        last_run_at: { type: string, format: date-time }
+        last_status: { type: string, enum: [ok, partial, failed, ""] }
+        last_error_class: { type: string, description: A fixed word such as access_denied; never provider detail }
+        facts: { type: object, additionalProperties: true }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        read_only: { type: boolean, description: Made from the 1.2 environment variables }
+        running: { type: boolean }
+        next_run_at: { type: string, format: date-time }
+        asset_count: { type: integer }
+    CryptoSourceScope:
+      type: object
+      properties:
+        regions: { type: array, items: { type: string } }
+        services: { type: array, items: { type: string }, description: Empty means every service the provider has }
+        subscription_id: { type: string }
+        vault_urls: { type: array, items: { type: string } }
+        project_id: { type: string }
+        key_rings: { type: array, items: { type: string } }
+    CryptoSourceRequest:
+      type: object
+      required: [provider, name]
+      properties:
+        provider: { type: string, enum: [aws, azure, gcp] }
+        name: { type: string }
+        scope: { $ref: "#/components/schemas/CryptoSourceScope" }
+        credential_ref: { type: string }
+        cloud_identity: { type: string }
+        endpoint_url: { type: string }
+        schedule_minutes: { type: integer, minimum: 15, maximum: 10080, default: 360 }
+        enabled: { type: boolean, default: true }
+    CryptoPolicy:
+      type: object
+      properties:
+        profile: { type: string, enum: [nist-2030, cnsa-2.0] }
+        require_customer_managed_keys: { type: boolean, description: Turns on resource.provider_managed_key }
+        max_rotation_days: { type: integer, minimum: 30, maximum: 3650 }
+        secret_max_age_days: { type: integer, minimum: 7, maximum: 3650 }
+        import_expiry_window_days: { type: integer, minimum: 1, maximum: 365 }
+        profiles: { type: array, items: { type: string }, readOnly: true }
+    CryptoSummary:
+      type: object
+      properties:
+        generated_at: { type: string, format: date-time }
+        preview: { type: boolean }
+        keys:
+          type: object
+          properties:
+            total: { type: integer }
+            by_custody: { type: object, additionalProperties: { type: integer } }
+            by_quantum: { type: object, additionalProperties: { type: integer } }
+            not_visible: { type: integer }
+        resources:
+          type: object
+          properties:
+            total: { type: integer }
+            by_encryption: { type: object, additionalProperties: { type: integer } }
+            by_custody: { type: object, additionalProperties: { type: integer } }
+            by_subtype: { type: object, additionalProperties: { type: integer } }
+        secrets:
+          type: object
+          properties:
+            total: { type: integer }
+            rotation_enabled: { type: integer }
+        findings:
+          type: object
+          properties:
+            open: { type: integer }
+            suppressed: { type: integer }
+            today: { type: integer }
+            by_severity: { type: object, additionalProperties: { type: integer } }
+            by_code: { type: object, additionalProperties: { type: integer } }
+        sources:
+          type: object
+          properties:
+            total: { type: integer }
+            ok: { type: integer }
+            partial: { type: integer }
+            failed: { type: integer }
+            pending: { type: integer }
+    CryptoEstateCounts:
+      type: object
+      description: >-
+        Cloud key and data-encryption counts from the crypto inventory (preview),
+        scoped to the caller's tenant. Absent when nothing is inventoried. In a
+        posture snapshot they are hub-wide, so the trend has a line for them.
+      properties:
+        keys: { type: integer }
+        keys_by_custody: { type: object, additionalProperties: { type: integer } }
+        resources: { type: integer }
+        resources_by_encryption: { type: object, additionalProperties: { type: integer } }
+        unencrypted: { type: integer }
+        secrets: { type: integer }
+        open_critical: { type: integer }
+        open_high: { type: integer }
+        open_findings: { type: integer }
+        sources: { type: integer }
+        sources_failing: { type: integer }
     CryptoPostureReport:
       type: object
       properties:
+        crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
         total_certs: { type: integer }
         generated_at: { type: string, format: date-time }
         pqc_readiness:
@@ -1663,6 +1831,7 @@ components:
         findings:
           $ref: "#/components/schemas/FindingFunnelSummary"
         privileged_credentials: { $ref: "#/components/schemas/PrivilegedCredentialsSummary" }
+        crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
         key_pqc:
           type: object
           description: >-
@@ -1814,14 +1983,14 @@ components:
       description: An active accepted-risk exception shown in the evidence pack (W22-32).
       properties:
         id: { type: string }
-        target_type: { type: string, enum: [certificate, ca, target_file] }
+        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset] }
         target_id: { type: string }
         finding_code: { type: string }
         justification_code: { type: string }
         justification_note: { type: string }
         owner_team: { type: string, description: Empty for CA targets and unowned certificates }
         owner_email: { type: string }
-        target_label: { type: string, description: "host:path of a target_file exception's file" }
+        target_label: { type: string, description: "host:path of a target_file exception's file, or the name of a crypto_asset target" }
         created_by: { type: string }
         created_at: { type: string }
         expires_at: { type: string }
@@ -1867,6 +2036,7 @@ components:
           description: Key custody section (same shape as /reports/key-custody data); tenant-filtered; absent when key_custody_note is set.
           additionalProperties: true
         key_custody_note: { type: string, description: Why key_custody is absent }
+        crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
         accepted_risks:
           type: array
           description: Every active accepted-risk exception in the caller's scope (tenant-scoped); [] when none.
@@ -1887,8 +2057,8 @@ components:
       type: object
       required: [target_type, target_id, finding_code, justification_code, expires_at]
       properties:
-        target_type: { type: string, enum: [certificate, ca, target_file] }
-        target_id: { type: string, description: Certificate fingerprint, CA id, or (target_file) the discovered file id from install_posture.file_id; wildcards are refused }
+        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset] }
+        target_id: { type: string, description: Certificate fingerprint, CA id, (target_file) the discovered file id from install_posture.file_id, or (crypto_asset) the crypto asset id; wildcards are refused }
         finding_code: { type: string }
         justification_code:
           type: string
@@ -1900,7 +2070,7 @@ components:
       type: object
       properties:
         id: { type: string }
-        target_type: { type: string, enum: [certificate, ca, target_file] }
+        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset] }
         target_id: { type: string }
         finding_code: { type: string }
         justification_code: { type: string }
@@ -1910,7 +2080,7 @@ components:
         expires_at: { type: string }
         status: { type: string, enum: [active, pending] }
         pending_action_id: { type: string }
-        target_label: { type: string, description: "host:path of a target_file exception's file" }
+        target_label: { type: string, description: "host:path of a target_file exception's file, or the name of a crypto_asset target" }
 
     PendingAction:
       type: object
@@ -11179,6 +11349,8 @@ paths:
         breaks (over-reported, never under-reported). `edge_coverage`
         discloses how many certificates carry dependency edges. Unknown
         targets return 404; a target owned by another tenant returns 403.
+        `disable_key` (preview) lists the resources behind a stored cloud key and
+        the keys it wraps, from the crypto inventory; another tenant's key is 404.
       tags: [Reports]
       parameters:
         - name: action
@@ -11186,12 +11358,12 @@ paths:
           required: true
           schema:
             type: string
-            enum: [revoke, retire_ca, deprecate_algorithm]
+            enum: [revoke, retire_ca, deprecate_algorithm, disable_key]
         - name: target
           in: query
           required: true
           schema: { type: string }
-          description: Certificate fingerprint, CA id, or algorithm-size label.
+          description: Certificate fingerprint, CA id, algorithm-size label, or (disable_key) a crypto asset id of a key.
       responses:
         "200":
           description: Simulated impact
@@ -11354,7 +11526,9 @@ paths:
                       pqc_summary:
                         type: object
                         additionalProperties: { type: integer }
-                        description: Counts keyed by vulnerable | quantum_safe | unknown.
+                        description: >-
+                          Counts keyed by vulnerable | quantum_weakened | quantum_safe | unknown.
+                          Served from the stored crypto inventory (D-340); AES-256 keys read quantum_safe (D-342).
                       providers:
                         type: array
                         items: { type: string }
@@ -11390,6 +11564,272 @@ paths:
           description: Unauthenticated
         "403":
           description: Requires the key.manage or report.read permission (mcp-agent is refused)
+
+  /crypto/assets:
+    get:
+      operationId: listCryptoAssets
+      summary: Stored keys, secrets and protected resources (preview)
+      description: >-
+        The crypto estate of every connected cloud account: keys, secrets and
+        the storage resources keys protect, as of each source's last refresh.
+        Metadata only; no key bytes, secret values or policy documents.
+        Requires `key.manage` or `report.read`. Paged by `cursor` (the id to
+        start after); `finding` takes a code or `any`.
+      tags: [Crypto estate]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [key, secret, protected_resource] } }
+        - { name: subtype, in: query, schema: { type: string } }
+        - { name: source, in: query, schema: { type: string }, description: Source id }
+        - { name: custody, in: query, schema: { type: string, enum: [provider_owned, provider_managed, customer_managed, imported, hsm, external] } }
+        - { name: encryption, in: query, schema: { type: string, enum: [none, provider_default, kms, dsse, unknown] } }
+        - { name: finding, in: query, schema: { type: string }, description: A finding code or `any` }
+        - { name: severity, in: query, schema: { type: string, enum: [critical, high, medium, low, info] } }
+        - { name: q, in: query, schema: { type: string }, description: Substring of the name or native id }
+        - { name: state, in: query, schema: { type: string, enum: [active, retired, all] } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        "200":
+          description: A page of assets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      assets:
+                        type: array
+                        items: { $ref: "#/components/schemas/CryptoAsset" }
+                      next_cursor: { type: string, description: Empty on the last page }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+
+  /crypto/assets/{id}:
+    get:
+      operationId: getCryptoAsset
+      summary: One asset with what it protects, what protects it and its findings (preview)
+      tags: [Crypto estate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The asset, its relations in both directions and its findings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      asset: { $ref: "#/components/schemas/CryptoAsset" }
+                      relations:
+                        type: array
+                        items: { $ref: "#/components/schemas/CryptoRelation" }
+                      findings:
+                        type: array
+                        items: { $ref: "#/components/schemas/CryptoFinding" }
+                      source: { $ref: "#/components/schemas/CryptoSource" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+        "404": { description: Not found, or in another tenant }
+
+  /crypto/findings:
+    get:
+      operationId: listCryptoFindings
+      summary: Findings on crypto assets (preview)
+      description: >-
+        Rotation, strength, access and encryption findings, most severe first.
+        `suppressed` findings are covered by an accepted-risk exception.
+        Only critical and high findings are shown on Today.
+      tags: [Crypto estate]
+      parameters:
+        - { name: severity, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: suppressed, in: query, schema: { type: string, enum: ["false"] }, description: "`false` hides suppressed findings" }
+        - { name: today, in: query, schema: { type: string, enum: ["true"] } }
+      responses:
+        "200":
+          description: Findings and the list of finding codes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      findings:
+                        type: array
+                        items: { $ref: "#/components/schemas/CryptoFinding" }
+                      codes:
+                        type: array
+                        items: { type: string }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+
+  /crypto/summary:
+    get:
+      operationId: getCryptoSummary
+      summary: Counts across the crypto estate (preview)
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: Keys by custody and quantum label, resources by encryption, findings by severity, sources by status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CryptoSummary" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+
+  /crypto/policy:
+    get:
+      operationId: getCryptoPolicy
+      summary: The tenant's crypto policy (preview)
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: Profile and thresholds that decide which findings are raised
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CryptoPolicy" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+    put:
+      operationId: updateCryptoPolicy
+      summary: Replace the tenant's crypto policy (administrators)
+      tags: [Crypto estate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CryptoPolicy" }
+      responses:
+        "200":
+          description: The stored policy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CryptoPolicy" }
+        "400": { description: A value is outside its range, or the profile is unknown }
+        "403": { description: Requires an administrator }
+
+  /crypto/sources:
+    get:
+      operationId: listCryptoSources
+      summary: Cloud sources the tenant inventories (preview)
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: Sources with status, last run, next run and error class
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CryptoSource" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+    post:
+      operationId: createCryptoSource
+      summary: Connect an AWS account, Azure subscription or Google Cloud project (read-only)
+      description: >-
+        The hub only lists, describes and reads configuration. `credential_ref`
+        names an outbound credential of this tenant; an AWS source without one
+        uses the hub's own identity and must name the account in
+        `cloud_identity`. `endpoint_url` (AWS only, for an emulator) is accepted
+        only for hosts listed in `KRYPTKEEPER_CRYPTO_SOURCE_ENDPOINT_ALLOW` and
+        needs a `credential_ref`. Requires `discovery.manage`.
+      tags: [Crypto estate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CryptoSourceRequest" }
+      responses:
+        "201":
+          description: The new source
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CryptoSource" }
+        "400": { description: A field is invalid, or the credential is not this tenant's }
+        "403": { description: Requires discovery.manage }
+        "409": { description: A source with that name exists }
+
+  /crypto/sources/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCryptoSource
+      summary: One source (preview)
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: The source
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CryptoSource" }
+        "404": { description: Not found, or in another tenant }
+    put:
+      operationId: updateCryptoSource
+      summary: Replace a source's settings
+      tags: [Crypto estate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CryptoSourceRequest" }
+      responses:
+        "200":
+          description: The updated source
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CryptoSource" }
+        "400": { description: A field is invalid }
+        "404": { description: Not found, or in another tenant }
+        "409": { description: Name taken, or the source is made from the environment and read-only }
+    delete:
+      operationId: deleteCryptoSource
+      summary: Remove a source and everything it collected
+      tags: [Crypto estate]
+      responses:
+        "204": { description: Removed }
+        "404": { description: Not found, or in another tenant }
+        "409": { description: The source is made from the environment and read-only }
+
+  /crypto/sources/{id}/refresh:
+    post:
+      operationId: refreshCryptoSource
+      summary: Refresh a source now
+      description: Starts a refresh in the background; poll the source for its status.
+      tags: [Crypto estate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "202": { description: Started }
+        "404": { description: Not found, or in another tenant }
+        "409": { description: A refresh of this source is already running }
 
   /codesign/issue:
     post:

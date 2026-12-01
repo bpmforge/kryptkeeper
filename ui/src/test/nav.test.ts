@@ -59,6 +59,8 @@ describe("navigation", () => {
       "/reports/issuance-velocity",
       "/reports/revocation-activity",
       "/inventory/keys",
+      "/data-encryption",
+      "/crypto-sources",
       "/inventory-sources",
       "/acme",
       "/enrollment",
@@ -103,7 +105,9 @@ describe("navigation", () => {
       "/acme",
       "/audit",
       "/ceremonies",
+      "/crypto-sources",
       "/ct-findings",
+      "/data-encryption",
       "/enrollment",
       "/integrations",
       "/inventory/keys",
@@ -134,8 +138,24 @@ describe("navigation", () => {
       "Connect",
       "Evidence",
       "Analysis",
+      "Crypto estate",
       "Administration",
     ]);
+  });
+
+  it("groups the crypto estate pages behind the key inventory gate", () => {
+    const group = navSections.find((s) => s.label === "Crypto estate");
+    expect(group?.items.map((i) => i.to)).toEqual([
+      "/inventory/keys",
+      "/data-encryption",
+      "/crypto-sources",
+    ]);
+    const analysis = navSections.find((s) => s.label === "Analysis");
+    expect(analysis?.items.map((i) => i.to)).not.toContain("/inventory/keys");
+    const labels = (role: string) =>
+      filterNavSections(navSections, role, []).map((s) => s.label);
+    expect(labels("pki-viewer")).toContain("Crypto estate");
+    expect(labels("service-account")).not.toContain("Crypto estate");
   });
 
   describe("Tenants flag", () => {

@@ -455,6 +455,16 @@ func main() {
 	inventorySync := bootstrap.NewInventorySyncSchedulerFromEnv(certificateProvider)
 	inventorySync.Start()
 	defer inventorySync.Stop()
+	// W41-03: cloud key and data-encryption inventory sources and their
+	// refresh schedule. Without a store the 1.2 live key list still answers.
+	cryptoSvc, cryptoErr := bootstrap.NewCryptoInventoryService(auditProvider)
+	if cryptoErr != nil {
+		logging.Warnf("crypto inventory: disabled: %v", cryptoErr)
+	} else {
+		cryptoSvc.Start()
+		defer cryptoSvc.Stop()
+		logging.Info("crypto inventory scheduler: started")
+	}
 	defer renewalScheduler.Stop()
 	logging.Info("renewal scheduler: started")
 
@@ -1208,11 +1218,11 @@ func main() {
 			metrics.Default.WritePrometheus(w)
 		})
 
-		if err := bootstrap.RunWithProtocols(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, protocolMux, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), scepAPI, bootstrap.WithSCEPOffReason(scepWhyOff), estUserAPI, estLabelAPI, pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, lifecycleOpt, readyOpt, drainOpt, archiveOpt, acmeEABAPI, cmpCredAPI, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc)); err != nil {
+		if err := bootstrap.RunWithProtocols(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, protocolMux, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), scepAPI, bootstrap.WithSCEPOffReason(scepWhyOff), estUserAPI, estLabelAPI, pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, lifecycleOpt, readyOpt, drainOpt, archiveOpt, acmeEABAPI, cmpCredAPI, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc), bootstrap.WithCryptoInventory(cryptoSvc)); err != nil {
 			logging.Fatal(err)
 		}
 	} else {
-		if err := bootstrap.Run(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, lifecycleOpt, readyOpt, drainOpt, archiveOpt, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc)); err != nil {
+		if err := bootstrap.Run(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, lifecycleOpt, readyOpt, drainOpt, archiveOpt, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc), bootstrap.WithCryptoInventory(cryptoSvc)); err != nil {
 			logging.Fatal(err)
 		}
 	}

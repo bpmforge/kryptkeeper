@@ -116,7 +116,7 @@ func TestReadTools_AllRegistered(t *testing.T) {
 	want := []string{
 		"list_certificates", "get_certificate", "search", "crypto_posture",
 		"pqc_migration", "pqc_countdown", "renewal_slo", "compliance_evidence",
-		"list_cas", "ca_health", "blast_radius",
+		"list_cas", "ca_health", "blast_radius", "list_crypto_assets", "get_crypto_asset",
 	}
 	for _, name := range want {
 		if findHandler(hub, name) == nil {
@@ -313,5 +313,49 @@ func TestBlastRadiusTool_IsReadOnly(t *testing.T) {
 	}
 	if findHandler(hub, "blast_radius") == nil {
 		t.Fatal("blast_radius must be a read tool")
+	}
+}
+
+// W41-11 (D-334): the crypto inventory is read-only for an agent. The tool list
+// is pinned, so a write tool for keys or sources cannot appear unnoticed.
+func TestCryptoToolsAreReadOnly(t *testing.T) {
+	hub := NewHubClient("http://x", "tok")
+	var cryptoTools []string
+	for _, rt := range readTools(hub) {
+		if strings.Contains(rt.tool.Name, "crypto_asset") {
+			cryptoTools = append(cryptoTools, rt.tool.Name)
+		}
+	}
+	if strings.Join(cryptoTools, ",") != "list_crypto_assets,get_crypto_asset" {
+		t.Fatalf("crypto read tools: %v", cryptoTools)
+	}
+	for _, wt := range writeTools(hub) {
+		name := strings.ToLower(wt.tool.Name)
+		for _, banned := range []string{"crypto", "source", "key", "secret", "kms"} {
+			// propose_rotate proposes a CA key rotation through the approval queue, as before.
+			if strings.Contains(name, banned) && name != "propose_rotate" {
+				t.Errorf("write tool %q touches the crypto inventory", wt.tool.Name)
+			}
+		}
+	}
+}
+
+func TestCryptoToolsCallTheHubRoutes(t *testing.T) {
+	f := newFakeHub(t)
+	hub := NewHubClient(f.srv.URL, "tok")
+	call(t, findHandler(hub, "list_crypto_assets"), map[string]any{"kind": "key", "custody": "customer_managed", "finding": "any", "limit": "5", "bogus": "x"})
+	call(t, findHandler(hub, "get_crypto_asset"), map[string]any{"id": "01ABC/../x"})
+	if res := call(t, findHandler(hub, "get_crypto_asset"), map[string]any{}); !res.IsError {
+		t.Error("an id is required")
+	}
+	paths := strings.Join(f.paths, "\n")
+	if !strings.Contains(paths, "GET /api/v1/crypto/assets?custody=customer_managed&finding=any&kind=key&limit=5") {
+		t.Errorf("list path: %s", paths)
+	}
+	if strings.Contains(paths, "bogus") || strings.Contains(paths, "../") {
+		t.Errorf("unexpected parameters or an unescaped id: %s", paths)
+	}
+	if !strings.Contains(paths, "GET /api/v1/crypto/assets/01ABC%2F..%2Fx") {
+		t.Errorf("get path: %s", paths)
 	}
 }

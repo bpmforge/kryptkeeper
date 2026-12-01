@@ -86,6 +86,57 @@ type CloudKeyInventoryResponse =
 export type CloudKeyInventory = NonNullable<CloudKeyInventoryResponse["data"]>;
 export type CloudKey = NonNullable<CloudKeyInventory["keys"]>[number];
 
+// Crypto estate (W41, preview): stored cloud key and data-encryption inventory.
+export type CryptoAsset = components["schemas"]["CryptoAsset"];
+export type CryptoRelation = components["schemas"]["CryptoRelation"];
+export type CryptoFinding = components["schemas"]["CryptoFinding"];
+export type CryptoSource = components["schemas"]["CryptoSource"];
+export type CryptoSourceScope = components["schemas"]["CryptoSourceScope"];
+export type CryptoSourceRequest = components["schemas"]["CryptoSourceRequest"];
+export type CryptoSummary = components["schemas"]["CryptoSummary"];
+export type CryptoAssetDetail = {
+  asset?: CryptoAsset;
+  relations?: CryptoRelation[];
+  findings?: CryptoFinding[];
+  source?: CryptoSource;
+};
+export type CryptoAssetPage = {
+  assets?: CryptoAsset[];
+  next_cursor?: string;
+};
+export type CryptoAssetQuery = {
+  kind?: "key" | "secret" | "protected_resource";
+  subtype?: string;
+  source?: string;
+  custody?: string;
+  encryption?: string;
+  finding?: string;
+  severity?: string;
+  q?: string;
+  state?: "active" | "retired" | "all";
+  cursor?: string;
+  limit?: number;
+};
+// The generated blast-radius schema predates action=disable_key, which answers
+// with the named assets behind a stored key.
+export type KeyBlastRadius = {
+  action?: string;
+  target?: string;
+  total_affected?: number;
+  severity?: "none" | "low" | "medium" | "high" | "critical";
+  affected_by_kind?: Record<string, string[]>;
+  affected_assets?: Record<
+    string,
+    {
+      id?: string;
+      name?: string;
+      kind?: string;
+      subtype?: string;
+      encryption?: string;
+    }[]
+  >;
+};
+
 // Managed target (W5-09) — kept here rather than models.ts since this
 // ticket's write_scope doesn't include models.ts; field names are the wire
 // contract from internal/bootstrap/managed_target_store.go, not invented.
@@ -2106,4 +2157,44 @@ export const api = {
     fetchJSON<ApiDataResponse<BlastRadiusResult>>(
       `/blast-radius${queryString({ action, target })}`,
     ),
+
+  // Crypto estate (W41, preview)
+  cryptoSummary: () =>
+    fetchJSON<ApiDataResponse<CryptoSummary>>("/crypto/summary"),
+  cryptoAssets: (params: CryptoAssetQuery) =>
+    fetchJSON<ApiDataResponse<CryptoAssetPage>>(
+      `/crypto/assets${queryString(params)}`,
+    ),
+  cryptoAsset: (id: string) =>
+    fetchJSON<ApiDataResponse<CryptoAssetDetail>>(
+      `/crypto/assets/${encodeURIComponent(id)}`,
+    ),
+  cryptoKeyBlastRadius: (id: string) =>
+    fetchJSON<ApiDataResponse<KeyBlastRadius>>(
+      `/blast-radius${queryString({ action: "disable_key", target: id })}`,
+    ),
+  cryptoSources: () =>
+    fetchJSON<ApiDataResponse<CryptoSource[]>>("/crypto/sources"),
+  cryptoSource: (id: string) =>
+    fetchJSON<ApiDataResponse<CryptoSource>>(
+      `/crypto/sources/${encodeURIComponent(id)}`,
+    ),
+  createCryptoSource: (body: CryptoSourceRequest) =>
+    fetchJSON<ApiDataResponse<CryptoSource>>("/crypto/sources", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  updateCryptoSource: (id: string, body: CryptoSourceRequest) =>
+    fetchJSON<ApiDataResponse<CryptoSource>>(
+      `/crypto/sources/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify(body) },
+    ),
+  deleteCryptoSource: (id: string) =>
+    fetchJSON<void>(`/crypto/sources/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    }),
+  refreshCryptoSource: (id: string) =>
+    fetchJSON<void>(`/crypto/sources/${encodeURIComponent(id)}/refresh`, {
+      method: "POST",
+    }),
 };

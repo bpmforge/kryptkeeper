@@ -128,6 +128,10 @@ var writeRoutes = []writeRoute{
 	{"/api/v1/discovery/**", "discovery.manage"},
 	{"/api/v1/inventory-sources/**", "discovery.manage"},
 	{"/api/v1/inventory/**", "discovery.manage"},
+	// W41-08: crypto sources hold credential references like connectors do; the
+	// tenant policy decides what counts as a finding, so it is an administrator's.
+	{"/api/v1/crypto/policy", permAdmin},
+	{"/api/v1/crypto/**", "discovery.manage"},
 	{"/api/v1/targets/**", "discovery.manage"},
 	{"/api/v1/target-groups/**", permAdmin}, // W27-04: fleet renewal policy
 	{"/api/v1/connectors/**", "discovery.manage"},

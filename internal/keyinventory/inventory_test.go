@@ -26,9 +26,12 @@ import (
 
 func TestScoreKeyPQC(t *testing.T) {
 	cases := map[string]string{
-		"RSA_2048":          "vulnerable",
-		"ECC_NIST_P256":     "vulnerable",
-		"SYMMETRIC_DEFAULT": "vulnerable",
+		"RSA_2048":      "vulnerable",
+		"ECC_NIST_P256": "vulnerable",
+		// D-342: AES-256 is not broken by Shor and IR 8547 table 6 rates it
+		// category 5; AES-128 is category 1.
+		"SYMMETRIC_DEFAULT": "quantum_safe",
+		"AES_128_GCM":       "quantum_weakened",
 		"ML-DSA-65":         "quantum_safe",
 		"ML-KEM-768":        "quantum_safe",
 		"DILITHIUM3":        "quantum_safe",

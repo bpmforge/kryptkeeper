@@ -71,7 +71,7 @@ func exceptionMaxDays() int {
 
 var (
 	errExceptionWildcard = errors.New("wildcard targets are not allowed")
-	errExceptionTarget   = errors.New("target_type must be certificate, ca or target_file")
+	errExceptionTarget   = errors.New("target_type must be certificate, ca, target_file or crypto_asset")
 	errExceptionFields   = errors.New("target_id and finding_code are required")
 	errExceptionJustif   = errors.New("justification_code must be one of risk_accepted, compensating_control, false_positive, planned_remediation, not_applicable")
 	errExceptionExpiry   = errors.New("expires_at must be an RFC3339 time in the future")
@@ -79,6 +79,7 @@ var (
 )
 
 var errDiscoveredFileNotFound = errors.New("discovered file not found")
+var errCryptoAssetNotFound = errors.New("crypto asset not found")
 
 func errExceptionTooLong() error {
 	return fmt.Errorf("expires_at exceeds EXCEPTION_MAX_DAYS (%d)", exceptionMaxDays())
@@ -107,7 +108,9 @@ func validateExceptionRequest(r exceptionRequest, now time.Time) error {
 // switchable: the executor re-validates at approval time but must not apply a
 // maximum measured from a later "now" (the limit is judged when proposed).
 func validateExceptionFields(r exceptionRequest, now time.Time, checkMax bool) error {
-	if r.TargetType != FindingExceptionTargetCertificate && r.TargetType != FindingExceptionTargetCA && r.TargetType != FindingExceptionTargetFile {
+	switch r.TargetType {
+	case FindingExceptionTargetCertificate, FindingExceptionTargetCA, FindingExceptionTargetFile, FindingExceptionTargetCryptoAsset:
+	default:
 		return errExceptionTarget
 	}
 	id, code := strings.TrimSpace(r.TargetID), strings.TrimSpace(r.FindingCode)
@@ -148,14 +151,15 @@ type exceptionView struct {
 	ExpiresAt         string `json:"expires_at"`
 	Status            string `json:"status"` // active | pending
 	PendingActionID   string `json:"pending_action_id,omitempty"`
-	// TargetLabel names a target_file target as host:path.
+	// TargetLabel names a target_file target as host:path, or a crypto_asset
+	// target by its name.
 	TargetLabel string `json:"target_label,omitempty"`
 }
 
 // exceptionTargetTenant resolves the tenant that owns the target: a CA's own
 // mapping, or the mapping of the CA that issued the certificate. Without a
 // tenant store everything is the default tenant.
-func exceptionTargetTenant(ctx context.Context, certs CertificateProvider, cas CAProvider, ts TenantStore, files discoveredFileLookup, targetType, targetID string) (string, error) {
+func exceptionTargetTenant(ctx context.Context, certs CertificateProvider, cas CAProvider, ts TenantStore, files discoveredFileLookup, lookup cryptoAssetLookup, targetType, targetID string) (string, error) {
 	if targetType == FindingExceptionTargetFile {
 		if files == nil {
 			return "", errors.New("discovered file lookup unavailable")
@@ -166,6 +170,22 @@ func exceptionTargetTenant(ctx context.Context, certs CertificateProvider, cas C
 		}
 		if !found {
 			return "", errDiscoveredFileNotFound
+		}
+		if ref.Tenant == "" {
+			return DefaultTenant, nil
+		}
+		return ref.Tenant, nil
+	}
+	if targetType == FindingExceptionTargetCryptoAsset {
+		if lookup == nil {
+			return "", errors.New("crypto asset lookup unavailable")
+		}
+		ref, found, err := lookup.LookupCryptoAsset(ctx, targetID)
+		if err != nil {
+			return "", err
+		}
+		if !found {
+			return "", errCryptoAssetNotFound
 		}
 		if ref.Tenant == "" {
 			return DefaultTenant, nil
@@ -318,6 +338,24 @@ func exceptionFiles(store FindingExceptionStore) discoveredFileLookup {
 	return f
 }
 
+// exceptionCryptoAssets is the store's crypto asset lookup, nil when it has none.
+func exceptionCryptoAssets(store FindingExceptionStore) cryptoAssetLookup {
+	l, _ := store.(cryptoAssetLookup)
+	return l
+}
+
+// exceptionCryptoLabel names a crypto_asset target by the asset's name.
+func exceptionCryptoLabel(ctx context.Context, lookup cryptoAssetLookup, id string) string {
+	if lookup == nil {
+		return ""
+	}
+	ref, found, err := lookup.LookupCryptoAsset(ctx, id)
+	if err != nil || !found {
+		return ""
+	}
+	return ref.Name
+}
+
 // exceptionFileLabel names a target_file target host:path for lists.
 func exceptionFileLabel(ctx context.Context, files discoveredFileLookup, id string) string {
 	if files == nil {
@@ -360,8 +398,11 @@ func listExceptions(w http.ResponseWriter, r *http.Request, pd AuthPrincipal, st
 			JustificationCode: e.JustificationCode, JustificationNote: e.JustificationNote,
 			CreatedBy: e.CreatedBy, CreatedAt: e.CreatedAt, ExpiresAt: e.ExpiresAt, Status: "active",
 		}
-		if e.TargetType == FindingExceptionTargetFile {
+		switch e.TargetType {
+		case FindingExceptionTargetFile:
 			v.TargetLabel = exceptionFileLabel(r.Context(), exceptionFiles(store), e.TargetID)
+		case FindingExceptionTargetCryptoAsset:
+			v.TargetLabel = exceptionCryptoLabel(r.Context(), exceptionCryptoAssets(store), e.TargetID)
 		}
 		out = append(out, v)
 	}
@@ -383,8 +424,11 @@ func listExceptions(w http.ResponseWriter, r *http.Request, pd AuthPrincipal, st
 			JustificationCode: req.JustificationCode, JustificationNote: req.JustificationNote,
 			CreatedBy: a.ProposedBy, CreatedAt: a.CreatedAt, ExpiresAt: req.ExpiresAt, Status: "pending", PendingActionID: a.ID,
 		}
-		if req.TargetType == FindingExceptionTargetFile {
+		switch req.TargetType {
+		case FindingExceptionTargetFile:
 			v.TargetLabel = exceptionFileLabel(r.Context(), exceptionFiles(store), req.TargetID)
+		case FindingExceptionTargetCryptoAsset:
+			v.TargetLabel = exceptionCryptoLabel(r.Context(), exceptionCryptoAssets(store), req.TargetID)
 		}
 		out = append(out, v)
 	}
@@ -432,7 +476,7 @@ func proposeException(w http.ResponseWriter, r *http.Request, pd AuthPrincipal, 
 	stamp := pd.Tenant
 	if tenantBypass(pd) && multiTenancyEnabled() {
 		// A platform super-admin's own tenant says nothing about the target.
-		t, err := exceptionTargetTenant(r.Context(), certs, cas, activeTenantStore, exceptionFiles(store), req.TargetType, req.TargetID)
+		t, err := exceptionTargetTenant(r.Context(), certs, cas, activeTenantStore, exceptionFiles(store), exceptionCryptoAssets(store), req.TargetType, req.TargetID)
 		if err != nil {
 			deny(AuditOutcomeFailure)
 			writeServiceUnavailable(w, "target tenant unavailable")
@@ -519,6 +563,26 @@ func exceptionTargetAccessible(w http.ResponseWriter, r *http.Request, pd AuthPr
 		default:
 			return true
 		}
+	case FindingExceptionTargetCryptoAsset:
+		lookup := exceptionCryptoAssets(store)
+		if lookup == nil {
+			writeServiceUnavailable(w, "crypto inventory unavailable")
+			return false
+		}
+		ref, found, err := lookup.LookupCryptoAsset(r.Context(), req.TargetID)
+		switch {
+		case err != nil:
+			fail(AuditOutcomeFailure)
+			writeServiceUnavailable(w, "crypto asset unavailable")
+		case !found:
+			fail(AuditOutcomeFailure)
+			writeNotFound(w, "crypto asset not found")
+		case !stampedTenantVisible(pd, ref.Tenant):
+			fail(AuditOutcomeDenied)
+			writeNotFound(w, "crypto asset not found")
+		default:
+			return true
+		}
 	default: // ca
 		if cas == nil {
 			writeServiceUnavailable(w, "ca provider unavailable")
@@ -593,7 +657,7 @@ func newExceptionExecutor(store FindingExceptionStore, certs CertificateProvider
 		if tenant == "" {
 			tenant = DefaultTenant
 		}
-		owner, err := exceptionTargetTenant(ctx, certs, cas, activeTenantStore, exceptionFiles(store), req.TargetType, req.TargetID)
+		owner, err := exceptionTargetTenant(ctx, certs, cas, activeTenantStore, exceptionFiles(store), exceptionCryptoAssets(store), req.TargetType, req.TargetID)
 		if err != nil {
 			return nil, fmt.Errorf("exception target unavailable: %w", err)
 		}

@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Generated: 2026-10-28 by `scripts/check-licenses.sh generate` (go-licenses v2.0.1, `go list -deps -m`, `ui/package-lock.json`).
+Generated: 2026-12-01 by `scripts/check-licenses.sh generate` (go-licenses v2.0.1, `go list -deps -m`, `ui/package-lock.json`).
 Do not edit by hand; regenerate on every dependency change. CI fails if this file lags the dependencies.
 Go scope is the shipped binaries (`./cmd/...`), transitive dependencies included. Policy: [docs/LICENSING_AND_SUPPORT.md](docs/LICENSING_AND_SUPPORT.md).
 
@@ -9,22 +9,35 @@ Go scope is the shipped binaries (`./cmd/...`), transitive dependencies included
 | Module | Version | License |
 |---|---|---|
 | github.com/Azure/go-ntlmssp | v0.1.1 | MIT |
-| github.com/aws/aws-sdk-go-v2 | v1.41.6 | Apache-2.0, BSD-3-Clause |
+| github.com/aws/aws-sdk-go-v2 | v1.49.0 | Apache-2.0, BSD-3-Clause |
+| github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream | v1.7.29 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/config | v1.32.15 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/credentials | v1.19.14 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/feature/ec2/imds | v1.18.21 | Apache-2.0 |
-| github.com/aws/aws-sdk-go-v2/internal/configsources | v1.4.22 | Apache-2.0 |
-| github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 | v2.7.22 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/internal/configsources | v1.5.15 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 | v2.8.15 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/internal/v4a | v1.5.15 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/acm | v1.38.2 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/acmpca | v1.46.13 | Apache-2.0 |
-| github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding | v1.13.7 | Apache-2.0 |
-| github.com/aws/aws-sdk-go-v2/service/internal/presigned-url | v1.13.21 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/dynamodb | v1.74.4 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/ec2 | v1.352.0 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/efs | v1.52.1 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding | v1.13.27 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/checksum | v1.11.16 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/endpoint-discovery | v1.13.15 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/presigned-url | v1.14.15 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/internal/s3shared | v1.20.15 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/kms | v1.50.4 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/rds | v1.135.1 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/s3 | v1.117.1 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/secretsmanager | v1.51.3 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/signin | v1.0.9 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/sns | v1.48.3 | Apache-2.0 |
+| github.com/aws/aws-sdk-go-v2/service/sqs | v1.53.3 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/sso | v1.30.15 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/ssooidc | v1.35.19 | Apache-2.0 |
 | github.com/aws/aws-sdk-go-v2/service/sts | v1.41.10 | Apache-2.0 |
-| github.com/aws/smithy-go | v1.25.0 | Apache-2.0, BSD-3-Clause |
+| github.com/aws/smithy-go | v1.28.11 | Apache-2.0, BSD-3-Clause |
 | github.com/beevik/etree | v1.6.0 | BSD-2-Clause |
 | github.com/bpmforge/kryptkeeper/sdk/delivery-go | v0.0.0-00010101000000-000000000000 | Apache-2.0 |
 | github.com/cloudflare/circl | v1.6.3 | BSD-3-Clause |

@@ -41,6 +41,8 @@ import {
   Terminal,
   FilePlus2,
   ListChecks,
+  LockKeyhole,
+  Cable,
 } from "lucide-react";
 import {
   canManageUsers,
@@ -178,15 +180,32 @@ export const navSections: NavSection[] = [
       { to: "/reports/pqc-migration", label: "PQC Migration", icon: TrendingUp },
       { to: "/reports/algorithm-sunset", label: "Algorithm Sunset", icon: AlertTriangle },
       { to: "/reports/expiry-timeline", label: "Expiry Timeline", icon: Calendar },
+      { to: "/reports/ca-health", label: "CA Health", icon: Gavel },
+      { to: "/reports/issuance-velocity", label: "Issuance Velocity", icon: TrendingUp },
+      { to: "/reports/revocation-activity", label: "Revocation Activity", icon: RotateCcw },
+    ],
+  },
+  {
+    label: "Crypto estate",
+    items: [
       {
         to: "/inventory/keys",
         label: "Cloud Keys",
         icon: Cloud,
         permission: canReadKeyInventory,
       },
-      { to: "/reports/ca-health", label: "CA Health", icon: Gavel },
-      { to: "/reports/issuance-velocity", label: "Issuance Velocity", icon: TrendingUp },
-      { to: "/reports/revocation-activity", label: "Revocation Activity", icon: RotateCcw },
+      {
+        to: "/data-encryption",
+        label: "Data Encryption",
+        icon: LockKeyhole,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/crypto-sources",
+        label: "Sources",
+        icon: Cable,
+        permission: canReadKeyInventory,
+      },
     ],
   },
   {

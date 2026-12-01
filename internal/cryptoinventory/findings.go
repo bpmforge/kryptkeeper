@@ -1,0 +1,236 @@
+// Copyright 2026 Kryptkeeper Authors
+//
+// SPDX-License-Identifier: Apache-2.0
+
+package cryptoinventory
+
+import (
+	"slices"
+	"strings"
+	"time"
+
+	"kryptkeeper/internal/cryptopolicy"
+)
+
+// TargetType is the finding and exception target type of a crypto asset.
+const TargetType = "crypto_asset"
+
+// Finding codes (D-338).
+const (
+	FindingKeyRotationDisabled    = "key.rotation_disabled"
+	FindingKeyRotationOverdue     = "key.rotation_overdue"
+	FindingKeyStrengthBelowPolicy = "key.strength_below_policy"
+	FindingKeyQuantumVulnerable   = "key.quantum_vulnerable"
+	FindingKeyPolicyAnyPrincipal  = "key.policy_any_principal"
+	FindingKeyPendingDeletion     = "key.pending_deletion_in_use"
+	FindingKeyImportExpiring      = "key.imported_material_expiring"
+	FindingKeyNotVisible          = "key.not_visible"
+	FindingResourceUnencrypted    = "resource.unencrypted"
+	FindingResourceProviderKey    = "resource.provider_managed_key"
+	FindingSecretRotationDisabled = "secret.rotation_disabled"
+	FindingSecretRotationStuck    = "secret.rotation_stuck"
+	FindingSecretStale            = "secret.stale"
+)
+
+// Severities follow docs/design/FINDING_ECONOMICS.md.
+const (
+	SeverityCritical = "critical"
+	SeverityHigh     = "high"
+	SeverityMedium   = "medium"
+	SeverityLow      = "low"
+	SeverityInfo     = "info"
+)
+
+// FindingCodes lists every code, for the API and the documentation.
+var FindingCodes = []string{
+	FindingKeyRotationDisabled, FindingKeyRotationOverdue, FindingKeyStrengthBelowPolicy, FindingKeyQuantumVulnerable,
+	FindingKeyPolicyAnyPrincipal, FindingKeyPendingDeletion, FindingKeyImportExpiring, FindingKeyNotVisible,
+	FindingResourceUnencrypted, FindingResourceProviderKey,
+	FindingSecretRotationDisabled, FindingSecretRotationStuck, FindingSecretStale,
+}
+
+var severities = map[string]string{
+	FindingKeyRotationDisabled: SeverityMedium, FindingKeyRotationOverdue: SeverityMedium,
+	FindingKeyStrengthBelowPolicy: SeverityHigh, FindingKeyQuantumVulnerable: SeverityInfo,
+	FindingKeyPolicyAnyPrincipal: SeverityHigh, FindingKeyPendingDeletion: SeverityCritical,
+	FindingKeyImportExpiring: SeverityHigh, FindingKeyNotVisible: SeverityLow,
+	FindingResourceUnencrypted: SeverityHigh, FindingResourceProviderKey: SeverityLow,
+	FindingSecretRotationDisabled: SeverityMedium, FindingSecretRotationStuck: SeverityHigh, FindingSecretStale: SeverityLow,
+}
+
+// SeverityOf is the severity of a finding code, "" for an unknown code.
+func SeverityOf(code string) string { return severities[code] }
+
+// ReachesToday reports whether findings of a severity are shown on Today:
+// only critical and high (FINDING_ECONOMICS).
+func ReachesToday(severity string) bool {
+	return severity == SeverityCritical || severity == SeverityHigh
+}
+
+// Finding is one raised finding on one asset.
+type Finding struct {
+	Code     string `json:"code"`
+	Severity string `json:"severity"`
+	AssetID  string `json:"asset_id"`
+	Message  string `json:"message"`
+	// Today says the finding is shown on the Today page.
+	Today bool `json:"today"`
+}
+
+// EvalContext is what a finding needs beyond the asset itself.
+type EvalContext struct {
+	Now      time.Time
+	Settings cryptopolicy.Settings
+	// Protected counts the active resources and secrets each key protects,
+	// by key asset id.
+	Protected map[string]int
+}
+
+// rotationStuckAfter is how long a rotation may sit staged before it is stuck.
+// AWS Secrets Manager rotations finish in minutes; a day is not a slow one.
+const rotationStuckAfter = 24 * time.Hour
+
+func attrBool(a Asset, name string) bool {
+	v, _ := a.Attributes[name].(bool)
+	return v
+}
+
+func attrTime(a Asset, name string) (time.Time, bool) {
+	s, _ := a.Attributes[name].(string)
+	t, err := time.Parse(time.RFC3339, s)
+	return t, err == nil
+}
+
+func stateIs(state string, wanted ...string) bool {
+	norm := strings.ToLower(strings.NewReplacer("_", "", "-", "", " ", "").Replace(state))
+	return slices.Contains(wanted, norm)
+}
+
+func wrapsKeys(usage string) bool {
+	u := strings.ToUpper(usage)
+	return strings.Contains(u, "ENCRYPT") || strings.Contains(u, "DECRYPT") || strings.Contains(u, "AGREE") || strings.Contains(u, "WRAP")
+}
+
+// Evaluate returns the findings an asset raises now. A finding clears when the
+// fact that raised it changes, because nothing here is remembered: raising and
+// clearing are the same pure function of the stored facts.
+func Evaluate(a Asset, ctx EvalContext) []Finding {
+	if !a.CurrentlyActive {
+		return nil
+	}
+	var out []Finding
+	raise := func(code, message string) {
+		sev := SeverityOf(code)
+		out = append(out, Finding{Code: code, Severity: sev, AssetID: a.ID, Message: message, Today: ReachesToday(sev)})
+	}
+	profile, ok := cryptopolicy.ProfileByName(ctx.Settings.Profile)
+	if !ok {
+		profile = cryptopolicy.Default()
+	}
+	switch a.Kind {
+	case KindKey:
+		evaluateKey(a, ctx, profile, raise)
+	case KindResource:
+		switch a.Encryption {
+		case EncryptionNone:
+			raise(FindingResourceUnencrypted, "Encryption at rest is off.")
+		case EncryptionProviderDefault, EncryptionKMS, EncryptionDSSE:
+			if ctx.Settings.RequireCustomerManagedKeys && a.Custody != CustodyCustomerManaged && a.Custody != CustodyImported &&
+				a.Custody != CustodyHSM && a.Custody != CustodyExternal {
+				raise(FindingResourceProviderKey, "Encrypted with a key the provider owns or manages; policy asks for a customer-managed key.")
+			}
+		}
+	case KindSecret:
+		evaluateSecret(a, ctx, raise)
+		if ctx.Settings.RequireCustomerManagedKeys && a.Custody != CustodyCustomerManaged && a.Custody != CustodyImported &&
+			a.Custody != CustodyHSM && a.Custody != CustodyExternal && a.Encryption != EncryptionUnknown && a.Encryption != "" {
+			raise(FindingResourceProviderKey, "Encrypted with a key the provider owns or manages; policy asks for a customer-managed key.")
+		}
+	}
+	return out
+}
+
+func evaluateKey(a Asset, ctx EvalContext, profile cryptopolicy.Profile, raise func(code, message string)) {
+	if a.State == StateNotVisible {
+		if ctx.Protected[a.ID] > 0 {
+			raise(FindingKeyNotVisible, "A resource is protected by a key this source cannot describe.")
+		}
+		return
+	}
+	disabled := stateIs(a.State, "pendingdeletion", "pendingreplicadeletion", "destroyscheduled", "disabled", "destroyed")
+	if disabled && ctx.Protected[a.ID] > 0 {
+		raise(FindingKeyPendingDeletion, "The key is disabled or scheduled for deletion and still protects active resources.")
+	}
+	if a.Custody == CustodyCustomerManaged && a.RotationEnabled != nil && !disabled {
+		switch {
+		case !*a.RotationEnabled:
+			raise(FindingKeyRotationDisabled, "Automatic rotation is off for this customer-managed key.")
+		case a.RotationDays != nil && ctx.Settings.MaxRotationDays > 0 && *a.RotationDays > ctx.Settings.MaxRotationDays:
+			raise(FindingKeyRotationOverdue, "The rotation period is longer than the policy allows.")
+		}
+	}
+	if attrBool(a, "policy_allows_any_principal") {
+		raise(FindingKeyPolicyAnyPrincipal, "The key policy lets any principal use the key.")
+	}
+	if a.Custody == CustodyImported && !disabled {
+		if until, ok := attrTime(a, "valid_to"); ok && ctx.Settings.ImportExpiryWindowDays > 0 &&
+			until.Before(ctx.Now.AddDate(0, 0, ctx.Settings.ImportExpiryWindowDays)) {
+			raise(FindingKeyImportExpiring, "The imported key material expires within the policy window.")
+		}
+	}
+	if a.Algorithm == "" {
+		return
+	}
+	judged := profile.Evaluate(a.Algorithm, cryptopolicy.Parameters{}, ctx.Now)
+	if judged.PublicKey && judged.BelowFloor {
+		raise(FindingKeyStrengthBelowPolicy, "The algorithm is below the "+profile.Name()+" profile: "+judged.Reason+".")
+	}
+	if judged.PublicKey && judged.Quantum == cryptopolicy.Vulnerable && wrapsKeys(a.Usage) {
+		raise(FindingKeyQuantumVulnerable, "A quantum computer could break this key, which wraps or agrees keys; plan a move to a post-quantum algorithm.")
+	}
+}
+
+func evaluateSecret(a Asset, ctx EvalContext, raise func(code, message string)) {
+	if _, deleting := attrTime(a, "deletion_date"); deleting {
+		return
+	}
+	// A secret another AWS service manages is rotated by that service.
+	managed, _ := a.Attributes["owning_service"].(string)
+	if since, ok := attrTime(a, "pending_since"); ok && attrBool(a, "rotation_pending") && ctx.Now.Sub(since) > rotationStuckAfter {
+		raise(FindingSecretRotationStuck, "A rotation started and never finished.")
+	}
+	if managed != "" {
+		return
+	}
+	if a.RotationEnabled != nil && !*a.RotationEnabled {
+		raise(FindingSecretRotationDisabled, "No rotation is configured for this secret.")
+	}
+	if ctx.Settings.SecretMaxAgeDays <= 0 {
+		return
+	}
+	for _, name := range []string{"last_rotated_at", "last_changed_at", "created_at"} {
+		if at, ok := attrTime(a, name); ok {
+			if ctx.Now.Sub(at) > time.Duration(ctx.Settings.SecretMaxAgeDays)*24*time.Hour {
+				raise(FindingSecretStale, "The secret has not been rotated within the policy age.")
+			}
+			return
+		}
+	}
+}
+
+// ProtectedCounts counts, for each key, the active assets it protects.
+func ProtectedCounts(assets []Asset, relations []Relation) map[string]int {
+	active := make(map[string]bool, len(assets))
+	for _, a := range assets {
+		if a.CurrentlyActive {
+			active[a.ID] = true
+		}
+	}
+	counts := map[string]int{}
+	for _, r := range relations {
+		if r.Relation == RelProtects && r.FromType == TypeAsset && r.ToType == TypeAsset && active[r.ToID] {
+			counts[r.FromID]++
+		}
+	}
+	return counts
+}
