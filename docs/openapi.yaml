@@ -1938,6 +1938,15 @@ components:
         created_at: { type: string, format: date-time }
         age_seconds: { type: integer }
         action_type: { type: string }
+        subject_cn:
+          type: string
+          description: Certificate approvals only; the pending CSR's subject CN.
+        sans:
+          type: array
+          items: { type: string }
+          description: >-
+            Certificate approvals only; the pending CSR's SANs as "dns:", "ip:",
+            "email:" or "uri:" strings, sorted, at most 20.
 
     ApprovalDelegation:
       type: object

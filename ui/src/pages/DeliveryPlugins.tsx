@@ -547,8 +547,29 @@ export default function DeliveryPlugins() {
       ) : plugins.length === 0 ? (
         <Panel title="No plugins installed">
           <p className="text-sm text-muted-foreground">
-            A plugin is a WebAssembly module with a manifest. See
-            docs/plugins/README.md to write one, or install a published plugin.
+            A plugin is a WebAssembly module with a manifest.{" "}
+            {isAdmin ? (
+              <>
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => setTab("catalogue")}
+                >
+                  Browse the Catalogue
+                </button>{" "}
+                to install a published plugin, or{" "}
+              </>
+            ) : null}
+            {isAdmin ? "read" : "Read"} the{" "}
+            <a
+              href="https://github.com/bpmforge/kryptkeeper/blob/main/docs/plugins/README.md"
+              target="_blank"
+              rel="noreferrer"
+              className="underline"
+            >
+              plugin README
+            </a>{" "}
+            to write one.
           </p>
         </Panel>
       ) : (

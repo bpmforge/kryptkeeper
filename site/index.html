@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css?v=8a6f996db0">
+<link rel="stylesheet" href="/style.css?v=8503a852b4">
 <script src="/lightbox.js?v=13e3647da7" defer></script>
 </head>
 <body>
@@ -196,7 +196,7 @@
       <p>Docker Compose with SQLite. Set two different secrets in <code>.env</code>; the hub creates its root CA on first boot. The dashboard comes up on port 3000 and the API on 8080.</p>
       <div class="code">
         <button class="copy" type="button" data-copy="qs">Copy</button>
-<pre id="qs">git clone https://github.com/bpmforge/kryptkeeper.git
+<pre id="qs" tabindex="0">git clone https://github.com/bpmforge/kryptkeeper.git
 cd kryptkeeper
 cp env.example .env
 <span class="c"># set APP_BOOTSTRAP_TOKEN and KRYPTKEEPER_KEYSTORE_PASSPHRASE
@@ -211,7 +211,7 @@ docker compose up -d</pre>
       <p>Checksums and images are signed keyless with Sigstore cosign, bound to the GitHub release workflow. There is no long-lived signing key to fetch or trust.</p>
       <div class="code">
         <button class="copy" type="button" data-copy="vf">Copy</button>
-<pre id="vf">cosign verify ghcr.io/bpmforge/kryptkeeper:1.2.1 \
+<pre id="vf" tabindex="0">cosign verify ghcr.io/bpmforge/kryptkeeper:1.2.1 \
   --certificate-identity \
   "https://github.com/bpmforge/kryptkeeper/.github/workflows/release.yml@refs/tags/v1.2.1" \
   --certificate-oidc-issuer \

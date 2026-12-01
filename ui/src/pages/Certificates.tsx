@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { scrollableProps } from "../lib/scrollable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -41,6 +41,7 @@ import {
   riskLevelText,
 } from "../lib/trustClass";
 import type { CaRecord, CertificateRecord } from "../lib/models";
+import { revealDetailPanel } from "../lib/revealDetailPanel";
 
 type CertFilters = {
   q: string;
@@ -1169,6 +1170,8 @@ export default function Certificates() {
   const [selectedFingerprint, setSelectedFingerprint] = useState<string | null>(
     null,
   );
+  const detailRef = useRef<HTMLDivElement>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [takeoverOpen, setTakeoverOpen] = useState(
     searchParams.get("takeover") === "1",
@@ -1284,6 +1287,16 @@ export default function Certificates() {
   const issuingCa = cas.find((c) => c.id === selectedCert?.ca_id);
   const upstreamRevoke =
     issuingCa?.type === "external" || Boolean(selectedCert?.renewal_connector_id);
+  const activeFilterCount =
+    (
+      [
+        "ca_id", "team_id", "status", "grade", "origin",
+        "management_state", "trust_class", "owner", "sunset_group",
+      ] as const
+    ).filter((k) => filters[k] !== "").length +
+    (filters.order !== "desc" ? 1 : 0);
+  // Search stays visible on phones; the other fields fold behind the toggle.
+  const filterFieldHidden = filtersOpen ? "" : "max-md:hidden";
   const allVisibleSelected =
     certs.length > 0 &&
     certs.every((cert) =>
@@ -1633,7 +1646,23 @@ export default function Certificates() {
         title="Filters"
         subtitle="Narrow the inventory before you inspect a record"
       >
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
+        <button
+          type="button"
+          aria-expanded={filtersOpen}
+          aria-controls="certificate-filter-fields"
+          onClick={() => setFiltersOpen((o) => !o)}
+          className="mb-3 flex w-full items-center justify-between rounded-xl border border-border px-3 py-2 text-sm text-foreground md:hidden"
+        >
+          <span>Filters</span>
+          <span className="text-xs text-muted-foreground">
+            {activeFilterCount > 0 ? `${activeFilterCount} active` : "none active"}
+            {filtersOpen ? " · hide" : " · show"}
+          </span>
+        </button>
+        <div
+          id="certificate-filter-fields"
+          className="grid gap-3 md:grid-cols-2 xl:grid-cols-6"
+        >
           <label className="space-y-2 text-sm text-foreground">
             <span>Search</span>
             <Input
@@ -1643,7 +1672,7 @@ export default function Certificates() {
               onChange={(e) => updateFilter({ q: e.target.value })}
             />
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>CA</span>
             <Select
               aria-label="Filter by CA"
@@ -1658,7 +1687,7 @@ export default function Certificates() {
               ))}
             </Select>
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Team ID</span>
             <Input
               aria-label="Filter by team ID"
@@ -1667,7 +1696,7 @@ export default function Certificates() {
               onChange={(e) => updateFilter({ team_id: e.target.value })}
             />
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Status</span>
             <Select
               aria-label="Filter by certificate status"
@@ -1681,7 +1710,7 @@ export default function Certificates() {
               <option value="reissue_required">Reissue required</option>
             </Select>
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Grade</span>
             <Select
               aria-label="Filter by grade"
@@ -1698,7 +1727,7 @@ export default function Certificates() {
               <option value="F">F</option>
             </Select>
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Estate</span>
             <Select
               aria-label="Filter by management state"
@@ -1713,7 +1742,7 @@ export default function Certificates() {
               <option value="unmanaged">Unmanaged</option>
             </Select>
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Origin</span>
             <Select
               aria-label="Filter by origin"
@@ -1727,7 +1756,7 @@ export default function Certificates() {
               <option value="synced">Synced from CA</option>
             </Select>
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Issuer</span>
             <Select
               aria-label="Filter by trust class"
@@ -1742,7 +1771,7 @@ export default function Certificates() {
               ))}
             </Select>
           </label>
-          <label className="space-y-2 text-sm text-foreground">
+          <label className={`space-y-2 text-sm text-foreground ${filterFieldHidden}`}>
             <span>Sort order</span>
             <Select
               aria-label="Sort certificates"
@@ -1754,7 +1783,7 @@ export default function Certificates() {
             </Select>
           </label>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className={`mt-4 flex flex-wrap gap-2 ${filterFieldHidden}`}>
           <Button tone="primary" onClick={() => certsQuery.refetch()}>
             Apply filters
           </Button>
@@ -1806,7 +1835,7 @@ export default function Certificates() {
         />
       ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,0.75fr)]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel
           title={`Certificate inventory${meta ? ` · ${meta.total ?? 0} ${filters.status ? "matching" : "records"}` : ""}`}
           subtitle="Click a row to inspect details"
@@ -1867,13 +1896,7 @@ export default function Certificates() {
                     scope="col"
                     className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap text-muted-foreground"
                   >
-                    Common Name
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider whitespace-nowrap text-muted-foreground"
-                  >
-                    Issuer
+                    Common Name / Issuer
                   </th>
                   <th
                     scope="col"
@@ -1938,6 +1961,7 @@ export default function Certificates() {
                         onClick={() => {
                           setSelectedFingerprint(cert.fingerprint_sha256);
                           navigate(`/certificates/${cert.fingerprint_sha256}`);
+                          revealDetailPanel(detailRef.current);
                         }}
                       >
                         {cert.common_name ||
@@ -1952,9 +1976,9 @@ export default function Certificates() {
                           {opLabel(certOps[cert.fingerprint_sha256].status)}
                         </Badge>
                       ) : null}
-                    </td>
-                    <td className="px-3 py-3 text-sm text-muted-foreground">
-                      {cert.issuer_cn || cert.issuer_dn || "—"}
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        {cert.issuer_cn || cert.issuer_dn || "—"}
+                      </div>
                     </td>
                     <td className="px-3 py-3 text-sm text-muted-foreground whitespace-nowrap">
                       {cert.valid_until?.slice?.(0, 10) ||
@@ -2104,329 +2128,331 @@ export default function Certificates() {
           </div>
         </Panel>
 
-        <Panel title="Certificate detail" subtitle="Inspect before you act">
-          {selectedCert ? (
-            <div className="space-y-4">
-              {selectedKey ? (
-                <div className="flex justify-between gap-3">
-                  <div />
-                  <Button onClick={() => navigate("/certificates")}>
-                    Back to list
-                  </Button>
-                </div>
-              ) : null}
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">
-                  {selectedCert.common_name ||
-                    selectedCert.subject_dn ||
-                    selectedCert.fingerprint_sha256}
-                </h3>
-                <p className="mt-1 font-mono text-xs text-muted-foreground break-all">
-                  {selectedCert.fingerprint_sha256}
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-sm">
-                <div>
-                  <div className="text-muted-foreground">Issuer</div>
-                  <div className="text-foreground">
-                    {selectedCert.issuer_cn || selectedCert.issuer_dn || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">Valid until</div>
-                  <div className="text-foreground">
-                    {selectedCert.valid_until
-                      ? formatDateTime(selectedCert.valid_until)
-                      : "—"}
-                  </div>
-                </div>
-                {selectedCert.valid_from ? (
-                  <div>
-                    <div className="text-muted-foreground">Valid from</div>
-                    <div className="text-foreground">
-                      {formatDateTime(selectedCert.valid_from)}
-                    </div>
-                  </div>
-                ) : null}
-                {selectedCert.serial_number ? (
-                  <div>
-                    <div className="text-muted-foreground">Serial</div>
-                    <div className="font-mono text-xs text-foreground break-all">
-                      {selectedCert.serial_number}
-                    </div>
-                  </div>
-                ) : null}
-                {selectedCert.public_key_algorithm ? (
-                  <div>
-                    <div className="text-muted-foreground">Key algorithm</div>
-                    <div className="text-foreground">
-                      {selectedCert.key_algorithm_display ||
-                        selectedCert.public_key_algorithm}
-                      {selectedCert.key_size_bits
-                        ? ` ${selectedCert.key_size_bits}-bit`
-                        : ""}
-                    </div>
+        <div ref={detailRef} tabIndex={-1} className="min-w-0 outline-none [&>*]:h-full">
+          <Panel title="Certificate detail" subtitle="Inspect before you act">
+            {selectedCert ? (
+              <div className="space-y-4">
+                {selectedKey ? (
+                  <div className="flex justify-between gap-3">
+                    <div />
+                    <Button onClick={() => navigate("/certificates")}>
+                      Back to list
+                    </Button>
                   </div>
                 ) : null}
                 <div>
-                  <div className="text-muted-foreground">Origin</div>
-                  <div className="text-foreground">
-                    {selectedCert.origin || "internal"}
-                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">
+                    {selectedCert.common_name ||
+                      selectedCert.subject_dn ||
+                      selectedCert.fingerprint_sha256}
+                  </h3>
+                  <p className="mt-1 font-mono text-xs text-muted-foreground break-all">
+                    {selectedCert.fingerprint_sha256}
+                  </p>
                 </div>
-                <div>
-                  <div className="text-muted-foreground">Chain</div>
-                  <div
-                    className="text-foreground"
-                    data-testid="certificate-chain"
-                  >
-                    {selectedCert.chain_complete === undefined ? (
-                      // Discovered certificates carry no cert-level verdict:
-                      // completeness is what each endpoint served.
-                      <span className="text-muted-foreground">
-                        judged per endpoint (see Discovery)
-                      </span>
-                    ) : (
-                      `${selectedCert.chain_complete ? "complete" : "incomplete"} as issued`
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">Team</div>
-                  <div className="text-foreground">
-                    {selectedCert.team_id || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">CA</div>
-                  <div className="text-foreground">
-                    {selectedCert.ca_id ? (
-                      <span title={selectedCert.ca_id}>
-                        {caNames.get(selectedCert.ca_id) ?? selectedCert.ca_id}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </div>
-                </div>
-                {selectedCert.renewal_connector_id ? (
+                <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     <div className="text-muted-foreground">Issuer</div>
                     <div className="text-foreground">
-                      Issued through {issuerName}
+                      {selectedCert.issuer_cn || selectedCert.issuer_dn || "—"}
                     </div>
                   </div>
-                ) : null}
-                <div>
-                  <div className="text-muted-foreground">Grade</div>
-                  <div className="text-foreground">
-                    {selectedCert.grade || "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">Risk score</div>
-                  <div
-                    className={
-                      selectedCert.risk_score != null
-                        ? selectedCert.risk_score >= 70
-                          ? "font-semibold text-state-over"
-                          : selectedCert.risk_score >= 40
-                            ? "font-semibold text-state-attn"
-                            : "font-semibold text-state-auto"
-                        : "text-foreground"
-                    }
-                  >
-                    {selectedCert.risk_score != null
-                      ? `${selectedCert.risk_score} / 100 (${riskLevelText(selectedCert.risk_score)})`
-                      : "—"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-muted-foreground">Status</div>
-                  <div className="text-foreground">
-                    {formatStatus(
-                      selectedCert.renewal_status || selectedCert.status,
-                    )}
-                  </div>
-                </div>
-                <div className="col-span-full">
-                  <div className="text-muted-foreground">
-                    Fingerprint (SHA-256)
-                  </div>
-                  <div className="font-mono text-xs text-foreground break-all">
-                    {selectedCert.fingerprint_sha256}
-                  </div>
-                </div>
-              </div>
-              {selectedCert.revoked_at ? (
-                <div className="rounded-xl border border-state-over/50 bg-state-over/10 p-3 text-sm">
-                  <div className="font-medium text-state-over">Revoked</div>
-                  <div className="mt-1 text-state-over">
-                    {selectedCert.revoked_at}
-                    {selectedCert.revocation_reason
-                      ? ` — ${selectedCert.revocation_reason}`
-                      : ""}
-                  </div>
-                  {selectedCert.ca_id ? null : (
-                    <div className="mt-1 text-xs text-state-over">
-                      {EXTERNAL_REVOKE_NOTE}
+                  <div>
+                    <div className="text-muted-foreground">Valid until</div>
+                    <div className="text-foreground">
+                      {selectedCert.valid_until
+                        ? formatDateTime(selectedCert.valid_until)
+                        : "—"}
                     </div>
-                  )}
-                  {revokeScopes[selectedCert.fingerprint_sha256] ? (
-                    <div className="mt-1 text-xs text-state-over">
-                      Revocation scope: {revokeScopes[selectedCert.fingerprint_sha256].replace("_", " ")}.{" "}
-                      {revokeScopeNote(revokeScopes[selectedCert.fingerprint_sha256], issuerName)}
+                  </div>
+                  {selectedCert.valid_from ? (
+                    <div>
+                      <div className="text-muted-foreground">Valid from</div>
+                      <div className="text-foreground">
+                        {formatDateTime(selectedCert.valid_from)}
+                      </div>
                     </div>
                   ) : null}
-                </div>
-              ) : null}
-              {(selectedCert.subject_alt_names ?? []).length > 0 ? (
-                <div className="text-sm">
-                  <div className="text-muted-foreground">SANs</div>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {(selectedCert.subject_alt_names ?? []).map((san) => (
-                      <span
-                        key={san}
-                        className="rounded-lg bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
-                      >
-                        {san}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-              {(selectedCert.uri_sans ?? []).length > 0 ? (
-                <div className="text-sm">
-                  <div className="text-muted-foreground">URI SANs (SPIFFE)</div>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {(selectedCert.uri_sans ?? []).map((uri) => (
-                      <span
-                        key={uri}
-                        className="rounded-lg bg-primary/15 px-2 py-0.5 font-mono text-xs text-primary"
-                      >
-                        {uri}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-              <OwnershipEditor cert={selectedCert} canEdit={canManage} />
-              {selectedCert.ca_id && cas.length > 0
-                ? (() => {
-                    const chain: CaRecord[] = [];
-                    let cur = cas.find((c) => c.id === selectedCert.ca_id);
-                    const visited = new Set<string>();
-                    while (cur && !visited.has(cur.id)) {
-                      visited.add(cur.id);
-                      chain.push(cur);
-                      cur = cur.parent_ca_id
-                        ? cas.find((c) => c.id === cur!.parent_ca_id)
-                        : undefined;
-                    }
-                    if (chain.length === 0) return null;
-                    return (
-                      <div className="text-sm">
-                        <div className="text-muted-foreground">CA chain</div>
-                        <ol className="mt-2 flex flex-wrap items-center gap-1 font-mono text-xs">
-                          {chain.map((ca, i) => (
-                            <li key={ca.id} className="flex items-center gap-1">
-                              {i > 0 && (
-                                <span className="text-muted-foreground">→</span>
-                              )}
-                              <span
-                                className={`rounded px-2 py-0.5 ${ca.type === "root" ? "bg-primary/10 text-primary" : "bg-muted text-foreground"}`}
-                                title={
-                                  ca.type === "root"
-                                    ? "Root CA"
-                                    : "Intermediate CA"
-                                }
-                              >
-                                {ca.name || ca.id}
-                              </span>
-                            </li>
-                          ))}
-                        </ol>
+                  {selectedCert.serial_number ? (
+                    <div>
+                      <div className="text-muted-foreground">Serial</div>
+                      <div className="font-mono text-xs text-foreground break-all">
+                        {selectedCert.serial_number}
                       </div>
-                    );
-                  })()
-                : null}
-              {(selectedCert.extended_key_usage ?? []).length > 0 ? (
-                <div className="text-sm">
-                  <div className="text-muted-foreground">
-                    Extended key usage
-                  </div>
-                  <div className="mt-1 text-foreground">
-                    {(selectedCert.extended_key_usage ?? []).join(", ")}
-                  </div>
-                </div>
-              ) : null}
-              {selectedCert.management_state !== "managed" && canManage ? (
-                <div className="rounded-xl border border-state-attn/30 bg-state-attn/5 p-3 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-state-attn">
-                      Nobody manages this certificate yet.
                     </div>
-                    <Button
-                      tone="primary"
-                      onClick={() => setTakeoverOpen(true)}
+                  ) : null}
+                  {selectedCert.public_key_algorithm ? (
+                    <div>
+                      <div className="text-muted-foreground">Key algorithm</div>
+                      <div className="text-foreground">
+                        {selectedCert.key_algorithm_display ||
+                          selectedCert.public_key_algorithm}
+                        {selectedCert.key_size_bits
+                          ? ` ${selectedCert.key_size_bits}-bit`
+                          : ""}
+                      </div>
+                    </div>
+                  ) : null}
+                  <div>
+                    <div className="text-muted-foreground">Origin</div>
+                    <div className="text-foreground">
+                      {selectedCert.origin || "internal"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Chain</div>
+                    <div
+                      className="text-foreground"
+                      data-testid="certificate-chain"
                     >
-                      Take over
-                    </Button>
-                  </div>
-                </div>
-              ) : null}
-              {selectedCert.management_state === "managed" && canManage ? (
-                <div className="rounded-xl border border-border bg-background/60 p-3 text-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-muted-foreground">
-                      Managed by Kryptkeeper.
+                      {selectedCert.chain_complete === undefined ? (
+                        // Discovered certificates carry no cert-level verdict:
+                        // completeness is what each endpoint served.
+                        <span className="text-muted-foreground">
+                          judged per endpoint (see Discovery)
+                        </span>
+                      ) : (
+                        `${selectedCert.chain_complete ? "complete" : "incomplete"} as issued`
+                      )}
                     </div>
-                    <Button onClick={() => setRevertOpen(true)}>
-                      Revert to {revertTarget(selectedCert)}
-                    </Button>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Team</div>
+                    <div className="text-foreground">
+                      {selectedCert.team_id || "—"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">CA</div>
+                    <div className="text-foreground">
+                      {selectedCert.ca_id ? (
+                        <span title={selectedCert.ca_id}>
+                          {caNames.get(selectedCert.ca_id) ?? selectedCert.ca_id}
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </div>
+                  </div>
+                  {selectedCert.renewal_connector_id ? (
+                    <div>
+                      <div className="text-muted-foreground">Issuer</div>
+                      <div className="text-foreground">
+                        Issued through {issuerName}
+                      </div>
+                    </div>
+                  ) : null}
+                  <div>
+                    <div className="text-muted-foreground">Grade</div>
+                    <div className="text-foreground">
+                      {selectedCert.grade || "—"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Risk score</div>
+                    <div
+                      className={
+                        selectedCert.risk_score != null
+                          ? selectedCert.risk_score >= 70
+                            ? "font-semibold text-state-over"
+                            : selectedCert.risk_score >= 40
+                              ? "font-semibold text-state-attn"
+                              : "font-semibold text-state-auto"
+                          : "text-foreground"
+                      }
+                    >
+                      {selectedCert.risk_score != null
+                        ? `${selectedCert.risk_score} / 100 (${riskLevelText(selectedCert.risk_score)})`
+                        : "—"}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-muted-foreground">Status</div>
+                    <div className="text-foreground">
+                      {formatStatus(
+                        selectedCert.renewal_status || selectedCert.status,
+                      )}
+                    </div>
+                  </div>
+                  <div className="col-span-full">
+                    <div className="text-muted-foreground">
+                      Fingerprint (SHA-256)
+                    </div>
+                    <div className="font-mono text-xs text-foreground break-all">
+                      {selectedCert.fingerprint_sha256}
+                    </div>
                   </div>
                 </div>
-              ) : null}
-              <div className="text-sm">
-                <div className="flex items-center justify-between">
-                  <div className="text-muted-foreground">Certificate PEM</div>
-                  <Button onClick={() => void downloadPem(selectedCert)}>
-                    Download PEM
-                  </Button>
-                </div>
-                {pemDownloadError ? (
-                  <p className="mt-1 text-xs text-state-over">
-                    {pemDownloadError}
-                  </p>
+                {selectedCert.revoked_at ? (
+                  <div className="rounded-xl border border-state-over/50 bg-state-over/10 p-3 text-sm">
+                    <div className="font-medium text-state-over">Revoked</div>
+                    <div className="mt-1 text-state-over">
+                      {selectedCert.revoked_at}
+                      {selectedCert.revocation_reason
+                        ? ` — ${selectedCert.revocation_reason}`
+                        : ""}
+                    </div>
+                    {selectedCert.ca_id ? null : (
+                      <div className="mt-1 text-xs text-state-over">
+                        {EXTERNAL_REVOKE_NOTE}
+                      </div>
+                    )}
+                    {revokeScopes[selectedCert.fingerprint_sha256] ? (
+                      <div className="mt-1 text-xs text-state-over">
+                        Revocation scope: {revokeScopes[selectedCert.fingerprint_sha256].replace("_", " ")}.{" "}
+                        {revokeScopeNote(revokeScopes[selectedCert.fingerprint_sha256], issuerName)}
+                      </div>
+                    ) : null}
+                  </div>
                 ) : null}
-              </div>
-              <div className="rounded-xl border border-border bg-background/60 p-4 text-sm text-muted-foreground">
-                <div className="font-medium text-foreground">Next actions</div>
-                {canManage ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button tone="primary" onClick={() => openAction("renew")}>
-                      Renew
-                    </Button>
-                    <Button tone="danger" onClick={() => openAction("revoke")}>
-                      Revoke
-                    </Button>
-                    <Button onClick={() => openAction("import")}>Import</Button>
+                {(selectedCert.subject_alt_names ?? []).length > 0 ? (
+                  <div className="text-sm">
+                    <div className="text-muted-foreground">SANs</div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {(selectedCert.subject_alt_names ?? []).map((san) => (
+                        <span
+                          key={san}
+                          className="rounded-lg bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
+                        >
+                          {san}
+                        </span>
+                      ))}
+                    </div>
                   </div>
-                ) : (
-                  <StateMessage
-                    title="Read-only access"
-                    message="Your role can inspect certificates but not change them."
-                  />
-                )}
+                ) : null}
+                {(selectedCert.uri_sans ?? []).length > 0 ? (
+                  <div className="text-sm">
+                    <div className="text-muted-foreground">URI SANs (SPIFFE)</div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {(selectedCert.uri_sans ?? []).map((uri) => (
+                        <span
+                          key={uri}
+                          className="rounded-lg bg-primary/15 px-2 py-0.5 font-mono text-xs text-primary"
+                        >
+                          {uri}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                <OwnershipEditor cert={selectedCert} canEdit={canManage} />
+                {selectedCert.ca_id && cas.length > 0
+                  ? (() => {
+                      const chain: CaRecord[] = [];
+                      let cur = cas.find((c) => c.id === selectedCert.ca_id);
+                      const visited = new Set<string>();
+                      while (cur && !visited.has(cur.id)) {
+                        visited.add(cur.id);
+                        chain.push(cur);
+                        cur = cur.parent_ca_id
+                          ? cas.find((c) => c.id === cur!.parent_ca_id)
+                          : undefined;
+                      }
+                      if (chain.length === 0) return null;
+                      return (
+                        <div className="text-sm">
+                          <div className="text-muted-foreground">CA chain</div>
+                          <ol className="mt-2 flex flex-wrap items-center gap-1 font-mono text-xs">
+                            {chain.map((ca, i) => (
+                              <li key={ca.id} className="flex items-center gap-1">
+                                {i > 0 && (
+                                  <span className="text-muted-foreground">→</span>
+                                )}
+                                <span
+                                  className={`rounded px-2 py-0.5 ${ca.type === "root" ? "bg-primary/10 text-primary" : "bg-muted text-foreground"}`}
+                                  title={
+                                    ca.type === "root"
+                                      ? "Root CA"
+                                      : "Intermediate CA"
+                                  }
+                                >
+                                  {ca.name || ca.id}
+                                </span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
+                      );
+                    })()
+                  : null}
+                {(selectedCert.extended_key_usage ?? []).length > 0 ? (
+                  <div className="text-sm">
+                    <div className="text-muted-foreground">
+                      Extended key usage
+                    </div>
+                    <div className="mt-1 text-foreground">
+                      {(selectedCert.extended_key_usage ?? []).join(", ")}
+                    </div>
+                  </div>
+                ) : null}
+                {selectedCert.management_state !== "managed" && canManage ? (
+                  <div className="rounded-xl border border-state-attn/30 bg-state-attn/5 p-3 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-state-attn">
+                        Nobody manages this certificate yet.
+                      </div>
+                      <Button
+                        tone="primary"
+                        onClick={() => setTakeoverOpen(true)}
+                      >
+                        Take over
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+                {selectedCert.management_state === "managed" && canManage ? (
+                  <div className="rounded-xl border border-border bg-background/60 p-3 text-sm">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="text-muted-foreground">
+                        Managed by Kryptkeeper.
+                      </div>
+                      <Button onClick={() => setRevertOpen(true)}>
+                        Revert to {revertTarget(selectedCert)}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+                <div className="text-sm">
+                  <div className="flex items-center justify-between">
+                    <div className="text-muted-foreground">Certificate PEM</div>
+                    <Button onClick={() => void downloadPem(selectedCert)}>
+                      Download PEM
+                    </Button>
+                  </div>
+                  {pemDownloadError ? (
+                    <p className="mt-1 text-xs text-state-over">
+                      {pemDownloadError}
+                    </p>
+                  ) : null}
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-4 text-sm text-muted-foreground">
+                  <div className="font-medium text-foreground">Next actions</div>
+                  {canManage ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button tone="primary" onClick={() => openAction("renew")}>
+                        Renew
+                      </Button>
+                      <Button tone="danger" onClick={() => openAction("revoke")}>
+                        Revoke
+                      </Button>
+                      <Button onClick={() => openAction("import")}>Import</Button>
+                    </div>
+                  ) : (
+                    <StateMessage
+                      title="Read-only access"
+                      message="Your role can inspect certificates but not change them."
+                    />
+                  )}
+                </div>
               </div>
-            </div>
-          ) : (
-            <StateMessage
-              title="No certificate selected"
-              message="Pick a row to inspect details."
-            />
-          )}
-        </Panel>
+            ) : (
+              <StateMessage
+                title="No certificate selected"
+                message="Pick a row to inspect details."
+              />
+            )}
+          </Panel>
+        </div>
       </div>
 
       <Dialog

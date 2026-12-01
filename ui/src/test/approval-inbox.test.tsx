@@ -77,6 +77,26 @@ describe("Approvals inbox", () => {
     expect(screen.getByText("2 h ago")).toBeInTheDocument();
   });
 
+  it("shows the subject CN and at most three SANs, with dns: stripped", async () => {
+    vi.mocked(approvalInboxApi.list).mockResolvedValue({
+      data: [
+        {
+          ...cert,
+          subject_cn: "pay.acme.test",
+          sans: ["dns:pay.acme.test", "ip:10.0.0.7", "email:a@acme.test", "dns:d.acme.test", "dns:e.acme.test"],
+        },
+        action,
+      ],
+    } as never);
+    renderPage();
+    expect(await screen.findByText("CN pay.acme.test")).toBeInTheDocument();
+    expect(
+      screen.getByText("SANs: pay.acme.test, ip:10.0.0.7, email:a@acme.test +2 more"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^SANs:/, { selector: "div" })).not.toBeNull();
+    expect(screen.getAllByText(/^CN /)).toHaveLength(1);
+  });
+
   it("filters by type, age and tenant", async () => {
     renderPage();
     await screen.findByText(cert.summary);

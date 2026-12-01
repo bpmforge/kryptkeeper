@@ -36,6 +36,29 @@ type inboxItem struct {
 	CreatedAt  string `json:"created_at"`
 	AgeSeconds int64  `json:"age_seconds"`
 	ActionType string `json:"action_type,omitempty"`
+	// SubjectCN and SANs come from the pending CSR, so an approver sees which
+	// names a certificate approval would issue for without opening it.
+	SubjectCN string   `json:"subject_cn,omitempty"`
+	SANs      []string `json:"sans,omitempty"`
+}
+
+// inboxMaxSANs bounds the names copied onto one inbox row; the full list is
+// still in the CSR.
+const inboxMaxSANs = 20
+
+// inboxCSRNames is the CSR's CN and its SANs in nameSet form ("dns:…", "ip:…").
+// An unparsable or ML-DSA CSR yields nothing: the inbox only displays names,
+// and issuance re-parses and checks the CSR itself.
+func inboxCSRNames(csrPEM string) (string, []string) {
+	csr := csrFromPEM(csrPEM)
+	if csr == nil {
+		return "", nil
+	}
+	cn, sans := csrNames(csr)
+	if len(sans) > inboxMaxSANs {
+		sans = sans[:inboxMaxSANs]
+	}
+	return cn, sans
 }
 
 // RegisterApprovalInbox mounts the unified approvals inbox. It must run after
@@ -210,10 +233,12 @@ func collectInbox(ctx context.Context, pd AuthPrincipal, approvals ApprovalStore
 			if r.Kind == approvalKindSSH {
 				summary = "issue SSH certificate from template " + r.TemplateID
 			}
+			cn, sans := inboxCSRNames(r.CSRPEM)
 			out = append(out, inboxItem{
 				Type: inboxTypeCert, ID: r.ID, Requester: r.Requester, Tenant: tenant,
 				Summary:   summary,
 				CreatedAt: r.RequestedAt, AgeSeconds: ageSeconds(r.RequestedAt, now),
+				SubjectCN: cn, SANs: sans,
 			})
 		}
 	}

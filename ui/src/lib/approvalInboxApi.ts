@@ -11,6 +11,9 @@ export type InboxItem = {
   created_at: string;
   age_seconds: number;
   action_type?: string;
+  // certificate_approval items only.
+  subject_cn?: string;
+  sans?: string[];
 };
 
 export type InboxQuery = {

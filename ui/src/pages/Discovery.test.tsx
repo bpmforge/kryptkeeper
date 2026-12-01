@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { formatDateTime } from "../components/ui";
@@ -343,3 +343,49 @@ describe("discovery — inventory class and authorized issuers (W34-06)", () => 
     ).not.toBeInTheDocument();
   });
 });
+
+describe("discovery — endpoint detail reveal on narrow viewports", () => {
+  const ep = { id: "ep-9", hostname: "edge.corp.test", port: 443, protocol: "tls", risk_score: 5 };
+
+  function stubViewport(wide: boolean) {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("min-width") ? wide : false,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    return scrollIntoView;
+  }
+
+  beforeEach(() => {
+    vi.mocked(api.discoveryEndpoints).mockResolvedValue({
+      data: { endpoints: [ep] },
+      meta: { total: 1 },
+    } as never);
+  });
+
+  it("scrolls the detail panel into view and focuses it when stacked", async () => {
+    const scrollIntoView = stubViewport(false);
+    const user = userEvent.setup();
+    renderPage();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("button", { name: "edge.corp.test" }));
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    expect(document.activeElement).toHaveTextContent("Endpoint detail");
+  });
+
+  it("leaves the scroll alone when the two-column layout is active", async () => {
+    const scrollIntoView = stubViewport(true);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: "edge.corp.test" }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+});
+
+afterEach(() => vi.restoreAllMocks());

@@ -13,10 +13,22 @@ Thanks to [@adamdotenv](https://x.com/adamdotenv) for an outside review of krypt
 ### Fixed
 
 - The certificate list's status filter selects expired and reissue-required certificates. It knew only `active` and `revoked`, so the console's **Expired** filter, and the dashboard's Expired card that links to it, showed the whole inventory. An unknown `status` value is now a 400 instead of being ignored, and the console no longer offers **Pending**, which matched nothing.
+- On a phone, choosing a certificate or a discovered endpoint scrolls to its details. The details panel sat below the whole list, so a tap changed nothing you could see.
+- At 1440px the certificate list fits without sideways scrolling: the issuer moved under the common name and the details column is narrower.
+- Only one sidebar item is highlighted at a time; Target Setup and Renewal Policy also lit up Targets.
 - A template whose allowed algorithms include no RSA key no longer lists `keyEncipherment` or `dataEncipherment` in its key usage. Issuance already left them off every non-RSA certificate (RFC 5480, RFC 8410, the ML-DSA profile), so an ECDSA-only template showed key usage it could never issue. New and edited templates are saved without them, and templates saved earlier read back the same way.
+
+### Changed
+
+- The approvals inbox shows the common name and SANs a certificate approval would issue for (`subject_cn` and `sans` on `GET /api/v1/approvals/inbox`), so two requests from one template no longer look identical.
+- The sidebar lists Certificates, Certificate Authorities and the rest of the estate right after Today. Certificates had been the 20th link, below the fold on a 900px screen.
+- Each console page sets its own browser tab title ("Certificates · Kryptkeeper").
+- On a phone, the certificate filters other than search fold behind a Filters button.
+- Empty Delivery Plugins, CT Findings and privileged-credential lists link to the catalogue, Settings or Target Setup they mention.
 
 ### Other changes
 
+- Website: muted and amber text meet WCAG AA contrast, the scrolling command blocks can be reached by keyboard, and the phone header keeps its links on one row.
 - Website: the home page and /try/ show a recorded tour of the seeded demo hub instead of a hand-drawn certificate chain; every page has a link-preview image; Previous and Next on a walkthrough follow its path; the What's new in 1.2 cover image is back; /try/ names the PQC Migration page correctly.
 
 ## [1.2.1] - 2026-11-19

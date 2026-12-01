@@ -129,9 +129,9 @@ describe("navigation", () => {
   it("names groups by the job, not by the object type", () => {
     expect(navSections.map((s) => s.label)).toEqual([
       "Today",
+      "Estate",
       "Automation",
       "Connect",
-      "Estate",
       "Evidence",
       "Analysis",
       "Administration",

@@ -170,6 +170,11 @@ export default function CTFindings() {
           <StateMessage
             title={`No ${status === "all" ? "" : status.replace("_", " ") + " "}findings`.replace("  ", " ")}
             message="CT monitoring only runs for domains listed under Settings or KRYPTKEEPER_CT_DOMAINS."
+            action={
+              <Link to="/settings" className="text-sm underline">
+                Open Settings
+              </Link>
+            }
           />
         ) : (
           <div className="space-y-3">

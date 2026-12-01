@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/api", () => ({
   api: {
@@ -177,3 +178,87 @@ describe("upstream revoke controls (W36-14)", () => {
     expect(revokeScopeNote("ca")).toBe("");
   });
 });
+
+describe("Certificates page — phone layout", () => {
+  const cert = {
+    fingerprint_sha256: "dddddddddddd4444",
+    common_name: "d.example.com",
+    issuer_cn: "Corp Issuing CA",
+    management_state: "managed",
+  };
+
+  function stubViewport(wide: boolean) {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("min-width") ? wide : false,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    return scrollIntoView;
+  }
+
+  async function renderPage() {
+    const mod = await import("./Certificates");
+    const Page = mod.default;
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+      <QueryClientProvider client={qc}>
+        <MemoryRouter>
+          <Page />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+  }
+
+  beforeEach(() => {
+    Object.assign(api, {
+      certificates: vi.fn().mockResolvedValue({ data: { items: [cert] }, meta: { total: 1 } }),
+      cas: vi.fn().mockResolvedValue({ data: { items: [] } }),
+      authzCheck: vi.fn().mockResolvedValue({ data: { role: "viewer", scopes: [] } }),
+      certificate: vi.fn(),
+    });
+  });
+
+  it("folds the filter fields behind a toggle that counts active filters", async () => {
+    stubViewport(false);
+    const user = userEvent.setup();
+    await renderPage();
+    const toggle = await screen.findByRole("button", { name: /^Filters/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const fields = document.getElementById(toggle.getAttribute("aria-controls")!);
+    expect(fields).not.toBeNull();
+    expect(screen.getByLabelText("Filter by CA").closest("label")).toHaveClass("max-md:hidden");
+    expect(screen.getByLabelText("Search certificates").closest("label")).not.toHaveClass("max-md:hidden");
+    await user.selectOptions(screen.getByLabelText("Filter by certificate status"), "active");
+    expect(toggle).toHaveTextContent("1 active");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText("Filter by CA").closest("label")).not.toHaveClass("max-md:hidden");
+  });
+
+  it("scrolls the detail panel into view on row click when stacked, not on load", async () => {
+    const scrollIntoView = stubViewport(false);
+    const user = userEvent.setup();
+    await renderPage();
+    const row = await screen.findByRole("button", { name: "d.example.com" });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    await user.click(row);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+    expect(document.activeElement).toHaveTextContent("Certificate detail");
+  });
+
+  it("does not scroll when the two-column layout is active", async () => {
+    const scrollIntoView = stubViewport(true);
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(await screen.findByRole("button", { name: "d.example.com" }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+});
+
+afterEach(() => vi.restoreAllMocks());

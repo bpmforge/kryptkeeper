@@ -164,6 +164,9 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
     authz.data?.scopes,
     { multiTenancy: tenancy.data?.data.enabled === true },
   );
+  // Prefix matching lights both /targets and /targets/setup; an item that has a
+  // more specific sibling must match exactly.
+  const navTos = sections.flatMap((sec) => sec.items.map((i) => i.to));
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -223,7 +226,7 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
               <NavLink
                 key={to}
                 to={to}
-                end={to === "/"}
+                end={to === "/" || navTos.some((o) => o !== to && o.startsWith(`${to}/`))}
                 className={({ isActive }) =>
                   `group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-all duration-150 ${
                     isActive

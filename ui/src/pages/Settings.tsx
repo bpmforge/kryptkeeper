@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Send, Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -752,7 +753,15 @@ function PrivilegedCredentialsPanel() {
         report, and each change is audited.
       </p>
       {items.length === 0 ? (
-        <StateMessage title="No SSH credentials" message="Create one from Target Setup." />
+        <StateMessage
+          title="No SSH credentials"
+          message="Create one from Target Setup."
+          action={
+            <Link to="/targets/setup" className="text-sm underline">
+              Open Target Setup
+            </Link>
+          }
+        />
       ) : (
         <ul className="space-y-2">
           {items.map((c) => (

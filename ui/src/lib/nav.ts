@@ -28,6 +28,7 @@ import {
   Fingerprint,
   Building,
   PlugZap,
+  Wrench,
   Puzzle,
   Plug,
   CalendarClock,
@@ -79,9 +80,10 @@ export type NavSection = {
 // "System" ended up holding Alerts, Users, Agents and Settings together —
 // eleven unrelated items nobody could predict the contents of.
 //
-// Order follows how often the primary user needs each group: their job is
-// keeping renewal automatic, so Today and Automation come before the
-// inventory. Evidence is the reporting user's home.
+// Order follows how often each group is reached. Estate sits right after
+// Today because the certificate inventory is the most visited screen for every
+// role and, placed after Automation and Connect, it landed below the fold of a
+// 900px-tall sidebar. Evidence is the reporting user's home.
 export const navSections: NavSection[] = [
   {
     label: "Today",
@@ -102,11 +104,29 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    label: "Estate",
+    items: [
+      { to: "/certificates", label: "Certificates", icon: ShieldCheck },
+      { to: "/cas", label: "Certificate Authorities", icon: Building2 },
+      {
+        to: "/ceremonies",
+        label: "Key Ceremonies",
+        icon: Gavel,
+        permission: (role) => role === "pki-admin",
+      },
+      { to: "/keys", label: "Keys", icon: KeyRound },
+      { to: "/code-signing", label: "Code Signing", icon: FileSignature },
+      { to: "/spiffe", label: "SPIFFE", icon: Fingerprint },
+      { to: "/templates", label: "Templates", icon: FileCheck2 },
+      { to: "/discovery", label: "Discovery", icon: Radar },
+    ],
+  },
+  {
     label: "Automation",
     items: [
       { to: "/automation", label: "Automation", icon: Workflow },
       { to: "/targets", label: "Targets", icon: PlugZap },
-      { to: "/targets/setup", label: "Target Setup", icon: PlugZap },
+      { to: "/targets/setup", label: "Target Setup", icon: Wrench },
       { to: "/targets/renewal-policy", label: "Renewal Policy", icon: CalendarClock },
       {
         to: "/renewal/rollout-groups",
@@ -132,24 +152,6 @@ export const navSections: NavSection[] = [
         icon: Plug,
         permission: canReadOperationalSummaries,
       },
-    ],
-  },
-  {
-    label: "Estate",
-    items: [
-      { to: "/certificates", label: "Certificates", icon: ShieldCheck },
-      { to: "/cas", label: "Certificate Authorities", icon: Building2 },
-      {
-        to: "/ceremonies",
-        label: "Key Ceremonies",
-        icon: Gavel,
-        permission: (role) => role === "pki-admin",
-      },
-      { to: "/keys", label: "Keys", icon: KeyRound },
-      { to: "/code-signing", label: "Code Signing", icon: FileSignature },
-      { to: "/spiffe", label: "SPIFFE", icon: Fingerprint },
-      { to: "/templates", label: "Templates", icon: FileCheck2 },
-      { to: "/discovery", label: "Discovery", icon: Radar },
     ],
   },
   {

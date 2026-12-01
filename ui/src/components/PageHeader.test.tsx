@@ -53,18 +53,30 @@ describe("PageHeader", () => {
   // present and fail if any @ts-expect-error stops reproducing. The gate this
   // repo actually runs (`npm run lint` + `npm test -- --run`) does not
   // typecheck test files, so this is verified manually rather than by CI.
+  // Wrapped in never-called thunks: PageHeader now uses a hook, so invoking it
+  // outside a render would throw.
   it("is a closed shape at the type level (compile-time only, see comment above)", () => {
     // @ts-expect-error eyebrow is required
-    PageHeader({ title: "x", description: "y" });
+    void (() => PageHeader({ title: "x", description: "y" }));
     // @ts-expect-error title is required
-    PageHeader({ eyebrow: "x", description: "y" });
+    void (() => PageHeader({ eyebrow: "x", description: "y" }));
     // @ts-expect-error description is required
-    PageHeader({ eyebrow: "x", title: "y" });
+    void (() => PageHeader({ eyebrow: "x", title: "y" }));
     // @ts-expect-error there is no icon prop — icon+H1 is not the rule
-    PageHeader({ eyebrow: "x", title: "y", description: "z", icon: "w" });
+    void (() => PageHeader({ eyebrow: "x", title: "y", description: "z", icon: "w" }));
     // @ts-expect-error there is no className escape hatch
-    PageHeader({ eyebrow: "x", title: "y", description: "z", className: "w" });
+    void (() => PageHeader({ eyebrow: "x", title: "y", description: "z", className: "w" }));
 
     expect(true).toBe(true);
+  });
+
+  it("sets the document title and restores it on unmount", () => {
+    document.title = "Kryptkeeper";
+    const { unmount } = render(
+      <PageHeader eyebrow="Inventory" title="Certificates" description="d" />,
+    );
+    expect(document.title).toBe("Certificates · Kryptkeeper");
+    unmount();
+    expect(document.title).toBe("Kryptkeeper");
   });
 });

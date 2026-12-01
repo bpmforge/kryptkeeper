@@ -117,7 +117,7 @@ describe("Certificates page", () => {
     expect(scroller.className).toContain("overflow-x-auto");
     expect(scroller.className).not.toContain("overflow-hidden");
     let el: HTMLElement | null = scroller;
-    while (el && !el.className.includes?.("minmax(0,1.45fr)"))
+    while (el && !el.className.includes?.("_22rem]"))
       el = el.parentElement;
     expect(el).not.toBeNull();
     for (const col of ["Risk", "Estate", "Status"]) {

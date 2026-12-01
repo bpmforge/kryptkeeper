@@ -244,3 +244,23 @@ func TestInboxApproveDelegatesAndKeepsRefusals(t *testing.T) {
 		}
 	}
 }
+
+func TestInboxCertRowCarriesCSRNames(t *testing.T) {
+	e := newInboxEnv(t, false)
+	csr := generateTestCSRPEMWithIP(t, "pay.acme.test", "pay.acme.test", "10.0.0.7")
+	if err := e.approvals.Create(context.Background(), ApprovalRequest{ID: "apr-n", TemplateID: "tpl", CAID: "ca-acme", Requester: "req", CSRPEM: csr, RequestedAt: time.Now().UTC().Format(time.RFC3339)}); err != nil {
+		t.Fatal(err)
+	}
+	e.seedCert(t, "apr-bad", "ca-acme", "req") // no CSR: row still listed, no names
+	got := decodeInbox(t, e.do(mintAdminToken(t, e.auth, "appr-a", ""), http.MethodGet, "/api/v1/approvals/inbox?type=certificate_approval"))
+	byID := map[string]inboxItem{}
+	for _, it := range got.Data {
+		byID[it.ID] = it
+	}
+	if it := byID["apr-n"]; it.SubjectCN != "pay.acme.test" || strings.Join(it.SANs, ",") != "dns:pay.acme.test,ip:10.0.0.7" {
+		t.Fatalf("names = %q %v", it.SubjectCN, it.SANs)
+	}
+	if it, ok := byID["apr-bad"]; !ok || it.SubjectCN != "" || it.SANs != nil {
+		t.Fatalf("CSR-less row = %+v (present %v)", it, ok)
+	}
+}

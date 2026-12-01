@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
-<link rel="stylesheet" href="/style.css?v=8a6f996db0">
+<link rel="stylesheet" href="/style.css?v=8503a852b4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -63,7 +63,7 @@
   <p>You need Docker (or Podman) with Compose. The first run pulls four small images; after that it starts in about ten seconds.</p>
   <div class="code">
     <button class="copy" type="button" data-copy="up">Copy</button>
-<pre id="up">git clone https://github.com/bpmforge/kryptkeeper.git
+<pre id="up" tabindex="0">git clone https://github.com/bpmforge/kryptkeeper.git
 cd kryptkeeper
 docker compose -f deploy/try/compose.yaml up</pre>
   </div>
@@ -81,7 +81,7 @@ docker compose -f deploy/try/compose.yaml up</pre>
   <p>As an admin, choose <strong>Reset demo data</strong> in the banner. That revokes the certificates labelled <code>demo=true</code> and clears the banner. To fill the hub again:</p>
   <div class="code">
     <button class="copy" type="button" data-copy="reseed">Copy</button>
-<pre id="reseed">docker compose -f deploy/try/compose.yaml run --rm seeder</pre>
+<pre id="reseed" tabindex="0">docker compose -f deploy/try/compose.yaml run --rm seeder</pre>
   </div>
 </section>
 
@@ -89,7 +89,7 @@ docker compose -f deploy/try/compose.yaml up</pre>
   <h2>4. Remove it</h2>
   <div class="code">
     <button class="copy" type="button" data-copy="down">Copy</button>
-<pre id="down">docker compose -f deploy/try/compose.yaml down -v</pre>
+<pre id="down" tabindex="0">docker compose -f deploy/try/compose.yaml down -v</pre>
   </div>
   <p>That deletes the containers and every volume, including the demo CA keys.</p>
 </section>

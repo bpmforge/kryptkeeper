@@ -33,16 +33,16 @@
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     --bg: #fcfcfb; --surface: #ffffff; --surface-2: #f7f7f5; --fg: #17191c;
-    --muted: #707378; --border: #e6e6e3; --accent: #1f6f4f; --accent-fg: #fcfcfb;
-    --accent-2: #a86a12; --ok: #1f6f4f; --warn: #a26611; --danger: #a8342a;
+    --muted: #65686d; --border: #e6e6e3; --accent: #1f6f4f; --accent-fg: #fcfcfb;
+    --accent-2: #955e0f; --ok: #1f6f4f; --warn: #a26611; --danger: #a8342a;
     --code-bg: #f0f0ec; --brand-a: #1b8fb3; --brand-b: #4f63c9; --edge: #d8d8d4;
     --shadow: 0 1px 2px rgba(23, 25, 28, 0.06), 0 10px 28px -8px rgba(23, 25, 28, 0.16); color-scheme: light;
   }
 }
 :root[data-theme="light"] {
   --bg: #fcfcfb; --surface: #ffffff; --surface-2: #f7f7f5; --fg: #17191c;
-  --muted: #707378; --border: #e6e6e3; --accent: #1f6f4f; --accent-fg: #fcfcfb;
-  --accent-2: #a86a12; --ok: #1f6f4f; --warn: #a26611; --danger: #a8342a;
+  --muted: #65686d; --border: #e6e6e3; --accent: #1f6f4f; --accent-fg: #fcfcfb;
+  --accent-2: #955e0f; --ok: #1f6f4f; --warn: #a26611; --danger: #a8342a;
   --code-bg: #f0f0ec; --brand-a: #1b8fb3; --brand-b: #4f63c9; --edge: #d8d8d4;
     --shadow: 0 1px 2px rgba(23, 25, 28, 0.06), 0 10px 28px -8px rgba(23, 25, 28, 0.16); color-scheme: light;
 }
@@ -324,7 +324,8 @@ dialog.lightbox::backdrop { background: color-mix(in srgb, var(--bg) 82%, transp
   .step { padding: 1rem; }
   /* Keep site navigation reachable on phones now that it carries the feature pages. */
   header.site { flex-wrap: wrap; row-gap: 0.75rem; }
-  nav.top { display: flex; gap: 0.5rem 1rem; }
+  /* One scrolling row: wrapping left GitHub alone on a second line at 390px. */
+  nav.top { display: flex; flex-wrap: nowrap; gap: 1rem; width: 100%; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .card, .pager a { transition: border-color 0.15s ease; }

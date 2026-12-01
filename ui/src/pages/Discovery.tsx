@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Link,
@@ -57,6 +57,7 @@ import {
   useBulkSelection,
   type BulkProgress,
 } from "../lib/bulk";
+import { revealDetailPanel } from "../lib/revealDetailPanel";
 
 // W18-17: winrm's target is a managed target id (a Windows machine cert
 // store), not a host/CIDR — see internal/bootstrap/handlers_discovery.go's
@@ -335,6 +336,7 @@ export default function Discovery() {
     setSearchParams(next, { replace: true });
   }, [filters]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedEndpoint, setSelectedEndpoint] = useState<string | null>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const [scanDialogOpen, setScanDialogOpen] = useState(false);
   const [scanType, setScanType] = useState("full");
   const [scanTarget, setScanTarget] = useState("");
@@ -950,472 +952,474 @@ export default function Discovery() {
           </div>
         </Panel>
 
-        <Panel
-          title="Endpoint detail"
-          subtitle="Cert mappings and scan history"
-        >
-          {selected ? (
-            <div className="space-y-5">
-              {/* Header */}
-              <div>
-                <h2 className="text-lg font-semibold text-foreground">
-                  {selected.hostname || selected.ip_address}
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {selected.ip_address &&
-                  selected.ip_address !== selected.hostname
-                    ? `${selected.ip_address}:`
-                    : ""}
-                  {selected.port ? `${selected.port}` : ""} ·{" "}
-                  {observedProtocol(selected)}
-                </p>
-              </div>
-              {selectedKey ? (
-                <Button onClick={() => navigate("/discovery")}>
-                  ← Back to list
-                </Button>
-              ) : null}
-
-              {/* Risk + last seen */}
-              <div className="grid grid-cols-2 gap-3 text-sm">
+        <div ref={detailRef} tabIndex={-1} className="min-w-0 outline-none [&>*]:h-full">
+          <Panel
+            title="Endpoint detail"
+            subtitle="Cert mappings and scan history"
+          >
+            {selected ? (
+              <div className="space-y-5">
+                {/* Header */}
                 <div>
-                  <div className="text-muted-foreground">Risk score</div>
-                  <div
-                    className={
-                      isRiskyEndpoint(selected)
-                        ? "font-semibold text-state-over"
-                        : (selected.risk_score ?? 0) >= 40
-                          ? "font-semibold text-state-attn"
-                          : "text-state-auto"
-                    }
-                  >
-                    {selected.risk_score ?? 0}
-                  </div>
+                  <h2 className="text-lg font-semibold text-foreground">
+                    {selected.hostname || selected.ip_address}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {selected.ip_address &&
+                    selected.ip_address !== selected.hostname
+                      ? `${selected.ip_address}:`
+                      : ""}
+                    {selected.port ? `${selected.port}` : ""} ·{" "}
+                    {observedProtocol(selected)}
+                  </p>
                 </div>
-                <div>
-                  <div className="text-muted-foreground">Last seen</div>
-                  <div className="text-foreground">
-                    {selected.last_seen_at ? formatDateTime(selected.last_seen_at) : "—"}
-                  </div>
-                </div>
-                {selected.server_tech ? (
-                  <div>
-                    <div className="text-muted-foreground">Server</div>
-                    <div className="text-foreground capitalize">
-                      {selected.server_tech}
-                    </div>
-                  </div>
+                {selectedKey ? (
+                  <Button onClick={() => navigate("/discovery")}>
+                    ← Back to list
+                  </Button>
                 ) : null}
-                {selected.recommended_install_mode ? (
-                  <div>
-                    <div className="text-muted-foreground">
-                      Suggested automation
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-foreground uppercase">
-                        {selected.recommended_install_mode}
-                      </span>
-                      {canManage ? (
-                        <button
-                          className="text-xs text-primary hover:underline"
-                          onClick={() =>
-                            navigate(
-                              `/targets/setup?host=${encodeURIComponent(selected.hostname ?? selected.ip_address ?? "")}&install_mode=${selected.recommended_install_mode}`,
-                            )
-                          }
-                        >
-                          Set up →
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-              </div>
 
-              {selected.ssh_banner ||
-              (selected.ssh_host_key_algorithms?.length ?? 0) > 0 ? (
-                <div className="rounded-lg border border-border bg-background/60 p-3">
-                  <div className="text-xs font-medium text-muted-foreground">
-                    SSH host keys
+                {/* Risk + last seen */}
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>
+                    <div className="text-muted-foreground">Risk score</div>
+                    <div
+                      className={
+                        isRiskyEndpoint(selected)
+                          ? "font-semibold text-state-over"
+                          : (selected.risk_score ?? 0) >= 40
+                            ? "font-semibold text-state-attn"
+                            : "text-state-auto"
+                      }
+                    >
+                      {selected.risk_score ?? 0}
+                    </div>
                   </div>
-                  {selected.ssh_banner ? (
-                    <div className="mt-1 font-mono text-xs text-foreground">
-                      {selected.ssh_banner}
+                  <div>
+                    <div className="text-muted-foreground">Last seen</div>
+                    <div className="text-foreground">
+                      {selected.last_seen_at ? formatDateTime(selected.last_seen_at) : "—"}
+                    </div>
+                  </div>
+                  {selected.server_tech ? (
+                    <div>
+                      <div className="text-muted-foreground">Server</div>
+                      <div className="text-foreground capitalize">
+                        {selected.server_tech}
+                      </div>
                     </div>
                   ) : null}
-                  {(selected.ssh_host_key_algorithms?.length ?? 0) > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {selected.ssh_host_key_algorithms!.map((a) => {
-                        // ssh-rsa (SHA-1) and ssh-dss are deprecated/weak.
-                        const weak = a === "ssh-rsa" || a === "ssh-dss";
-                        return (
-                          <span
-                            key={a}
-                            className={
-                              weak
-                                ? "rounded bg-state-over/10 px-1.5 py-0.5 text-[10px] font-medium text-state-over"
-                                : "rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
-                            }
-                            title={
-                              weak
-                                ? "Deprecated/weak host-key algorithm"
-                                : undefined
+                  {selected.recommended_install_mode ? (
+                    <div>
+                      <div className="text-muted-foreground">
+                        Suggested automation
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-foreground uppercase">
+                          {selected.recommended_install_mode}
+                        </span>
+                        {canManage ? (
+                          <button
+                            className="text-xs text-primary hover:underline"
+                            onClick={() =>
+                              navigate(
+                                `/targets/setup?host=${encodeURIComponent(selected.hostname ?? selected.ip_address ?? "")}&install_mode=${selected.recommended_install_mode}`,
+                              )
                             }
                           >
-                            {a}
-                            {weak ? " ⚠" : ""}
-                          </span>
-                        );
-                      })}
+                            Set up →
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ) : null}
                 </div>
-              ) : null}
 
-              {selected.install_posture ? (
-                <div className="rounded-lg border border-border bg-background/60 p-3" data-testid="install-posture">
-                  <div className="flex items-center gap-2">
-                    <div className="text-xs font-medium text-muted-foreground">Install posture</div>
-                    <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                      {humanizeEnum(selected.install_posture.posture)}
-                    </span>
+                {selected.ssh_banner ||
+                (selected.ssh_host_key_algorithms?.length ?? 0) > 0 ? (
+                  <div className="rounded-lg border border-border bg-background/60 p-3">
+                    <div className="text-xs font-medium text-muted-foreground">
+                      SSH host keys
+                    </div>
+                    {selected.ssh_banner ? (
+                      <div className="mt-1 font-mono text-xs text-foreground">
+                        {selected.ssh_banner}
+                      </div>
+                    ) : null}
+                    {(selected.ssh_host_key_algorithms?.length ?? 0) > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {selected.ssh_host_key_algorithms!.map((a) => {
+                          // ssh-rsa (SHA-1) and ssh-dss are deprecated/weak.
+                          const weak = a === "ssh-rsa" || a === "ssh-dss";
+                          return (
+                            <span
+                              key={a}
+                              className={
+                                weak
+                                  ? "rounded bg-state-over/10 px-1.5 py-0.5 text-[10px] font-medium text-state-over"
+                                  : "rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground"
+                              }
+                              title={
+                                weak
+                                  ? "Deprecated/weak host-key algorithm"
+                                  : undefined
+                              }
+                            >
+                              {a}
+                              {weak ? " ⚠" : ""}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    ) : null}
                   </div>
-                  <div className="mt-1 font-mono text-xs text-foreground" title={selected.install_posture.host}>
-                    {selected.install_posture.path}
-                    {selected.install_posture.owner ? ` · ${selected.install_posture.owner}` : ""}
-                    {selected.install_posture.mode ? ` · ${selected.install_posture.mode}` : ""}
+                ) : null}
+
+                {selected.install_posture ? (
+                  <div className="rounded-lg border border-border bg-background/60 p-3" data-testid="install-posture">
+                    <div className="flex items-center gap-2">
+                      <div className="text-xs font-medium text-muted-foreground">Install posture</div>
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                        {humanizeEnum(selected.install_posture.posture)}
+                      </span>
+                    </div>
+                    <div className="mt-1 font-mono text-xs text-foreground" title={selected.install_posture.host}>
+                      {selected.install_posture.path}
+                      {selected.install_posture.owner ? ` · ${selected.install_posture.owner}` : ""}
+                      {selected.install_posture.mode ? ` · ${selected.install_posture.mode}` : ""}
+                    </div>
+                    <ul className="mt-2 space-y-1">
+                      {(selected.install_posture.findings ?? []).map((finding) => {
+                        const code = finding.split(":")[0].trim();
+                        const accepted = selected.install_posture!.accepted_findings?.includes(code);
+                        const fileId = selected.install_posture!.file_id;
+                        return (
+                          <li
+                            key={finding}
+                            className={`flex items-center justify-between gap-2 rounded px-2 py-1 text-xs ${
+                              accepted ? "bg-muted text-muted-foreground" : "bg-state-over/10 text-state-over"
+                            }`}
+                          >
+                            <span title={finding}>{finding}</span>
+                            {accepted ? (
+                              <span className="shrink-0 text-[10px] font-medium">Risk accepted</span>
+                            ) : canAcceptRisk && fileId ? (
+                              <button
+                                className="shrink-0 text-primary underline"
+                                onClick={() => setAcceptRisk({ target: { type: "target_file", id: fileId }, code })}
+                              >
+                                Accept risk
+                              </button>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
-                  <ul className="mt-2 space-y-1">
-                    {(selected.install_posture.findings ?? []).map((finding) => {
-                      const code = finding.split(":")[0].trim();
-                      const accepted = selected.install_posture!.accepted_findings?.includes(code);
-                      const fileId = selected.install_posture!.file_id;
-                      return (
+                ) : null}
+
+                {selected.crypto_posture ? (
+                  <div className="rounded-lg border border-border bg-background/60 p-3">
+                    <div className="flex items-center gap-2">
+                      <div className="text-xs font-medium text-muted-foreground">
+                        Crypto posture
+                      </div>
+                      {selected.crypto_posture.pqc?.hybrid_negotiated ? (
+                        <span className="rounded bg-state-auto/10 px-1.5 py-0.5 text-[10px] font-medium text-state-auto">
+                          ML-KEM negotiated
+                        </span>
+                      ) : selected.crypto_posture.pqc?.hybrid_offered ? (
+                        <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                          ML-KEM offered
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-1 text-xs text-foreground">
+                      {selected.crypto_posture.negotiated_version}
+                      {selected.crypto_posture.negotiated_group
+                        ? ` · ${selected.crypto_posture.negotiated_group}`
+                        : ""}
+                    </div>
+                    {(selected.crypto_posture.offered_versions?.length ?? 0) >
+                    0 ? (
+                      <div className="mt-1 text-[11px] text-muted-foreground">
+                        offers:{" "}
+                        {selected.crypto_posture.offered_versions!.join(", ")}
+                      </div>
+                    ) : null}
+                    {(selected.crypto_posture.weak_findings?.length ?? 0) > 0 ? (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {selected.crypto_posture.weak_findings!.map((w) => (
+                          <span
+                            key={w}
+                            className="rounded bg-state-over/10 px-1.5 py-0.5 text-[10px] font-medium text-state-over"
+                          >
+                            {humanizeEnum(w)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+
+                {(selected.issues?.length ?? 0) > 0 ? (
+                  <div>
+                    <SectionLabel>Endpoint findings</SectionLabel>
+                    <ul className="mt-2 space-y-1" data-testid="endpoint-findings">
+                      {selected.issues!.map((issue) => (
                         <li
-                          key={finding}
-                          className={`flex items-center justify-between gap-2 rounded px-2 py-1 text-xs ${
-                            accepted ? "bg-muted text-muted-foreground" : "bg-state-over/10 text-state-over"
-                          }`}
+                          key={issue}
+                          className="flex items-center justify-between gap-2 rounded bg-state-over/10 px-2 py-1 text-xs text-state-over"
                         >
-                          <span title={finding}>{finding}</span>
-                          {accepted ? (
-                            <span className="shrink-0 text-[10px] font-medium">Risk accepted</span>
-                          ) : canAcceptRisk && fileId ? (
+                          <span title={issue}>{findingLabel(issue)}</span>
+                          {canAcceptRisk ? (
                             <button
-                              className="shrink-0 text-primary underline"
-                              onClick={() => setAcceptRisk({ target: { type: "target_file", id: fileId }, code })}
+                              className="shrink-0 text-primary underline disabled:cursor-not-allowed disabled:opacity-50"
+                              disabled={!selected.mapped_certs?.[0]}
+                              title={selected.mapped_certs?.[0] ? undefined : "No certificate mapped"}
+                              onClick={() =>
+                                setAcceptRisk({
+                                  target: { type: "certificate", id: selected.mapped_certs![0].fingerprint },
+                                  code: issue,
+                                })
+                              }
                             >
                               Accept risk
                             </button>
                           ) : null}
                         </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ) : null}
-
-              {selected.crypto_posture ? (
-                <div className="rounded-lg border border-border bg-background/60 p-3">
-                  <div className="flex items-center gap-2">
-                    <div className="text-xs font-medium text-muted-foreground">
-                      Crypto posture
-                    </div>
-                    {selected.crypto_posture.pqc?.hybrid_negotiated ? (
-                      <span className="rounded bg-state-auto/10 px-1.5 py-0.5 text-[10px] font-medium text-state-auto">
-                        ML-KEM negotiated
-                      </span>
-                    ) : selected.crypto_posture.pqc?.hybrid_offered ? (
-                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
-                        ML-KEM offered
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-1 text-xs text-foreground">
-                    {selected.crypto_posture.negotiated_version}
-                    {selected.crypto_posture.negotiated_group
-                      ? ` · ${selected.crypto_posture.negotiated_group}`
-                      : ""}
-                  </div>
-                  {(selected.crypto_posture.offered_versions?.length ?? 0) >
-                  0 ? (
-                    <div className="mt-1 text-[11px] text-muted-foreground">
-                      offers:{" "}
-                      {selected.crypto_posture.offered_versions!.join(", ")}
-                    </div>
-                  ) : null}
-                  {(selected.crypto_posture.weak_findings?.length ?? 0) > 0 ? (
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {selected.crypto_posture.weak_findings!.map((w) => (
-                        <span
-                          key={w}
-                          className="rounded bg-state-over/10 px-1.5 py-0.5 text-[10px] font-medium text-state-over"
-                        >
-                          {humanizeEnum(w)}
-                        </span>
                       ))}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
+                    </ul>
+                  </div>
+                ) : null}
 
-              {(selected.issues?.length ?? 0) > 0 ? (
+                {/* Cert-to-endpoint mappings — the scan's real
+                    certificate_endpoints join; the text search below is only
+                    a fallback for endpoints with no recorded mapping. */}
                 <div>
-                  <SectionLabel>Endpoint findings</SectionLabel>
-                  <ul className="mt-2 space-y-1" data-testid="endpoint-findings">
-                    {selected.issues!.map((issue) => (
-                      <li
-                        key={issue}
-                        className="flex items-center justify-between gap-2 rounded bg-state-over/10 px-2 py-1 text-xs text-state-over"
-                      >
-                        <span title={issue}>{findingLabel(issue)}</span>
-                        {canAcceptRisk ? (
-                          <button
-                            className="shrink-0 text-primary underline disabled:cursor-not-allowed disabled:opacity-50"
-                            disabled={!selected.mapped_certs?.[0]}
-                            title={selected.mapped_certs?.[0] ? undefined : "No certificate mapped"}
-                            onClick={() =>
-                              setAcceptRisk({
-                                target: { type: "certificate", id: selected.mapped_certs![0].fingerprint },
-                                code: issue,
-                              })
-                            }
-                          >
-                            Accept risk
-                          </button>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {/* Cert-to-endpoint mappings — the scan's real
-                  certificate_endpoints join; the text search below is only
-                  a fallback for endpoints with no recorded mapping. */}
-              <div>
-                <SectionLabel>Mapped certificates</SectionLabel>
-                {(selected.mapped_certs?.length ?? 0) > 0 ? (
-                  <ul className="mt-2 space-y-1">
-                    {(selected.mapped_certs ?? []).map((mc) => (
-                      <li
-                        key={mc.fingerprint}
-                        className="flex items-center justify-between rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
-                      >
-                        <div>
-                          <div className="font-medium text-foreground">
-                            {mc.common_name ||
-                              `${mc.fingerprint.slice(0, 16)}…`}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {mc.valid_until
-                              ? `${new Date(mc.valid_until) < new Date() ? "expired" : "expires"} ${new Date(mc.valid_until).toLocaleDateString()}`
-                              : ""}
-                            {mc.risk_score >= 40
-                              ? ` · risk ${mc.risk_score}`
-                              : ""}
-                            {mc.chain_ca
-                              ? " · CA in served chain"
-                              : mc.inventory_class
-                                ? ` · ${inventoryClassLabel(mc.inventory_class)}`
-                                : mc.trust_class
-                                  ? ` · ${trustClassLabel(mc.trust_class)}`
-                                  : ""}
-                            {mc.chain_complete === false
-                              ? " · intermediate not served"
-                              : ""}
-                          </div>
-                          {canManage &&
-                          !mc.chain_ca &&
-                          mc.inventory_class === "unknown_issuer" &&
-                          mc.issuer_dn ? (
-                            <button
-                              className="mt-1 text-xs text-primary hover:underline"
-                              aria-label={`Authorize this issuer for ${mc.common_name || mc.fingerprint.slice(0, 16)}`}
-                              disabled={authorizeIssuer.isPending}
-                              onClick={() => authorizeIssuer.mutate(mc.issuer_dn!)}
-                            >
-                              Authorize this issuer
-                            </button>
-                          ) : null}
-                          {mc.risk_flags && mc.risk_flags.length > 0 ? (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                              {mc.risk_flags.map((f) => (
-                                <span
-                                  key={f}
-                                  className="rounded bg-state-attn/10 px-1.5 py-0.5 text-[10px] font-medium text-state-attn"
-                                >
-                                  {humanizeEnum(f)}
-                                  {canAcceptRisk ? (
-                                    <button
-                                      className="ml-1 text-primary underline"
-                                      aria-label={`Accept risk for ${f}`}
-                                      onClick={() =>
-                                        setAcceptRisk({
-                                          target: { type: "certificate", id: mc.fingerprint },
-                                          code: f,
-                                        })
-                                      }
-                                    >
-                                      Accept risk
-                                    </button>
-                                  ) : null}
-                                </span>
-                              ))}
-                            </div>
-                          ) : null}
-                        </div>
-                        <button
-                          className="ml-2 shrink-0 text-xs text-primary hover:text-primary"
-                          onClick={() =>
-                            navigate(`/certificates/${mc.fingerprint}`)
-                          }
+                  <SectionLabel>Mapped certificates</SectionLabel>
+                  {(selected.mapped_certs?.length ?? 0) > 0 ? (
+                    <ul className="mt-2 space-y-1">
+                      {(selected.mapped_certs ?? []).map((mc) => (
+                        <li
+                          key={mc.fingerprint}
+                          className="flex items-center justify-between rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
                         >
-                          View →
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : certMappings.isLoading ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    Searching certificates…
-                  </p>
-                ) : certMappingsData.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    No certificates found for this hostname.{" "}
-                    <button
-                      className="text-primary underline hover:text-primary"
-                      onClick={() =>
-                        navigate(
-                          `/search?q=${encodeURIComponent(selectedHostname)}`,
-                        )
-                      }
-                    >
-                      Open full search
-                    </button>
-                  </p>
-                ) : (
-                  <ul className="mt-2 space-y-1">
-                    {certMappingsData.slice(0, 5).map((cert) => (
-                      <li
-                        key={cert.id}
-                        className="flex items-center justify-between rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
-                      >
-                        <div>
-                          <div className="font-medium text-foreground">
-                            {cert.label}
-                          </div>
-                          {cert.description ? (
-                            <div className="text-xs text-muted-foreground">
-                              {cert.description}
+                          <div>
+                            <div className="font-medium text-foreground">
+                              {mc.common_name ||
+                                `${mc.fingerprint.slice(0, 16)}…`}
                             </div>
-                          ) : null}
-                        </div>
-                        <div className="ml-2 flex shrink-0 gap-2">
+                            <div className="text-xs text-muted-foreground">
+                              {mc.valid_until
+                                ? `${new Date(mc.valid_until) < new Date() ? "expired" : "expires"} ${new Date(mc.valid_until).toLocaleDateString()}`
+                                : ""}
+                              {mc.risk_score >= 40
+                                ? ` · risk ${mc.risk_score}`
+                                : ""}
+                              {mc.chain_ca
+                                ? " · CA in served chain"
+                                : mc.inventory_class
+                                  ? ` · ${inventoryClassLabel(mc.inventory_class)}`
+                                  : mc.trust_class
+                                    ? ` · ${trustClassLabel(mc.trust_class)}`
+                                    : ""}
+                              {mc.chain_complete === false
+                                ? " · intermediate not served"
+                                : ""}
+                            </div>
+                            {canManage &&
+                            !mc.chain_ca &&
+                            mc.inventory_class === "unknown_issuer" &&
+                            mc.issuer_dn ? (
+                              <button
+                                className="mt-1 text-xs text-primary hover:underline"
+                                aria-label={`Authorize this issuer for ${mc.common_name || mc.fingerprint.slice(0, 16)}`}
+                                disabled={authorizeIssuer.isPending}
+                                onClick={() => authorizeIssuer.mutate(mc.issuer_dn!)}
+                              >
+                                Authorize this issuer
+                              </button>
+                            ) : null}
+                            {mc.risk_flags && mc.risk_flags.length > 0 ? (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {mc.risk_flags.map((f) => (
+                                  <span
+                                    key={f}
+                                    className="rounded bg-state-attn/10 px-1.5 py-0.5 text-[10px] font-medium text-state-attn"
+                                  >
+                                    {humanizeEnum(f)}
+                                    {canAcceptRisk ? (
+                                      <button
+                                        className="ml-1 text-primary underline"
+                                        aria-label={`Accept risk for ${f}`}
+                                        onClick={() =>
+                                          setAcceptRisk({
+                                            target: { type: "certificate", id: mc.fingerprint },
+                                            code: f,
+                                          })
+                                        }
+                                      >
+                                        Accept risk
+                                      </button>
+                                    ) : null}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
+                          </div>
                           <button
-                            className="text-xs text-primary hover:text-primary"
-                            onClick={() => navigate(cert.url)}
+                            className="ml-2 shrink-0 text-xs text-primary hover:text-primary"
+                            onClick={() =>
+                              navigate(`/certificates/${mc.fingerprint}`)
+                            }
                           >
                             View →
                           </button>
-                          <button
-                            className="text-xs text-state-attn hover:text-state-attn"
-                            onClick={() => navigate(`${cert.url}?takeover=1`)}
-                          >
-                            Take over →
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                    {certMappingsData.length > 5 ? (
-                      <li className="text-xs text-muted-foreground">
-                        +{certMappingsData.length - 5} more —{" "}
-                        <button
-                          className="text-primary underline"
-                          onClick={() =>
-                            navigate(
-                              `/search?q=${encodeURIComponent(selectedHostname)}`,
-                            )
-                          }
+                        </li>
+                      ))}
+                    </ul>
+                  ) : certMappings.isLoading ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Searching certificates…
+                    </p>
+                  ) : certMappingsData.length === 0 ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      No certificates found for this hostname.{" "}
+                      <button
+                        className="text-primary underline hover:text-primary"
+                        onClick={() =>
+                          navigate(
+                            `/search?q=${encodeURIComponent(selectedHostname)}`,
+                          )
+                        }
+                      >
+                        Open full search
+                      </button>
+                    </p>
+                  ) : (
+                    <ul className="mt-2 space-y-1">
+                      {certMappingsData.slice(0, 5).map((cert) => (
+                        <li
+                          key={cert.id}
+                          className="flex items-center justify-between rounded-lg border border-border bg-background/60 px-3 py-2 text-sm"
                         >
-                          see all
-                        </button>
-                      </li>
-                    ) : null}
-                  </ul>
-                )}
-              </div>
-
-              {/* Scan history timeline */}
-              <div>
-                <SectionLabel>Scan history</SectionLabel>
-                {endpointScanHistory.length === 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    No scans recorded for this endpoint.
-                  </p>
-                ) : (
-                  <ol className="mt-2 space-y-2 border-l border-border pl-4">
-                    {endpointScanHistory.slice(0, 6).map((job) => (
-                      <li key={job.id} className="relative text-sm">
-                        <span className="absolute -left-[18px] top-1.5 h-2 w-2 rounded-full bg-muted" />
-                        <div className="flex items-center gap-2">
-                          <Badge tone={scanJobTone(job.status)}>
-                            {job.status}
-                          </Badge>
-                          <span className="text-foreground">
-                            {job.scan_type}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 text-xs text-muted-foreground">
-                          {job.queued_at
-                            ? formatDateTime(job.queued_at)
-                            : "—"}
-                        </div>
-                        {job.error ? (
-                          <div className="mt-0.5 text-xs text-state-attn">
-                            {job.error}
+                          <div>
+                            <div className="font-medium text-foreground">
+                              {cert.label}
+                            </div>
+                            {cert.description ? (
+                              <div className="text-xs text-muted-foreground">
+                                {cert.description}
+                              </div>
+                            ) : null}
                           </div>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                )}
-              </div>
+                          <div className="ml-2 flex shrink-0 gap-2">
+                            <button
+                              className="text-xs text-primary hover:text-primary"
+                              onClick={() => navigate(cert.url)}
+                            >
+                              View →
+                            </button>
+                            <button
+                              className="text-xs text-state-attn hover:text-state-attn"
+                              onClick={() => navigate(`${cert.url}?takeover=1`)}
+                            >
+                              Take over →
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                      {certMappingsData.length > 5 ? (
+                        <li className="text-xs text-muted-foreground">
+                          +{certMappingsData.length - 5} more —{" "}
+                          <button
+                            className="text-primary underline"
+                            onClick={() =>
+                              navigate(
+                                `/search?q=${encodeURIComponent(selectedHostname)}`,
+                              )
+                            }
+                          >
+                            see all
+                          </button>
+                        </li>
+                      ) : null}
+                    </ul>
+                  )}
+                </div>
 
-              {/* Actions */}
-              <div className="flex flex-wrap gap-2 pt-1">
-                {canManage ? (
+                {/* Scan history timeline */}
+                <div>
+                  <SectionLabel>Scan history</SectionLabel>
+                  {endpointScanHistory.length === 0 ? (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      No scans recorded for this endpoint.
+                    </p>
+                  ) : (
+                    <ol className="mt-2 space-y-2 border-l border-border pl-4">
+                      {endpointScanHistory.slice(0, 6).map((job) => (
+                        <li key={job.id} className="relative text-sm">
+                          <span className="absolute -left-[18px] top-1.5 h-2 w-2 rounded-full bg-muted" />
+                          <div className="flex items-center gap-2">
+                            <Badge tone={scanJobTone(job.status)}>
+                              {job.status}
+                            </Badge>
+                            <span className="text-foreground">
+                              {job.scan_type}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-xs text-muted-foreground">
+                            {job.queued_at
+                              ? formatDateTime(job.queued_at)
+                              : "—"}
+                          </div>
+                          {job.error ? (
+                            <div className="mt-0.5 text-xs text-state-attn">
+                              {job.error}
+                            </div>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {canManage ? (
+                    <Button
+                      tone="primary"
+                      onClick={() => {
+                        setScanTarget(
+                          selected.hostname || selected.ip_address || "",
+                        );
+                        setScanDialogOpen(true);
+                        setStatusMessage(null);
+                      }}
+                    >
+                      Queue scan
+                    </Button>
+                  ) : null}
                   <Button
-                    tone="primary"
-                    onClick={() => {
-                      setScanTarget(
-                        selected.hostname || selected.ip_address || "",
-                      );
-                      setScanDialogOpen(true);
-                      setStatusMessage(null);
-                    }}
+                    onClick={() =>
+                      navigate(
+                        `/search?q=${encodeURIComponent(selectedHostname)}`,
+                      )
+                    }
                   >
-                    Queue scan
+                    Search certs
                   </Button>
-                ) : null}
-                <Button
-                  onClick={() =>
-                    navigate(
-                      `/search?q=${encodeURIComponent(selectedHostname)}`,
-                    )
-                  }
-                >
-                  Search certs
-                </Button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <StateMessage
-              title="No endpoint selected"
-              message="Choose a row in the endpoint table."
-            />
-          )}
-        </Panel>
+            ) : (
+              <StateMessage
+                title="No endpoint selected"
+                message="Choose a row in the endpoint table."
+              />
+            )}
+          </Panel>
+        </div>
       </div>
 
       <Panel title="Endpoints" subtitle="Filtered inventory with risk scoring">
@@ -1481,6 +1485,7 @@ export default function Discovery() {
                       onClick={() => {
                         setSelectedEndpoint(ep.id);
                         navigate(`/discovery/endpoints/${ep.id}`);
+                        revealDetailPanel(detailRef.current);
                       }}
                     >
                       {ep.hostname || ep.ip_address}

@@ -16,6 +16,16 @@ import { PageHeader } from "../components/PageHeader";
 import { useCaNames, useTemplateNames } from "../lib/useResourceNames";
 import { formatAge, humanizeInboxSummary } from "../lib/inboxFormat";
 
+const MAX_SANS = 3;
+
+// The summary only names the template and CA, so two requests from the same
+// template read identically without the subject.
+function sanSummary(sans: string[]): string {
+  const shown = sans.slice(0, MAX_SANS).map((s) => s.replace(/^dns:/, ""));
+  const extra = sans.length - shown.length;
+  return extra > 0 ? `${shown.join(", ")} +${extra} more` : shown.join(", ");
+}
+
 const typeLabel: Record<InboxItemType, string> = {
   certificate_approval: "Certificate approval",
   pending_action: "Pending action",
@@ -69,6 +79,12 @@ function InboxRow({
             {progress ? <Badge tone="warning">{progress}</Badge> : null}
           </div>
           <div className="mt-1 font-semibold text-foreground">{humanizeInboxSummary(item.summary, caNames, templateNames)}</div>
+          {item.subject_cn ? (
+            <div className="mt-1 font-mono text-sm text-foreground">CN {item.subject_cn}</div>
+          ) : null}
+          {item.sans && item.sans.length > 0 ? (
+            <div className="mt-0.5 text-xs text-muted-foreground">SANs: {sanSummary(item.sans)}</div>
+          ) : null}
           <div className="mt-0.5 text-xs text-muted-foreground">
             Requested by {item.requester}
             {item.tenant ? <> &middot; tenant {item.tenant}</> : null} &middot;{" "}

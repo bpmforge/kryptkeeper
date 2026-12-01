@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { SectionLabel } from "./ui";
 
 type PageHeaderProps = {
@@ -31,6 +31,15 @@ export function PageHeader({
   description,
   actions,
 }: PageHeaderProps) {
+  // WCAG 2.4.2: every route otherwise shares one tab title.
+  useEffect(() => {
+    const previous = document.title;
+    document.title = `${title} · Kryptkeeper`;
+    return () => {
+      document.title = previous;
+    };
+  }, [title]);
+
   return (
     // Actions wrap under the title on narrow screens instead of squeezing the
     // h1 into a one-word column (seen on 20+ pages at 375px).

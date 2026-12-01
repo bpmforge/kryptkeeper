@@ -7417,6 +7417,10 @@ export interface components {
             created_at?: string;
             age_seconds?: number;
             action_type?: string;
+            /** @description Certificate approvals only; the pending CSR's subject CN. */
+            subject_cn?: string;
+            /** @description Certificate approvals only; the pending CSR's SANs as "dns:", "ip:", "email:" or "uri:" strings, sorted, at most 20. */
+            sans?: string[];
         };
         ApprovalDelegation: {
             delegator?: string;
