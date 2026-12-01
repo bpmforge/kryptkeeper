@@ -8,6 +8,10 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-01
+
+Release notes: [docs/release/RELEASE_NOTES_v1.2.2.md](docs/release/RELEASE_NOTES_v1.2.2.md).
+
 Thanks to [@adamdotenv](https://x.com/adamdotenv) for an outside review of kryptkeeper.io: the demo recording, link previews and path-following Next buttons below came from it, and so did the sweep that found the other fixes in this release.
 
 ### Fixed
