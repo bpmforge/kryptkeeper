@@ -8,6 +8,20 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
+Release notes: [docs/release/RELEASE_NOTES_v1.3.0.md](docs/release/RELEASE_NOTES_v1.3.0.md).
+
+### Added
+
+- Key and data-encryption posture (preview): cloud sources for AWS, Azure and Google Cloud, a stored inventory of KMS keys, secrets and the resources they protect, 13 findings with an accepted-risk flow, a per-tenant strength policy on NIST IR 8547, blast radius for `disable_key`, CBOM 1.6 relations, report sections and the MCP tools `list_crypto_assets` and `get_crypto_asset`. Read-only. Proven on the AWS emulator (7 of 7 checks); Azure and Google Cloud run on fixtures only until a live account is tried.
+
+### Changed
+
+- `GET /api/v1/inventory/keys` is served from the stored inventory; the response shape is unchanged.
+- Symmetric AES-256, Google symmetric and HMAC keys read `quantum_safe` in the PQC key counts instead of `vulnerable`.
+- Migrations 000389 to 000392 add the inventory tables and widen the exception target types.
+
 ## [1.2.2] - 2026-12-01
 
 Release notes: [docs/release/RELEASE_NOTES_v1.2.2.md](docs/release/RELEASE_NOTES_v1.2.2.md).
