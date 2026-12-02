@@ -14,7 +14,7 @@ pipelines:
         services:
           - docker
         script:
-          - export KK_IMAGE=ghcr.io/bpmforge/kryptkeeper-scan@sha256:a8f5c3b38495d1354fa23a3c495cc5f323f78694cb2bca4e87b355a9b17b9990   # pin @sha256:... in your copy
+          - export KK_IMAGE=ghcr.io/bpmforge/kryptkeeper-scan@sha256:13fd535584a7bef5c11f6abb6555df3221ba51469d9ac8c43058de1a499e76b5   # pin @sha256:... in your copy
           - mkdir -m 0777 kk-out
           - >-
             docker run --rm --read-only --tmpfs /tmp

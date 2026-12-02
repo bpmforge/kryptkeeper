@@ -5,6 +5,6 @@
     is a full scan (--changed-since is on the roadmap for 1.5); with a committed
     .kryptkeeper-scan-baseline.json it fails only on findings that are not in the baseline.
   language: docker_image
-  entry: ghcr.io/bpmforge/kryptkeeper-scan@sha256:a8f5c3b38495d1354fa23a3c495cc5f323f78694cb2bca4e87b355a9b17b9990 code .
+  entry: ghcr.io/bpmforge/kryptkeeper-scan@sha256:13fd535584a7bef5c11f6abb6555df3221ba51469d9ac8c43058de1a499e76b5 code .
   pass_filenames: false
   always_run: true
