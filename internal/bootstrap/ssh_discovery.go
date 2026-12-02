@@ -230,10 +230,40 @@ func newSSHTargetScanner(targets ManagedTargetStore, creds OutboundCredentialSto
 		if noSudo && jit == nil && len(res.Errors) > 0 && out.Status == "failed" {
 			out.Endpoints[0].Error += " (needs a password; run it now or switch mode)"
 		}
-		applyInsufficientPrivilege(&out, scanUID(ctx, exec), payload.User, mode)
+		uid := scanUID(ctx, exec)
+		applyInsufficientPrivilege(&out, uid, payload.User, mode)
+		recordPrivilegeClass(ctx, &out, exec, payload, uid)
 		return out
 	}
 }
+
+// recordPrivilegeClass runs the read-only preflight probe (id -u, sudo -l) to
+// classify what the scan account can reach on the host (W43-08, D-358).
+func recordPrivilegeClass(ctx context.Context, r *scanner.ScanResult, exec agentinstall.Executor, payload sshCredentialPayload, uid string) {
+	if len(r.Endpoints) == 0 || r.Endpoints[0].HostObs == nil {
+		return
+	}
+	mode, err := privexec.ParseMode(payload.SudoMode)
+	if err != nil {
+		return
+	}
+	if mode == privexec.ModeNone {
+		// No sudo is configured, so the scan must not probe it: uid alone decides.
+		r.Endpoints[0].HostObs.PrivilegeClass = privexec.ClassNone
+		if uid == "0" {
+			r.Endpoints[0].HostObs.PrivilegeClass = privexec.ClassRoot
+		}
+		return
+	}
+	pw := []byte(payload.SudoPassword)
+	defer zeroize(pw)
+	pctx, cancel := context.WithTimeout(ctx, privilegeClassBudget)
+	defer cancel()
+	cfg := privexec.Config{Mode: mode, Password: pw, HelperSHA: payload.HelperSHA256}
+	r.Endpoints[0].HostObs.PrivilegeClass = privexec.Preflight(pctx, exec, cfg, privexec.RoleScan).PrivilegeClass
+}
+
+const privilegeClassBudget = 20 * time.Second
 
 // sshScanResult maps one host's agentless output onto the scanner result
 // shape. Per-path failures are warnings: only a scan that found nothing AND

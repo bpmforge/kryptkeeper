@@ -19,6 +19,8 @@ import (
 	"sync"
 	"time"
 
+	"kryptkeeper/internal/logging"
+
 	"golang.org/x/crypto/argon2"
 )
 
@@ -82,6 +84,19 @@ type OutboundCredentialMeta struct {
 	SourceID  string            `json:"source_id,omitempty"`
 	Reference map[string]string `json:"reference,omitempty"`
 	Static    map[string]string `json:"static,omitempty"`
+	// Account facts (W43-08, D-358). Metadata only: none of these touch the
+	// envelope. SecretChangedApprox is true while SecretChangedAt is the
+	// updated_at backfill. Bootstrap fields are carried here; W43-12 owns
+	// their behaviour.
+	SecretChangedAt           string `json:"secret_changed_at,omitempty"`
+	SecretChangedApprox       bool   `json:"secret_changed_approx,omitempty"`
+	LastUsedAt                string `json:"last_used_at,omitempty"`
+	Bootstrap                 bool   `json:"bootstrap,omitempty"`
+	BootstrapMarkedAt         string `json:"bootstrap_marked_at,omitempty"`
+	BootstrapExpiresAt        string `json:"bootstrap_expires_at,omitempty"`
+	BootstrapState            string `json:"bootstrap_state,omitempty"`
+	SourceDisabledConfirmedAt string `json:"source_disabled_confirmed_at,omitempty"`
+	SourceDisabledConfirmedBy string `json:"source_disabled_confirmed_by,omitempty"`
 }
 
 // credentialPrivilegeStore is implemented by the DB-backed stores; other
@@ -93,7 +108,10 @@ type credentialPrivilegeStore interface {
 
 const outboundCredentialMetaCols = `id, name, credential_type, tenant, created_at, updated_at,
 		COALESCE(privileged, FALSE), COALESCE(privileged_reason, ''), COALESCE(privileged_set_by, ''), COALESCE(privileged_set_at, ''),
-		COALESCE(source, 'local'), COALESCE(source_id, ''), COALESCE(source_ref, '')`
+		COALESCE(source, 'local'), COALESCE(source_id, ''), COALESCE(source_ref, ''),
+		COALESCE(secret_changed_at, ''), COALESCE(secret_changed_approx, FALSE), COALESCE(last_used_at, ''),
+		COALESCE(bootstrap, FALSE), COALESCE(bootstrap_marked_at, ''), COALESCE(bootstrap_expires_at, ''), COALESCE(bootstrap_state, ''),
+		COALESCE(source_disabled_confirmed_at, ''), COALESCE(source_disabled_confirmed_by, '')`
 
 // OutboundCredentialStore persists outbound credentials (SSH keys, API
 // tokens, cloud IAM refs) encrypted at rest, referenced by id from a
@@ -182,6 +200,9 @@ func sealEnvelope(passphrase, plaintext []byte) (string, error) {
 // before any slicing happens, rather than trusting its shape the way
 // sealEnvelope's own callers can trust output they just produced.
 func openEnvelope(passphrase []byte, envelope string) ([]byte, error) {
+	if envelope == expiredEnvelope {
+		return nil, errCredentialBootstrapExpired // W43-12: the secret was destroyed on purpose
+	}
 	raw, err := base64.StdEncoding.DecodeString(envelope)
 	if err != nil {
 		return nil, fmt.Errorf("decode envelope: %w", err)
@@ -231,9 +252,14 @@ CREATE TABLE IF NOT EXISTS outbound_credentials (
 );
 CREATE INDEX IF NOT EXISTS idx_outbound_credentials_tenant ON outbound_credentials(tenant);` + credentialSourceSchema
 
-// Privileged-flag columns (migration 000343) and source columns (000386) for a
+// Privileged-flag columns (migration 000343), source columns (000386) and account-fact columns (000398) for a
 // store whose table predates them. Dialects differ in the boolean type and in ADD COLUMN IF NOT EXISTS.
 var (
+	// A local credential from before W43-08 has no recorded secret change; its
+	// updated_at is the best bound and is shown as approximate (D-358). Runs
+	// here rather than in migration 000398 so that migration stays all-additive.
+	backfillSecretChangedSQLite      = "UPDATE outbound_credentials SET secret_changed_at = updated_at, secret_changed_approx = 1 WHERE secret_changed_at IS NULL AND source = 'local'"
+	backfillSecretChangedPostgres    = "UPDATE outbound_credentials SET secret_changed_at = updated_at, secret_changed_approx = TRUE WHERE secret_changed_at IS NULL AND source = 'local'"
 	outboundPrivilegedUpgradesSQLite = []string{
 		"ALTER TABLE outbound_credentials ADD COLUMN privileged INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE outbound_credentials ADD COLUMN privileged_reason TEXT",
@@ -242,6 +268,16 @@ var (
 		"ALTER TABLE outbound_credentials ADD COLUMN source TEXT NOT NULL DEFAULT 'local'",
 		"ALTER TABLE outbound_credentials ADD COLUMN source_id TEXT",
 		"ALTER TABLE outbound_credentials ADD COLUMN source_ref TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN secret_changed_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN secret_changed_approx INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE outbound_credentials ADD COLUMN last_used_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN bootstrap INTEGER NOT NULL DEFAULT 0",
+		"ALTER TABLE outbound_credentials ADD COLUMN bootstrap_marked_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN bootstrap_expires_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN bootstrap_state TEXT NOT NULL DEFAULT ''",
+		"ALTER TABLE outbound_credentials ADD COLUMN source_disabled_confirmed_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN source_disabled_confirmed_by TEXT",
+		backfillSecretChangedSQLite,
 	}
 	outboundPrivilegedUpgradesPostgres = []string{
 		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS privileged BOOLEAN NOT NULL DEFAULT FALSE",
@@ -251,6 +287,16 @@ var (
 		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'local'",
 		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS source_id TEXT",
 		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS source_ref TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS secret_changed_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS secret_changed_approx BOOLEAN NOT NULL DEFAULT FALSE",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS last_used_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS bootstrap BOOLEAN NOT NULL DEFAULT FALSE",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS bootstrap_marked_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS bootstrap_expires_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS bootstrap_state TEXT NOT NULL DEFAULT ''",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS source_disabled_confirmed_at TEXT",
+		"ALTER TABLE outbound_credentials ADD COLUMN IF NOT EXISTS source_disabled_confirmed_by TEXT",
+		backfillSecretChangedPostgres,
 	}
 )
 
@@ -262,6 +308,7 @@ type sqliteOutboundCredentialStore struct {
 
 	extOnce sync.Once
 	ext     *externalCredentialResolver
+	usage   lastUsedTracker
 }
 
 func (s *sqliteOutboundCredentialStore) EnsureSchema(ctx context.Context) error {
@@ -279,7 +326,7 @@ func (s *sqliteOutboundCredentialStore) SetPrivileged(ctx context.Context, id st
 }
 
 func (s *sqliteOutboundCredentialStore) Create(ctx context.Context, id, name, credentialType, tenant string, plaintext []byte) (OutboundCredentialMeta, error) {
-	return createOutboundCredential(ctx, s.db, s.passphrase, "?, ?, ?, ?, ?, ?, ?", id, name, credentialType, tenant, plaintext)
+	return createOutboundCredential(ctx, s.db, s.passphrase, "?, ?, ?, ?, ?, ?, ?, ?", id, name, credentialType, tenant, plaintext)
 }
 
 func (s *sqliteOutboundCredentialStore) Get(ctx context.Context, id string) (OutboundCredentialMeta, error) {
@@ -303,11 +350,11 @@ func (s *sqliteOutboundCredentialStore) Delete(ctx context.Context, id string) e
 }
 
 func (s *sqliteOutboundCredentialStore) Resolve(ctx context.Context, id string) ([]byte, error) {
-	return resolveOutboundCredential(ctx, s.db, false, s.passphrase, id, s.external)
+	return resolveOutboundCredential(ctx, s.db, false, s.passphrase, id, s.external, &s.usage)
 }
 
 func (s *sqliteOutboundCredentialStore) resolveLocalOnly(ctx context.Context, id string) ([]byte, error) {
-	return resolveOutboundCredential(ctx, s.db, false, s.passphrase, id, nil)
+	return resolveOutboundCredential(ctx, s.db, false, s.passphrase, id, nil, &s.usage)
 }
 
 func (s *sqliteOutboundCredentialStore) CreateExternal(ctx context.Context, id, name, credentialType, tenant, sourceID string, ref ExternalReference) (OutboundCredentialMeta, error) {
@@ -333,6 +380,7 @@ type postgresOutboundCredentialStore struct {
 
 	extOnce sync.Once
 	ext     *externalCredentialResolver
+	usage   lastUsedTracker
 }
 
 func (s *postgresOutboundCredentialStore) EnsureSchema(ctx context.Context) error {
@@ -352,7 +400,7 @@ func (s *postgresOutboundCredentialStore) SetPrivileged(ctx context.Context, id 
 }
 
 func (s *postgresOutboundCredentialStore) Create(ctx context.Context, id, name, credentialType, tenant string, plaintext []byte) (OutboundCredentialMeta, error) {
-	return createOutboundCredential(ctx, s.db, s.passphrase, "$1, $2, $3, $4, $5, $6, $7", id, name, credentialType, tenant, plaintext)
+	return createOutboundCredential(ctx, s.db, s.passphrase, "$1, $2, $3, $4, $5, $6, $7, $8", id, name, credentialType, tenant, plaintext)
 }
 
 func (s *postgresOutboundCredentialStore) Get(ctx context.Context, id string) (OutboundCredentialMeta, error) {
@@ -376,11 +424,11 @@ func (s *postgresOutboundCredentialStore) Delete(ctx context.Context, id string)
 }
 
 func (s *postgresOutboundCredentialStore) Resolve(ctx context.Context, id string) ([]byte, error) {
-	return resolveOutboundCredential(ctx, s.db, true, s.passphrase, id, s.external)
+	return resolveOutboundCredential(ctx, s.db, true, s.passphrase, id, s.external, &s.usage)
 }
 
 func (s *postgresOutboundCredentialStore) resolveLocalOnly(ctx context.Context, id string) ([]byte, error) {
-	return resolveOutboundCredential(ctx, s.db, true, s.passphrase, id, nil)
+	return resolveOutboundCredential(ctx, s.db, true, s.passphrase, id, nil, &s.usage)
 }
 
 func (s *postgresOutboundCredentialStore) CreateExternal(ctx context.Context, id, name, credentialType, tenant, sourceID string, ref ExternalReference) (OutboundCredentialMeta, error) {
@@ -408,14 +456,14 @@ func createOutboundCredential(ctx context.Context, db *sql.DB, passphrase []byte
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	query := fmt.Sprintf(`
-		INSERT INTO outbound_credentials (id, name, credential_type, tenant, envelope, created_at, updated_at)
+		INSERT INTO outbound_credentials (id, name, credential_type, tenant, envelope, created_at, updated_at, secret_changed_at)
 		VALUES (%s)`, valuesPlaceholders)
-	if _, err := db.ExecContext(ctx, query, id, name, credentialType, tenant, envelope, now, now); err != nil {
+	if _, err := db.ExecContext(ctx, query, id, name, credentialType, tenant, envelope, now, now, now); err != nil {
 		return OutboundCredentialMeta{}, err
 	}
 	return OutboundCredentialMeta{
 		ID: id, Name: name, CredentialType: credentialType, Tenant: tenant,
-		CreatedAt: now, UpdatedAt: now,
+		CreatedAt: now, UpdatedAt: now, SecretChangedAt: now,
 	}, nil
 }
 
@@ -431,7 +479,10 @@ func scanMetaFrom(sc rowScanner) (OutboundCredentialMeta, error) {
 	var m OutboundCredentialMeta
 	var ref string
 	if err := sc.Scan(&m.ID, &m.Name, &m.CredentialType, &m.Tenant, &m.CreatedAt, &m.UpdatedAt, &m.Privileged, &m.PrivilegedReason, &m.PrivilegedSetBy, &m.PrivilegedSetAt,
-		&m.Source, &m.SourceID, &ref); err != nil {
+		&m.Source, &m.SourceID, &ref,
+		&m.SecretChangedAt, &m.SecretChangedApprox, &m.LastUsedAt,
+		&m.Bootstrap, &m.BootstrapMarkedAt, &m.BootstrapExpiresAt, &m.BootstrapState,
+		&m.SourceDisabledConfirmedAt, &m.SourceDisabledConfirmedBy); err != nil {
 		return OutboundCredentialMeta{}, err
 	}
 	if ref != "" {
@@ -475,22 +526,32 @@ func deleteOutboundCredentialRow(ctx context.Context, db *sql.DB, query, id stri
 // opened with the passphrase; an external row is fetched from its source by
 // ext, and a nil ext (the source's own login, which must be local or resolving
 // it could loop) refuses it.
-func resolveOutboundCredential(ctx context.Context, db *sql.DB, postgres bool, passphrase []byte, id string, ext func() *externalCredentialResolver) ([]byte, error) {
-	q := `SELECT envelope, credential_type, tenant, COALESCE(source, 'local'), COALESCE(source_id, ''), COALESCE(source_ref, '')
+func resolveOutboundCredential(ctx context.Context, db *sql.DB, postgres bool, passphrase []byte, id string, ext func() *externalCredentialResolver, usage *lastUsedTracker) ([]byte, error) {
+	q := `SELECT envelope, credential_type, tenant, COALESCE(source, 'local'), COALESCE(source_id, ''), COALESCE(source_ref, ''), COALESCE(last_used_at, ''),
+		COALESCE(bootstrap_state, ''), COALESCE(bootstrap_expires_at, '')
 		FROM outbound_credentials WHERE id = ?`
 	if postgres {
 		q = rebindPostgres(q)
 	}
-	var envelope, credType, tenant, source, sourceID, sourceRef string
-	err := db.QueryRowContext(ctx, q, id).Scan(&envelope, &credType, &tenant, &source, &sourceID, &sourceRef)
+	var envelope, credType, tenant, source, sourceID, sourceRef, lastUsed, bsState, bsExpires string
+	err := db.QueryRowContext(ctx, q, id).Scan(&envelope, &credType, &tenant, &source, &sourceID, &sourceRef, &lastUsed, &bsState, &bsExpires)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, errOutboundCredentialNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
+	// W43-12: fail closed on an expired bootstrap credential even when the
+	// scheduler has not destroyed the envelope yet.
+	if err := bootstrapResolveGuard(bsState, bsExpires, usage.clock()); err != nil {
+		return nil, err
+	}
 	if source != CredentialSourceExternal {
-		return openEnvelope(passphrase, envelope)
+		plain, err := openEnvelope(passphrase, envelope)
+		if err == nil {
+			usage.touch(ctx, db, postgres, id, lastUsed)
+		}
+		return plain, err
 	}
 	if ext == nil {
 		return nil, resolveErr(resolveClassConfig, "credential %q is external; a credential source's own login must be a local credential", id)
@@ -499,7 +560,61 @@ func resolveOutboundCredential(ctx context.Context, db *sql.DB, postgres bool, p
 	if err := json.Unmarshal([]byte(sourceRef), &ref); err != nil {
 		return nil, resolveErr(resolveClassConfig, "credential %q has an unreadable source reference", id)
 	}
-	return ext().resolve(ctx, externalRow{ID: id, Type: credType, Tenant: tenant, SourceID: sourceID, Ref: ref})
+	plain, err := ext().resolve(ctx, externalRow{ID: id, Type: credType, Tenant: tenant, SourceID: sourceID, Ref: ref})
+	if err == nil {
+		usage.touch(ctx, db, postgres, id, lastUsed)
+	}
+	return plain, err
+}
+
+// lastUsedInterval is how stale last_used_at may get before Resolve rewrites
+// it, so the hot path does not write on every call (W43-08).
+const lastUsedInterval = time.Hour
+
+// lastUsedTracker rate-limits last_used_at writes. Its zero value works; now
+// is a test seam.
+type lastUsedTracker struct {
+	now func() time.Time
+
+	mu      sync.Mutex
+	written map[string]time.Time
+}
+
+func (u *lastUsedTracker) clock() time.Time {
+	if u.now != nil {
+		return u.now()
+	}
+	return time.Now()
+}
+
+// touch records a successful use. It writes only when neither this process nor
+// the stored value saw a use within the interval, and a failed write is logged
+// and never fails the Resolve that called it.
+func (u *lastUsedTracker) touch(ctx context.Context, db *sql.DB, postgres bool, id, stored string) {
+	now := u.clock().UTC()
+	u.mu.Lock()
+	defer u.mu.Unlock()
+	last, seen := u.written[id]
+	if !seen && stored != "" {
+		if t, err := time.Parse(time.RFC3339, stored); err == nil {
+			last, seen = t, true
+		}
+	}
+	if seen && now.Sub(last) < lastUsedInterval {
+		return
+	}
+	q := `UPDATE outbound_credentials SET last_used_at = ? WHERE id = ?`
+	if postgres {
+		q = rebindPostgres(q)
+	}
+	if _, err := db.ExecContext(ctx, q, now.Format(time.RFC3339), id); err != nil {
+		logging.Infof("credential %s: last_used_at not recorded: %v", id, err)
+		return
+	}
+	if u.written == nil {
+		u.written = map[string]time.Time{}
+	}
+	u.written[id] = now
 }
 
 // createExternalOutboundCredential stores a reference. It checks the source

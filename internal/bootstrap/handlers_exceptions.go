@@ -71,7 +71,7 @@ func exceptionMaxDays() int {
 
 var (
 	errExceptionWildcard = errors.New("wildcard targets are not allowed")
-	errExceptionTarget   = errors.New("target_type must be certificate, ca, target_file or crypto_asset")
+	errExceptionTarget   = errors.New("target_type must be certificate, ca, target_file, crypto_asset or credential")
 	errExceptionFields   = errors.New("target_id and finding_code are required")
 	errExceptionJustif   = errors.New("justification_code must be one of risk_accepted, compensating_control, false_positive, planned_remediation, not_applicable")
 	errExceptionExpiry   = errors.New("expires_at must be an RFC3339 time in the future")
@@ -80,6 +80,7 @@ var (
 
 var errDiscoveredFileNotFound = errors.New("discovered file not found")
 var errCryptoAssetNotFound = errors.New("crypto asset not found")
+var errCredentialNotFound = errors.New("credential not found")
 
 func errExceptionTooLong() error {
 	return fmt.Errorf("expires_at exceeds EXCEPTION_MAX_DAYS (%d)", exceptionMaxDays())
@@ -109,7 +110,7 @@ func validateExceptionRequest(r exceptionRequest, now time.Time) error {
 // maximum measured from a later "now" (the limit is judged when proposed).
 func validateExceptionFields(r exceptionRequest, now time.Time, checkMax bool) error {
 	switch r.TargetType {
-	case FindingExceptionTargetCertificate, FindingExceptionTargetCA, FindingExceptionTargetFile, FindingExceptionTargetCryptoAsset:
+	case FindingExceptionTargetCertificate, FindingExceptionTargetCA, FindingExceptionTargetFile, FindingExceptionTargetCryptoAsset, FindingExceptionTargetCredential:
 	default:
 		return errExceptionTarget
 	}
@@ -186,6 +187,23 @@ func exceptionTargetTenant(ctx context.Context, certs CertificateProvider, cas C
 		}
 		if !found {
 			return "", errCryptoAssetNotFound
+		}
+		if ref.Tenant == "" {
+			return DefaultTenant, nil
+		}
+		return ref.Tenant, nil
+	}
+	if targetType == FindingExceptionTargetCredential {
+		lk, _ := lookup.(credentialLookup)
+		if lk == nil {
+			return "", errors.New("credential lookup unavailable")
+		}
+		ref, found, err := lk.LookupCredential(ctx, targetID)
+		if err != nil {
+			return "", err
+		}
+		if !found {
+			return "", errCredentialNotFound
 		}
 		if ref.Tenant == "" {
 			return DefaultTenant, nil
@@ -344,6 +362,19 @@ func exceptionCryptoAssets(store FindingExceptionStore) cryptoAssetLookup {
 	return l
 }
 
+// exceptionCredentialLabel names a credential target by the account's name.
+func exceptionCredentialLabel(ctx context.Context, store FindingExceptionStore, id string) string {
+	lk, _ := store.(credentialLookup)
+	if lk == nil {
+		return ""
+	}
+	ref, found, err := lk.LookupCredential(ctx, id)
+	if err != nil || !found {
+		return ""
+	}
+	return ref.Name
+}
+
 // exceptionCryptoLabel names a crypto_asset target by the asset's name.
 func exceptionCryptoLabel(ctx context.Context, lookup cryptoAssetLookup, id string) string {
 	if lookup == nil {
@@ -403,6 +434,8 @@ func listExceptions(w http.ResponseWriter, r *http.Request, pd AuthPrincipal, st
 			v.TargetLabel = exceptionFileLabel(r.Context(), exceptionFiles(store), e.TargetID)
 		case FindingExceptionTargetCryptoAsset:
 			v.TargetLabel = exceptionCryptoLabel(r.Context(), exceptionCryptoAssets(store), e.TargetID)
+		case FindingExceptionTargetCredential:
+			v.TargetLabel = exceptionCredentialLabel(r.Context(), store, e.TargetID)
 		}
 		out = append(out, v)
 	}
@@ -429,6 +462,8 @@ func listExceptions(w http.ResponseWriter, r *http.Request, pd AuthPrincipal, st
 			v.TargetLabel = exceptionFileLabel(r.Context(), exceptionFiles(store), req.TargetID)
 		case FindingExceptionTargetCryptoAsset:
 			v.TargetLabel = exceptionCryptoLabel(r.Context(), exceptionCryptoAssets(store), req.TargetID)
+		case FindingExceptionTargetCredential:
+			v.TargetLabel = exceptionCredentialLabel(r.Context(), store, req.TargetID)
 		}
 		out = append(out, v)
 	}
@@ -580,6 +615,26 @@ func exceptionTargetAccessible(w http.ResponseWriter, r *http.Request, pd AuthPr
 		case !stampedTenantVisible(pd, ref.Tenant):
 			fail(AuditOutcomeDenied)
 			writeNotFound(w, "crypto asset not found")
+		default:
+			return true
+		}
+	case FindingExceptionTargetCredential:
+		lookup, _ := store.(credentialLookup)
+		if lookup == nil {
+			writeServiceUnavailable(w, "credential store unavailable")
+			return false
+		}
+		ref, found, err := lookup.LookupCredential(r.Context(), req.TargetID)
+		switch {
+		case err != nil:
+			fail(AuditOutcomeFailure)
+			writeServiceUnavailable(w, "credential unavailable")
+		case !found:
+			fail(AuditOutcomeFailure)
+			writeNotFound(w, "credential not found")
+		case !stampedTenantVisible(pd, ref.Tenant):
+			fail(AuditOutcomeDenied)
+			writeNotFound(w, "credential not found")
 		default:
 			return true
 		}

@@ -227,6 +227,10 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	registerCryptoHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
 	// W42-12 (D-346): code scan upload and the repository read API.
 	registerCodeScanHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
+	// W43-13 (D-355, D-356): who reaches what, and privilege plan snapshots.
+	accessDeps, accessPlans := accessAPIFromEnv(newOutboundCredentialStoreFromEnv(), userProvider, roleStore, configStore)
+	registerAccessHandlers(mux, auth, roleStore, accessDeps, accessPlans, auditProvider, accountFindingsFunc(accessDeps, cfg.crypto))
+	automationAccounts = newAutomationAccountsSource(accessDeps, accessPlans, cfg.crypto)
 	// W17-04: RFC 6962 transparency surface over the audit trail — a plain
 	// log proves nothing to anyone who can edit the rows.
 	registerAuditTrustHandlers(mux, auth, roleStore, auditProvider)
@@ -245,7 +249,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	}
 	auth.requireStore(agentStore)
 	agentRoutes := gateRoutes(mux, agentStore)
-	registerAgentHandlers(agentRoutes, auth, agentStore, auditProvider)
+	registerAgentHandlers(agentRoutes, auth, agentStore, auditProvider, newBluetoothIngest(cfg.crypto, auditProvider))
 	// W40-03: trust bundles; registers its approval executor, so it runs before the queue.
 	registerTrustBundleHandlers(cfg, mux, agentRoutes, auth, agentStore, NewTrustBundleStoreFromEnv(), NewPendingActionStoreFromEnv(), certificateProvider, caProvider, auditProvider)
 	registerRenewalSLOHandler(agentRoutes, auth, agentStore, certificateProvider, auditProvider)
@@ -292,6 +296,8 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	// CREATE one outside tests, which dead-ended every credential_ref
 	// consumer (push installs, adcs_live, AD sync) for real deployments.
 	registerCredentialHandlers(mux, auth, newOutboundCredentialStoreFromEnv(), auditProvider, ProductionWinRMPreflighter)
+	// W43-12 (D-357): bootstrap credential expiry, early removal, source confirmation.
+	registerCredentialBootstrapHandlers(mux, auth, newOutboundCredentialStoreFromEnv(), managedTargetStore, auditProvider)
 	// W38-07: where external credentials fetch their secrets from.
 	registerCredentialSourceHandlers(mux, auth, newCredentialSourceStoreFromEnv(), newOutboundCredentialStoreFromEnv(), auditProvider, cfg.plugins)
 	// W32-10: ITSM connections and ticket-link queue.

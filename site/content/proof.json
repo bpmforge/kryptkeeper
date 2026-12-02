@@ -3,6 +3,75 @@
   "public_releases": { "1.0.0": "e0d82a4", "1.1.0": "6ca9f70", "1.1.1": "f5e8011", "1.1.2": "08ccc8d", "1.1.3": "aa931b7", "1.2.0": "f58af7e", "1.2.1": "3adb276", "1.2.2": "43aedc0", "1.3.0": "0638d61" },
   "records": [
     {
+      "id": "account-access-containers",
+      "area": "Automation accounts (preview)",
+      "title": "Account access report, privilege plan and bootstrap expiry in a container lab",
+      "environment": "Podman containers on an Apple M4 (linux/arm64): two hardened Ubuntu 24.04 hosts (key-only SSH, no root login, a sudo tty requirement, nginx with a root-owned key) and a hub built from the checkout. Not lab VMs.",
+      "what_ran": "The account-access harness: a broad account scanned on two hosts, a bootstrap credential retired and its target blocked, a privilege plan exported three ways and applied to one host by hand, a narrow helper account scanned, and a renewal through it, with a search of logs, audit rows and the data directory for key material.",
+      "result": "pass",
+      "against": "stand-in",
+      "counts": "every step passed on the final run",
+      "date": "2026-12-02",
+      "version": "feat/v1.5-bluetooth-access (final run after a3d70590)",
+      "note": "The first run failed one step: the plan named a service user that does not exist on Debian-family hosts. That was fixed and the final run passed. Run in containers, not on lab VMs.",
+      "not_proven": [
+        "Real lab VMs, other distributions, SELinux or AppArmor, real sudo password policies, and systemd (a shim stood in for the nginx reload).",
+        "Automatic expiry by the clock: the bootstrap credential was retired early through the DELETE route, not by waiting for the expiry job.",
+        "The plan for Windows and Kubernetes hosts, and an ACL command on a host whose service reads its key as a non-root user (unit tests only).",
+        "A sudo password in logs: every account in the run used NOPASSWD or the helper, so no sudo password reached the hub."
+      ],
+      "evidence": [
+        {
+          "label": "Result line from the record",
+          "source": "docs/release/LIVE_RESULTS_ACCOUNT_ACCESS_v1.5.md",
+          "text": "Result: **all steps PASS on the final run.** The first run failed step 4a on a product bug, fixed before the final run (below)."
+        },
+        {
+          "label": "Step for the bootstrap credential: retired, target blocked, finding raised and cleared",
+          "source": "docs/release/LIVE_RESULTS_ACCOUNT_ACCESS_v1.5.md",
+          "text": "| 2. `boot` marked bootstrap (1 day), web2 pointed at it, retired with DELETE | PASS | State active then retired, row kept. No `standing_superuser` for `boot` inside its window. After retire: web2 `blocked.kind` CREDENTIAL_EXPIRED on GET and list; scan job failed; target preflight HTTP 503 \"bootstrap credential expired\"; hub log carries the refusal. `account.bootstrap_not_disabled` raised, cleared by `POST source-disabled`. Audit has `credential.bootstrap_set`, `credential.bootstrap_retired`, `credential.source_disabled_confirmed` (one each). |"
+        },
+      {
+        "label": "Step for applying the plan by hand",
+        "source": "docs/release/LIVE_RESULTS_ACCOUNT_ACCESS_v1.5.md",
+        "text": "| 4a. Apply web1's plan by hand | PASS | Every plan command applied as written (account, helper install, hash check, drop-in, visudo, helper config-test, helper reload). The first run's `setfacl` failure is fixed: see below. |"
+      }
+      ],
+      "record": "docs/release/LIVE_RESULTS_ACCOUNT_ACCESS_v1.5.md"
+    },
+    {
+      "id": "bluetooth-fixtures",
+      "area": "Bluetooth (preview, experimental)",
+      "title": "Bluetooth bond parsing and findings against fixtures",
+      "environment": "The Go test suite on an Apple M4, and the agent package's suite run on linux/arm64 in a plain container. No radio, no BlueZ daemon.",
+      "what_ran": "Fixture bond files for every classic and LE key type, the management-socket decoder on recorded bytes, the salted device reference, the finding rules, the hub ingest, and a test that fails if a key value or full address reaches the root half's output, the agent's logs or the upload.",
+      "result": "pass",
+      "against": "stand-in",
+      "counts": "34 tests in the parser package, 43 in the agent package on Linux",
+      "date": "2026-12-02",
+      "version": "feat/v1.5-bluetooth-access (e56b990e)",
+      "note": "Fixture only. The live run is blocked until one BR/EDR and one LE device are paired to a Linux machine with BlueZ.",
+      "not_proven": [
+        "Reading a real bond file, a real controller's management-socket reply or a mounted debugfs.",
+        "That the BlueZ version on a given distribution writes the sections the fixtures assume.",
+        "That removing a bond retires it on the next run on a real machine.",
+        "That sudo, NoNewPrivileges=false and the agent's systemd sandbox combine as documented."
+      ],
+      "evidence": [
+        {
+          "label": "Status line from the record",
+          "source": "docs/release/LIVE_RESULTS_BLUETOOTH_v1.5.md",
+          "text": "Status: **fixture only.** No run has read the bonds of a real adapter. The live run is blocked until one BR/EDR device and one LE device are paired to a Linux machine with BlueZ (W43-07). Until it is recorded here, the Bluetooth page keeps both the Preview and Experimental badges."
+        },
+        {
+          "label": "Verdict line from the record",
+          "source": "docs/release/LIVE_RESULTS_BLUETOOTH_v1.5.md",
+          "text": "**PASS against fixtures; nothing was read from a real adapter, a real bond file or a real management socket.**"
+        }
+      ],
+      "record": "docs/release/LIVE_RESULTS_BLUETOOTH_v1.5.md"
+    },
+    {
       "id": "crypto-posture-aws",
       "headline": true,
       "area": "Crypto posture (preview)",

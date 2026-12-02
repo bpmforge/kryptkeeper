@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"kryptkeeper/internal/btposture"
 )
 
 // AgentType is the platform/OS of a satellite agent.
@@ -107,6 +109,10 @@ type HostInventory struct {
 	// ConfigRefs maps a file path named by a service's configuration to the
 	// technology that uses it (nginx/apache/haproxy confs, Tomcat server.xml).
 	ConfigRefs map[string]string `json:"config_refs,omitempty"`
+	// Bluetooth is the W43 posture block: nil on a non-Linux host, a
+	// disabled/not_permitted/failed status when the host did not or could not
+	// collect it. It carries only salted device references (D-359).
+	Bluetooth *btposture.Report `json:"bluetooth,omitempty"`
 }
 
 // ServerType identifies the web server software serving a TLS endpoint.

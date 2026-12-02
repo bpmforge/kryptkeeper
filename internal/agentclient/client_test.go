@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"kryptkeeper/internal/agentclient"
+	"kryptkeeper/internal/btposture"
 )
 
 // stubHub provides an in-process hub that mimics the real endpoints.
@@ -568,5 +569,38 @@ func TestClientDoesNotFollowRedirectsWithToken(t *testing.T) {
 	_, _ = c.GetTasks(context.Background())
 	if leaked {
 		t.Fatal("X-Agent-Token was forwarded to the redirect target")
+	}
+}
+
+func TestPostInventoryBluetoothBlock(t *testing.T) {
+	var got map[string]json.RawMessage
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = nil
+		_ = json.NewDecoder(r.Body).Decode(&got)
+		_, _ = w.Write([]byte(`{"accepted":0}`))
+	}))
+	defer hub.Close()
+	c := agentclient.New(hub.URL, "a", "t", nil)
+	bt := &btposture.Report{Status: btposture.StatusDisabled}
+	// Sent with no host pass.
+	if _, err := c.PostInventoryBluetooth(context.Background(), nil, nil, nil, bt); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got["bluetooth"]; !ok {
+		t.Fatal("block missing without host pass")
+	}
+	// PostInventoryHost sends the block carried on the host.
+	if _, err := c.PostInventoryHost(context.Background(), nil, nil, &agentclient.HostInventory{Bluetooth: bt}); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got["bluetooth"]; !ok {
+		t.Fatal("block missing from host inventory")
+	}
+	// Nil omits it: the pre-W43 wire shape.
+	if _, err := c.PostInventory(context.Background(), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := got["bluetooth"]; ok {
+		t.Fatal("nil block must be omitted")
 	}
 }

@@ -44,6 +44,7 @@ import {
   LockKeyhole,
   Cable,
   FileCode2,
+  Bluetooth,
 } from "lucide-react";
 import {
   canManageUsers,
@@ -211,6 +212,29 @@ export const navSections: NavSection[] = [
         to: "/code",
         label: "Code",
         icon: FileCode2,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/bluetooth",
+        label: "Bluetooth",
+        icon: Bluetooth,
+        permission: canReadKeyInventory,
+      },
+    ],
+  },
+  {
+    label: "Access",
+    items: [
+      {
+        to: "/automation-accounts",
+        label: "Automation accounts",
+        icon: Bot,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/privilege-plan",
+        label: "Privilege plan",
+        icon: ListChecks,
         permission: canReadKeyInventory,
       },
     ],

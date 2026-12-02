@@ -19,6 +19,7 @@ import {
 } from "../lib/cryptoEstate";
 import { Badge, Panel, StateMessage } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
+import { AccessTab } from "../components/AccessTab";
 import {
   CryptoError,
   CustodyBadge,
@@ -255,6 +256,10 @@ export default function CryptoKeyDetail() {
                 )}
               </div>
             </div>
+          </Panel>
+
+          <Panel title="Access" subtitle="Who and what can reach this key">
+            <AccessTab type="crypto_asset" id={id} />
           </Panel>
 
           <Panel

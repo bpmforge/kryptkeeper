@@ -1,0 +1,58 @@
+# W43-16: a hardened Linux host for the account-access proof. sshd with
+# PermitRootLogin no and key-only auth; sudo with `Defaults requiretty`;
+# nginx master as root with a root-owned 0600 key. Two wide accounts
+# (kkroot, kkboot) hold NOPASSWD: ALL, which is the situation the proof
+# measures. Public keys arrive per run as files in /keys (never baked in).
+FROM docker.io/library/ubuntu:24.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        openssh-server sudo nginx openssl iproute2 procps acl ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /var/run/sshd /etc/nginx/ssl \
+    && for u in kkroot kkboot; do \
+         useradd -m -s /bin/bash $u && usermod -p '*' $u \
+         && mkdir -p /home/$u/.ssh && chmod 700 /home/$u/.ssh && chown $u:$u /home/$u/.ssh \
+         && printf '%s ALL=(ALL) NOPASSWD: ALL\nDefaults:%s !requiretty\n' $u $u > /etc/sudoers.d/10-$u && chmod 0440 /etc/sudoers.d/10-$u; \
+       done \
+    && printf 'PermitRootLogin no\nPasswordAuthentication no\nKbdInteractiveAuthentication no\n' > /etc/ssh/sshd_config.d/10-kk-hardening.conf \
+    && printf 'Defaults requiretty\n' > /etc/sudoers.d/00-hardening && chmod 0440 /etc/sudoers.d/00-hardening
+RUN openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 3650 \
+        -keyout /etc/nginx/ssl/web.key -out /etc/nginx/ssl/web.crt -subj "/CN=placeholder.kk-acct.local" \
+    && chown root:root /etc/nginx/ssl/web.key /etc/nginx/ssl/web.crt \
+    && chmod 600 /etc/nginx/ssl/web.key && chmod 644 /etc/nginx/ssl/web.crt
+COPY <<'EOS' /etc/nginx/nginx.conf
+user www-data;
+worker_processes 1;
+pid /run/nginx.pid;
+events { worker_connections 64; }
+http {
+  server {
+    listen 443 ssl;
+    ssl_certificate /etc/nginx/ssl/web.crt;
+    ssl_certificate_key /etc/nginx/ssl/web.key;
+    location / { return 200 "ok\n"; }
+  }
+}
+EOS
+COPY <<'EOS' /usr/bin/systemctl
+#!/bin/sh
+case "$1 $2" in
+  "reload nginx") exec /usr/sbin/nginx -s reload ;;
+  *) echo "systemctl-shim: unsupported: $*" >&2; exit 5 ;;
+esac
+EOS
+RUN chmod 755 /usr/bin/systemctl
+COPY <<'EOS' /entrypoint.sh
+#!/bin/sh
+set -e
+tries=0
+while [ ! -f /keys/kkroot.pub ] && [ $tries -lt 60 ]; do tries=$((tries+1)); sleep 1; done
+for u in kkroot kkboot; do install -o $u -g $u -m 600 /keys/$u.pub /home/$u/.ssh/authorized_keys; done
+rm -f /etc/ssh/ssh_host_*_key /etc/ssh/ssh_host_*_key.pub
+ssh-keygen -A >/dev/null
+nginx
+exec /usr/sbin/sshd -D -e
+EOS
+RUN chmod 755 /entrypoint.sh
+EXPOSE 22 443
+ENTRYPOINT ["/entrypoint.sh"]

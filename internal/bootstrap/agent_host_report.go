@@ -5,9 +5,15 @@
 package bootstrap
 
 import (
+	"context"
+	"encoding/json"
 	"time"
 
 	"kryptkeeper/internal/agentdiscovery"
+	"kryptkeeper/internal/btposture"
+	"kryptkeeper/internal/cryptoinventory"
+	cryptohost "kryptkeeper/internal/cryptoinventory/host"
+	"kryptkeeper/internal/logging"
 )
 
 // W34-09: what an agent's host pass says about its own machine, computed by the
@@ -56,6 +62,10 @@ type AgentHostReport struct {
 	PostureCounts   map[string]int  `json:"posture_counts,omitempty"`
 	ListenerCount   int             `json:"listener_count"`
 	ListenersHidden int             `json:"listeners_hidden"`
+	// BluetoothStatus is the status of the Bluetooth block of the last push:
+	// the agent's own collection status, "invalid" when the hub refused the
+	// block, empty when the agent sent none (W43-04).
+	BluetoothStatus string `json:"bluetooth_status,omitempty"`
 }
 
 // agentHostPush is the host-pass part of POST /api/v1/agent/inventory.
@@ -68,6 +78,9 @@ type agentHostPush struct {
 	Files           []agentPushFile       `json:"files"`
 	Listeners       []agentPushListener   `json:"listeners"`
 	ConfigRefs      map[string]string     `json:"config_refs"`
+	// Bluetooth is the agent's own bond and adapter posture (W43, D-352);
+	// absent from an agent that predates it or has not opted in.
+	Bluetooth *btposture.Report `json:"bluetooth,omitempty"`
 }
 
 type agentPushFile struct {
@@ -172,4 +185,91 @@ func buildAgentHostReport(p agentHostPush, now time.Time) AgentHostReport {
 		}
 	}
 	return rep
+}
+
+// bluetoothIngest stores an agent's Bluetooth block in the crypto inventory.
+type bluetoothIngest struct {
+	ingester cryptohost.Ingester
+	audit    AuditProvider
+}
+
+// newBluetoothIngest is nil when the hub runs no crypto inventory: the block
+// is then validated and its status shown, and nothing is stored.
+func newBluetoothIngest(svc *CryptoInventoryService, audit AuditProvider) *bluetoothIngest {
+	if svc == nil || svc.Store == nil {
+		return nil
+	}
+	return &bluetoothIngest{ingester: cryptohost.Ingester{Store: svc.Store, Applied: svc.observeFindings}, audit: audit}
+}
+
+// agentTenant is the tenant an agent was enrolled into: the tenant of the
+// enrollment token it redeemed (W33-24). An agent registered with the shared
+// secret has no token and belongs to the default tenant.
+func agentTenant(store AgentStore, agentID string) string {
+	if agentID == "" {
+		return DefaultTenant
+	}
+	for _, t := range store.listEnrollmentTokens() {
+		if t.RedeemedAgentID == agentID && t.Tenant != "" {
+			return t.Tenant
+		}
+	}
+	return DefaultTenant
+}
+
+func agentNameOf(store AgentStore, agentID string) string {
+	for _, a := range store.list() {
+		if a.ID == agentID {
+			return a.Name
+		}
+	}
+	return agentID
+}
+
+// record validates and ingests the Bluetooth block of a push and
+// returns the status to show. A block that fails validation is ignored, so the
+// rest of the push is still accepted.
+func (b *bluetoothIngest) record(ctx context.Context, store AgentStore, agentID string, r *btposture.Report, now time.Time) string {
+	if r == nil {
+		return ""
+	}
+	if err := r.Validate(); err != nil {
+		logging.Warnf("agent %s: bluetooth block refused: %v", agentID, err)
+		return "invalid"
+	}
+	if b == nil || !cryptohost.Ingestible(r.Status) {
+		return r.Status
+	}
+	tenant := agentTenant(store, agentID)
+	src, stats, err := b.ingester.Ingest(ctx, cryptohost.Agent{ID: agentID, Name: agentNameOf(store, agentID), Tenant: cryptoTenant(tenant)}, *r, now)
+	if err != nil {
+		logging.Warnf("agent %s: bluetooth ingest failed: %v", agentID, err)
+	}
+	b.auditRefresh(ctx, tenant, agentID, src, stats, err)
+	return r.Status
+}
+
+// auditRefresh records one ingest with counts only: no device reference, no
+// adapter detail and no agent name.
+func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID string, src cryptoinventory.Source, stats cryptoinventory.Stats, ingestErr error) {
+	if b.audit == nil || src.ID == "" {
+		return
+	}
+	outcome := AuditOutcomeSuccess
+	if ingestErr != nil {
+		outcome = AuditOutcomeFailure
+	}
+	summary, err := json.Marshal(map[string]any{
+		"provider": src.Provider, "seen": stats.Seen, "added": stats.Added, "retired": stats.Retired, "partial": stats.Partial,
+	})
+	if err != nil {
+		summary = []byte(`{}`)
+	}
+	if err := b.audit.AppendEntry(ctx, AuditEntry{
+		Timestamp: time.Now().UTC().Format(time.RFC3339), Action: "crypto_source.refresh",
+		ActorType: "agent", ActorID: agentID, ResourceType: "crypto_source", ResourceID: src.ID,
+		Outcome: outcome, ChangeSummary: string(summary), Tenant: tenant,
+	}); err != nil {
+		logging.Warnf("crypto source %s: audit append failed: %v", src.ID, err)
+	}
 }

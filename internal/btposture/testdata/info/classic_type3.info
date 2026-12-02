@@ -1,0 +1,12 @@
+[General]
+Name=SecretName-classic3
+Alias=SecretAlias-classic3
+Class=0x240404
+SupportedTechnologies=BR/EDR;
+Trusted=true
+Services=0000110b-0000-1000-8000-00805f9b34fb;
+
+[LinkKey]
+Key=DEADBEEFC1A551000000000000000003
+Type=3
+PINLength=0

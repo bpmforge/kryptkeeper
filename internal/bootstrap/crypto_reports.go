@@ -37,8 +37,9 @@ type CryptoEstateCounts struct {
 	SourcesFailing        int            `json:"sources_failing"`
 }
 
-// EstateCounts returns the counts in scope, or nil when nothing is inventoried
-// and no source is connected, so a report can leave the block out.
+// EstateCounts returns the counts in scope, or nil when nothing is inventoried,
+// no source is connected and no finding is open (account findings (W43-15) stand
+// without any asset), so a report can leave the block out.
 func (s *CryptoInventoryService) EstateCounts(ctx context.Context, scope cryptoinventory.Scope, now time.Time) (*CryptoEstateCounts, error) {
 	assets, err := s.Store.List(ctx, cryptoinventory.Filter{Scope: scope})
 	if err != nil {
@@ -53,7 +54,7 @@ func (s *CryptoInventoryService) EstateCounts(ctx context.Context, scope cryptoi
 		return nil, err
 	}
 	sum := buildCryptoSummary(assets, found, sources, now)
-	if sum.Keys.Total == 0 && sum.Resources.Total == 0 && sum.Secrets.Total == 0 && len(sources) == 0 {
+	if sum.Keys.Total == 0 && sum.Resources.Total == 0 && sum.Secrets.Total == 0 && len(sources) == 0 && sum.Findings.Open == 0 {
 		return nil, nil
 	}
 	return &CryptoEstateCounts{
@@ -310,6 +311,29 @@ func cryptoCBOM(ctx context.Context, svc *CryptoInventoryService, scope cryptoin
 				CryptoProperties: &cbomCryptoProperties{AssetType: "related-crypto-material",
 					RelatedCryptoMaterial: &cbomRelatedCryptoMaterial{Type: "credential", ID: a.NativeID, CreationDate: attrString(a, "created_at")}},
 				Properties: props})
+		case cryptoinventory.KindRadioLink:
+			// Adapters are settings, not material; each bond is the link key a
+			// pairing produced, named by its key agreement (W43-04). Its device
+			// is the salted reference, never an address.
+			if a.Subtype != cryptoinventory.SubtypeBTBond {
+				continue
+			}
+			bomRef := "crypto-asset:" + a.ID
+			ref[a.ID] = bomRef
+			material := &cbomRelatedCryptoMaterial{Type: "key", ID: a.NativeID, Size: cbomKeySize(a.Algorithm)}
+			if a.Algorithm != "" && a.Algorithm != "legacy" {
+				material.AlgorithmRef = "algorithm:" + a.Algorithm
+				if _, ok := algorithms[a.Algorithm]; !ok {
+					c := algorithmAsset(a.Algorithm)
+					c.CryptoProperties.AlgorithmProperties.Primitive = "key-agree"
+					algorithms[a.Algorithm] = c
+				}
+			}
+			props = append(props, cbomProperty{Name: "kryptkeeper:pqc-readiness", Value: orUnknown(a.PQCReadiness)},
+				cbomProperty{Name: "kryptkeeper:strength-bits", Value: strconv.Itoa(a.StrengthBits)},
+				cbomProperty{Name: "kryptkeeper:key-agreement", Value: orUnknown(a.Algorithm)})
+			comps = append(comps, cbomComponent{Type: "cryptographic-asset", BOMRef: bomRef, Name: name,
+				CryptoProperties: &cbomCryptoProperties{AssetType: "related-crypto-material", RelatedCryptoMaterial: material}, Properties: props})
 		case cryptoinventory.KindResource:
 			bomRef := "resource:" + a.ID
 			ref[a.ID] = bomRef

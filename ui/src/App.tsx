@@ -68,6 +68,10 @@ import CloudKeys from "./pages/CloudKeys";
 import CryptoKeyDetail from "./pages/CryptoKeyDetail";
 import DataEncryption from "./pages/DataEncryption";
 import CryptoSources from "./pages/CryptoSources";
+import Bluetooth from "./pages/Bluetooth";
+import AutomationAccounts from "./pages/AutomationAccounts";
+import AutomationAccountDetail from "./pages/AutomationAccountDetail";
+import PrivilegePlan from "./pages/PrivilegePlan";
 import CodeRepositories from "./pages/code/CodeRepositories";
 import CodeRepository from "./pages/code/CodeRepository";
 import InventorySources from "./pages/InventorySources";
@@ -371,6 +375,10 @@ function AppShell() {
             <Route path="/inventory/keys/:id" element={<CryptoKeyDetail />} />
             <Route path="/data-encryption" element={<DataEncryption />} />
             <Route path="/crypto-sources" element={<CryptoSources />} />
+            <Route path="/bluetooth" element={<Bluetooth />} />
+            <Route path="/automation-accounts" element={<AutomationAccounts />} />
+            <Route path="/automation-accounts/:id" element={<AutomationAccountDetail />} />
+            <Route path="/privilege-plan" element={<PrivilegePlan />} />
             <Route path="/code" element={<CodeRepositories />} />
             <Route path="/code/:id" element={<CodeRepository />} />
             <Route path="/inventory-sources" element={<InventorySources />} />

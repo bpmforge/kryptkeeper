@@ -1,0 +1,17 @@
+{
+  "section": {
+    "accounts": 1,
+    "standing_superuser": 1,
+    "hosts_losing_root": 1,
+    "plan_source": "computed",
+    "open_findings": {
+      "account.broader_than_needed": 1,
+      "account.standing_superuser": 1
+    }
+  },
+  "lines": [
+    "Automation accounts: 1, 1 with standing super-admin",
+    "Privilege plan (computed now) removes root from 1 hosts",
+    "Open account findings: broader_than_needed 1, standing_superuser 1"
+  ]
+}

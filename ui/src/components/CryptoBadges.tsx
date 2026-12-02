@@ -18,6 +18,10 @@ export function PreviewBadge() {
   return <Badge tone="info">Preview</Badge>;
 }
 
+export function ExperimentalBadge() {
+  return <Badge tone="warning">Experimental</Badge>;
+}
+
 export function CustodyBadge({ value }: { value?: string }) {
   return <Badge tone={custodyTone(value)}>{custodyLabel(value)}</Badge>;
 }

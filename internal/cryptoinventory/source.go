@@ -25,6 +25,9 @@ const (
 	// ProviderRepository marks a source made by a code-scan upload (W42-11):
 	// it has no collector, no credential and no schedule.
 	ProviderRepository = "repository"
+	// ProviderHost marks a source made by an agent's host report (W43-04): one
+	// per agent, with no collector, no credential and no schedule.
+	ProviderHost = "host"
 )
 
 // Services each provider's collector can read.
@@ -57,6 +60,7 @@ type SourceScope struct {
 	ProjectID      string   `json:"project_id,omitempty"`      // gcp
 	KeyRings       []string `json:"key_rings,omitempty"`       // gcp
 	Repository     string   `json:"repository,omitempty"`      // repository: host/owner/name
+	AgentID        string   `json:"agent_id,omitempty"`        // host: the reporting agent
 	// FromEnvironment marks a read-only source made from the 1.2 variables.
 	FromEnvironment bool `json:"from_environment,omitempty"`
 }
@@ -235,7 +239,7 @@ const sourceSchema = `
 CREATE TABLE IF NOT EXISTS crypto_sources (
     id               TEXT PRIMARY KEY,
     tenant           TEXT NOT NULL DEFAULT '',
-    provider         TEXT NOT NULL CHECK (provider IN ('aws', 'azure', 'gcp', 'repository')),
+    provider         TEXT NOT NULL CHECK (provider IN ('aws', 'azure', 'gcp', 'repository', 'host')),
     name             TEXT NOT NULL,
     scope            TEXT NOT NULL,
     credential_ref   TEXT NOT NULL DEFAULT '',

@@ -16,13 +16,13 @@ import (
 	"time"
 )
 
-// schema mirrors migrations 000389, 000390 and 000393 (000391 is sourceSchema, 000392 and 000395 policySchema) (G-33: every DB-backed store
+// schema mirrors migrations 000389, 000390, 000393 and 000397 (000391 is sourceSchema, 000392 and 000395 policySchema) (G-33: every DB-backed store
 // self-heals its own schema).
 const schema = `
 CREATE TABLE IF NOT EXISTS crypto_assets (
     id               TEXT PRIMARY KEY,
     tenant           TEXT NOT NULL DEFAULT '',
-    kind             TEXT NOT NULL CHECK (kind IN ('key', 'secret', 'protected_resource', 'code_usage')),
+    kind             TEXT NOT NULL CHECK (kind IN ('key', 'secret', 'protected_resource', 'code_usage', 'radio_link')),
     source_id        TEXT NOT NULL,
     native_id        TEXT NOT NULL,
     name             TEXT NOT NULL DEFAULT '',
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS crypto_asset_relations (
     tenant        TEXT NOT NULL DEFAULT '',
     from_type     TEXT NOT NULL,
     from_id       TEXT NOT NULL,
-    relation      TEXT NOT NULL CHECK (relation IN ('protects', 'wraps', 'stored_in', 'used_by', 'same_key_as')),
+    relation      TEXT NOT NULL CHECK (relation IN ('protects', 'wraps', 'stored_in', 'used_by', 'same_key_as', 'paired_with')),
     to_type       TEXT NOT NULL,
     to_id         TEXT NOT NULL,
     source_id     TEXT NOT NULL,

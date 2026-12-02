@@ -77,6 +77,9 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
 | U-65 | Fix subject components on a template for ACME under a name-constrained CA | PKI admin | - |
 | U-66 | Connect an AWS account and see what a key protects (preview) | PKI admin | EXTERNAL |
 | U-67 | Scan a repository and see its findings on the hub (preview) | AppSec engineer | CONFIG |
+| U-68 | See the Bluetooth pairing strength of your Linux hosts (preview) | Security engineer | LAB (agent on a Linux host with a radio) |
+| U-69 | Read which automation accounts hold too much access (preview) | PKI admin | - |
+| U-70 | Generate a privilege plan and read it by host (preview) | PKI admin | - |
 
 ### U-01: Sign in and find your way around
 
@@ -955,6 +958,46 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
   5. `/code/<id>` · panels "Default-branch scans" and "Other refs" · read -> each scan with commit, ref, finding counts and a "Partial" badge where the scan did not read everything
 - **Capture:** the repository list; the repository page with findings; the committed-key banner; the scan lists
 - **States exercised:** `S-code`, `S-code-repo`
+
+### U-68: See the Bluetooth pairing strength of your Linux hosts (preview)
+
+- **Persona / role:** Security engineer (signs in as a PKI admin)
+- **Preconditions:** at least one enrolled Linux agent with the opt-in from `docs/ops/BLUETOOTH_POSTURE.md` (`KRYPTKEEPER_BLUETOOTH_POSTURE=true`, the sudoers line, `NoNewPrivileges=false`) so the hub holds a Bluetooth block. A second agent that has not opted in shows the steps. Capture on a throwaway hub posts an inventory push with a fixture `bluetooth` block (invented device references only); the screens are not from a real adapter.
+- **Flags:** LAB (a real run needs a Linux machine with a radio; see `docs/release/LIVE_RESULTS_BLUETOOTH_v1.5.md`)
+- **Steps:**
+  1. `/bluetooth` ("Bluetooth", Crypto estate group, Preview and Experimental badges) -> totals for Adapters, Bonds and each pairing class
+  2. `/bluetooth` · table "Bluetooth adapters" · read -> Secure Connections supported and enabled, SC-only mode, Debug keys, Minimum key size, findings
+  3. `/bluetooth` · headings per pairing class ("Debug key", "Legacy pairing", "Unauthenticated (Just Works)", "Authenticated, P-256") -> each with a one-line meaning and the bond count
+  4. `/bluetooth` · a bond table · read -> salted Device reference (never a name or address), Technologies, Vendor prefix, Class, Key types, LE key size, approximate First bonded and Last changed, Findings
+  5. `/bluetooth` · panel "Hosts that are not collecting Bluetooth" -> each host with its status and the numbered opt-in steps
+- **Capture:** the page; the adapter table; a pairing group heading; a bond table; the opt-in steps
+- **States exercised:** none yet (add `S-bluetooth` with the next capture run)
+
+### U-69: Read which automation accounts hold too much access (preview)
+
+- **Persona / role:** PKI admin
+- **Preconditions:** credentials used by targets and connectors; for the capture, one marked as a bootstrap credential. Privilege per host appears once scans have run (an API-seeded hub with no scans shows "—" for privilege).
+- **Flags:** -
+- **Steps:**
+  1. `/automation-accounts` ("Automation accounts", Access group, Preview badge) -> panel "Accounts (N)" with a filter "Finding"
+  2. `/automation-accounts` · table "Automation accounts" · read -> Account, Type, Source, Privilege, Hosts, Items, Secret age, Last use, Findings
+  3. `/automation-accounts` · account link · click -> the account page
+  4. `/automation-accounts/<id>` · panel "Bootstrap" -> the countdown, and for an administrator "Mark as bootstrap", "Remove Kryptkeeper's copy now" and "Confirm disabled at source"
+- **Capture:** the list; the table; the account page; the bootstrap panel
+- **States exercised:** none yet (add `S-automation-accounts` with the next capture run)
+
+### U-70: Generate a privilege plan and read it by host (preview)
+
+- **Persona / role:** PKI admin (generating needs `discovery.manage` besides `report.read` and `credential.list`)
+- **Preconditions:** at least one target that uses an account; a scan first for useful content (the plan reads what scans recorded)
+- **Flags:** -
+- **Steps:**
+  1. `/privilege-plan` ("Privilege plan", Access group, Preview badge) -> the note "Report only: Kryptkeeper 1.5 never applies this plan" and an empty state "No privilege plan yet"
+  2. button "Generate plan" -> "Privilege plan generated"; panel "Snapshots (N)" with Created, By, Accounts, Hosts, Standing super-admin, Hosts losing root and the SHA-256
+  3. button "View plan <id>" -> one panel per host: current and proposed class, items it must reach, "Commands to review and run yourself", Removals, Guidance
+  4. buttons "Export JSON", "Export CSV", "Export Markdown" -> a file with the same SHA-256
+- **Capture:** empty page; snapshot list; a host panel with commands; the export buttons
+- **States exercised:** none yet (add `S-privilege-plan` with the next capture run)
 
 ## 2. Element claim table
 

@@ -82,6 +82,9 @@ type AccessReviewReport struct {
 	// PrivilegedCredentials lists outbound credentials flagged high-impact
 	// (W34-11), with the hosts they reach.
 	PrivilegedCredentials *PrivilegedCredentialsSummary `json:"privileged_credentials,omitempty"`
+	// AutomationAccounts counts automation accounts, standing super-admin and
+	// what the privilege plan removes (W43-15); omitted when no graph is wired.
+	AutomationAccounts *AutomationAccountsSection `json:"automation_accounts,omitempty"`
 }
 
 type accessReviewDeps struct {
@@ -92,6 +95,8 @@ type accessReviewDeps struct {
 	// creds and targets feed the privileged-credentials section; nil omits it.
 	creds   OutboundCredentialStore
 	targets ManagedTargetStore
+	// automation feeds the automation-accounts section; nil omits it.
+	automation *automationAccountsSource
 }
 
 func accessReviewUsers(a *Authenticator) UserProvider {
@@ -219,6 +224,7 @@ func BuildAccessReport(ctx context.Context, d accessReviewDeps, pd AuthPrincipal
 	report.Truncated = truncated
 	report.Totals.RoleChanges = len(changes)
 	report.PrivilegedCredentials = buildPrivilegedCredentialsSummary(ctx, pd, d.creds, d.targets)
+	report.AutomationAccounts = d.automation.Section(ctx, pd, now)
 	return report, nil
 }
 
@@ -361,7 +367,7 @@ func registerAccessReviewReportHandler(mux *http.ServeMux, auth *Authenticator, 
 			return
 		}
 		now := time.Now().UTC()
-		report, err := BuildAccessReport(r.Context(), accessReviewDeps{auth: auth, users: users, roles: roles, audit: audit, creds: creds, targets: targets},
+		report, err := BuildAccessReport(r.Context(), accessReviewDeps{auth: auth, users: users, roles: roles, audit: audit, creds: creds, targets: targets, automation: automationAccounts},
 			pd, now.AddDate(0, 0, -periodDays), now, now, dormantDays)
 		if err != nil {
 			emitAuditEvent(r, audit, pd.ID, "access_review.report", "access-review", "report", AuditOutcomeFailure)

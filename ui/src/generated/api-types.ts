@@ -2678,6 +2678,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/credentials/{id}/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Mark a credential as bootstrap, or extend it (admin role required)
+         * @description W43-12, D-357. A bootstrap credential is a broad account used once. The first call marks it with an expiry of `expires_in_days` (default 7, 1 to 30) from now. A later call on an active one is an extension: the new expiry may not pass 30 days from when it was first marked. Audited `credential.bootstrap_set` or `credential.bootstrap_extended` with the old and new expiry. When the expiry passes, the hub overwrites its copy of the secret, sets the state to `expired` and Blocks every target that uses the credential with `CREDENTIAL_EXPIRED`. A credential backed by a PAM stores no secret, so only the state and the targets change. The secret is never in a response.
+         */
+        put: operations["setCredentialBootstrap"];
+        post?: never;
+        /**
+         * Remove Kryptkeeper's copy of a bootstrap credential now (admin role required)
+         * @description Same as expiry, early: the stored secret is overwritten, the state becomes `retired` and every target using the credential is Blocked with `CREDENTIAL_EXPIRED`. Audited `credential.bootstrap_retired`. It does not disable the account at its source; confirm that with `POST /credentials/{id}/source-disabled`.
+         */
+        delete: operations["retireCredentialBootstrap"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/credentials/{id}/source-disabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm a bootstrap account is disabled or rotated at its source (admin role required)
+         * @description Only for an expired or retired bootstrap credential. Records who confirmed and when, and clears `account.bootstrap_not_disabled`. Kryptkeeper cannot check this itself. The optional note is kept in the audit record (`credential.source_disabled_confirmed`) only.
+         */
+        post: operations["confirmCredentialSourceDisabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/credentials/{id}/preflight": {
         parameters: {
             query?: never;
@@ -4700,6 +4744,110 @@ export interface paths {
         };
         /** Counts across the crypto estate (preview) */
         get: operations["getCryptoSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Automation accounts and what each reaches (preview)
+         * @description W43-13, D-355. One row per outbound credential in the caller's tenant, with counts of the hosts, connectors, cloud sources and items it reaches. Needs both `report.read` and `credential.list`. Metadata only: no secret or envelope is in any access response. `findings` is empty until account findings are wired in. Audited `access.account.list`.
+         */
+        get: operations["listAccessAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One automation account with its hosts, items and connectors (preview)
+         * @description Audited `access.account.get`. An account of another tenant answers 404.
+         */
+        get: operations["getAccessAccount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which accounts and roles reach one item (preview)
+         * @description Audited `access.item.get`. An item of another tenant answers 404.
+         */
+        get: operations["getItemAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access/privilege-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Privilege plan snapshots of the caller's tenant, newest first (preview)
+         * @description Summaries only, without the plan body. Audited `privilege_plan.list`.
+         */
+        get: operations["listPrivilegePlans"];
+        put?: never;
+        /**
+         * Compute and store a privilege plan snapshot (preview)
+         * @description W43-13, D-356. Computes the least-privilege plan for the caller's tenant and stores it as an immutable draft snapshot with its SHA-256. A new run makes a new snapshot. Needs `report.read`, `credential.list` and `discovery.manage`. Audited `privilege_plan.create` with the counts and the hash.
+         */
+        post: operations["createPrivilegePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/access/privilege-plans/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read or export one privilege plan snapshot (preview)
+         * @description The snapshot is re-hashed on every read; a mismatch answers 500 `plan integrity check failed`. `format=json` (default) returns the record and plan; `csv` has one row per host and item (host, platform, current_class, proposed_class, item_type, item, command_purposes); `md` is a readable report. Every successful read is audited `privilege_plan.export` with the format and hash. A snapshot of another tenant answers 404.
+         */
+        get: operations["getPrivilegePlan"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7108,6 +7256,11 @@ export interface components {
                 listener_count: number;
                 /** @description Listeners whose owning process the agent could not see. */
                 listeners_hidden: number;
+                /**
+                 * @description Status of the agent's last Bluetooth bond collection (W43); absent when the agent sent none. `invalid` means the hub refused the block.
+                 * @enum {string}
+                 */
+                bluetooth_status?: "ok" | "partial" | "disabled" | "not_permitted" | "no_adapter" | "unsupported" | "failed" | "invalid";
             };
         };
         /** @description A certificate observed in CT for an owned domain and absent from the inventory (W24-19). `ours` is true when the issuer is one of this hub's CAs; `revoke_url` then points at the Certificates page, where the operator revokes through the normal (dual-control) dialog. This API never revokes. */
@@ -7268,7 +7421,7 @@ export interface components {
             id?: string;
             tenant?: string;
             /** @enum {string} */
-            kind?: "key" | "secret" | "protected_resource" | "code_usage";
+            kind?: "key" | "secret" | "protected_resource" | "code_usage" | "radio_link";
             source_id?: string;
             /** @description ARN */
             native_id?: string;
@@ -7328,7 +7481,13 @@ export interface components {
             code?: string;
             /** @enum {string} */
             severity?: "critical" | "high" | "medium" | "low" | "info";
+            /** @description The crypto asset id */
             asset_id?: string;
+            /**
+             * @description Absent means crypto_asset
+             * @enum {string}
+             */
+            target_type?: "crypto_asset" | "credential";
             message?: string;
             /** @description Shown on Today (critical and high only) */
             today?: boolean;
@@ -7504,6 +7663,16 @@ export interface components {
             max_rotation_days?: number;
             secret_max_age_days?: number;
             import_expiry_window_days?: number;
+            /** @description Shortest LE encryption key and controller minimum accepted */
+            bt_min_le_key_bytes?: number;
+            /** @description Policy asks for Secure-Connections-only mode */
+            bt_require_sc_only?: boolean;
+            /** @description Days after which an unchanged bond is stale (default 365; 0 turns the check off) */
+            bt_stale_bond_days?: number;
+            /** @description Age after which a local account secret is overdue for rotation (default 365) */
+            account_secret_max_age_days?: number;
+            /** @description Days without successful use after which an account is unused (default 90) */
+            account_unused_days?: number;
             readonly profiles?: string[];
         };
         CryptoSummary: {
@@ -7554,6 +7723,176 @@ export interface components {
                 failed?: number;
                 pending?: number;
             };
+            /** @description Bluetooth adapters and bonds read by agents (preview). Every pairing class key is present, with 0 when empty. */
+            bluetooth?: {
+                adapters: number;
+                bonds: number;
+                by_pairing_class: {
+                    debug: number;
+                    legacy: number;
+                    unauthenticated: number;
+                    authenticated_p256: number;
+                    authenticated_p192: number;
+                    unknown: number;
+                };
+            };
+        };
+        AccessItem: {
+            /** @enum {string} */
+            type: "certificate" | "target_file" | "ssh_key" | "crypto_asset";
+            id: string;
+            label: string;
+            path?: string;
+            owner?: string;
+            group?: string;
+            mode?: string;
+            service_tech?: string;
+            /** @description Process name a scan tied to the file; not an account. */
+            service_name?: string;
+            /** @description Uid of that process when the scan saw it. */
+            service_uid?: number;
+        };
+        AccessHost: {
+            target_id: string;
+            target_name: string;
+            host: string;
+            /** @enum {string} */
+            platform: "linux" | "windows" | "kubernetes" | "other";
+            privilege_class?: string;
+            privilege_mode?: string;
+            checked_at?: string;
+            install_mode?: string;
+            server_type?: string;
+            items: components["schemas"]["AccessItem"][];
+        };
+        AccessAccountSummary: {
+            credential_id: string;
+            name: string;
+            type: string;
+            source: string;
+            privileged: boolean;
+            privileged_reason?: string;
+            secret_changed_at?: string;
+            secret_changed_approx?: boolean;
+            last_used_at?: string;
+            bootstrap_state?: string;
+            bootstrap_expires_at?: string;
+            host_count: number;
+            connector_count: number;
+            crypto_source_count: number;
+            item_count: number;
+            top_privilege_class?: string;
+            /** @description Open account finding codes. Empty until the account findings are wired in. */
+            findings: string[];
+        };
+        AccessAccountDetail: {
+            credential_id: string;
+            name: string;
+            type: string;
+            tenant: string;
+            source: string;
+            privileged: boolean;
+            privileged_reason?: string;
+            secret_changed_at?: string;
+            secret_changed_approx?: boolean;
+            last_used_at?: string;
+            bootstrap_state?: string;
+            bootstrap_expires_at?: string;
+            hosts: components["schemas"]["AccessHost"][];
+            connectors: {
+                kind: string;
+                id: string;
+                name: string;
+                purpose: string;
+            }[];
+            crypto_sources: {
+                source_id: string;
+                provider: string;
+                name: string;
+                asset_count: number;
+            }[];
+            item_count: number;
+            findings: string[];
+        };
+        ItemAccess: {
+            item: components["schemas"]["AccessItem"];
+            accounts: {
+                credential_id: string;
+                name: string;
+                target_id?: string;
+                privilege_class?: string;
+            }[];
+            roles: {
+                role: string;
+                permissions: string[];
+                user_count: number;
+            }[];
+        };
+        PrivilegePlanSummary: {
+            accounts: number;
+            hosts: number;
+            standing_superuser: number;
+            hosts_losing_root: number;
+            items_covered: number;
+            removals: string[];
+        };
+        /** @description The proposal. Text for an operator to review and run; Kryptkeeper runs none of it. */
+        PrivilegePlan: {
+            /** @example 1 */
+            plan_version: number;
+            tenant: string;
+            /** Format: date-time */
+            generated_at: string;
+            hosts: {
+                target_id: string;
+                target_name: string;
+                platform: string;
+                current_credential_id: string;
+                current_class?: string;
+                proposed_account?: string;
+                proposed_class?: string;
+                items: components["schemas"]["AccessItem"][];
+                commands: {
+                    purpose: string;
+                    text: string;
+                }[];
+                removes: string[];
+                guidance: string[];
+                not_lab_proven?: boolean;
+            }[];
+            connectors: {
+                kind: string;
+                id: string;
+                name: string;
+                current_credential_id: string;
+                advice: string;
+                check_with_vendor: boolean;
+            }[];
+            cloud_sources: {
+                source_id: string;
+                provider: string;
+                name: string;
+                credential_id: string;
+                policy_name: string;
+                policy: string;
+                findings: string[];
+            }[];
+            summary: components["schemas"]["PrivilegePlanSummary"];
+        };
+        PrivilegePlanRecord: {
+            id: string;
+            tenant: string;
+            created_by: string;
+            /** Format: date-time */
+            created_at: string;
+            plan_version: number;
+            /** @description Hex SHA-256 of the stored snapshot */
+            sha256: string;
+            /** @enum {string} */
+            status: "draft";
+            summary?: components["schemas"]["PrivilegePlanSummary"];
+            /** @description Present on create and on a single read; absent from the list. */
+            plan?: components["schemas"]["PrivilegePlan"];
         };
         /** @description Cloud key and data-encryption counts from the crypto inventory (preview), scoped to the caller's tenant. Absent when nothing is inventoried. In a posture snapshot they are hub-wide, so the trend has a line for them. */
         CryptoEstateCounts: {
@@ -7727,6 +8066,7 @@ export interface components {
             top_risks?: string[];
             findings?: components["schemas"]["FindingFunnelSummary"];
             privileged_credentials?: components["schemas"]["PrivilegedCredentialsSummary"];
+            automation_accounts?: components["schemas"]["AutomationAccountsSection"];
             crypto_estate?: components["schemas"]["CryptoEstateCounts"];
             code?: components["schemas"]["CodeSummary"];
             /** @description Post-quantum readiness of cloud KMS and SSH keys from the unified key inventory. Omitted for tenant-scoped principals (keys are hub-wide). JSON only; the PDF one-pager does not render it. */
@@ -7845,7 +8185,7 @@ export interface components {
         AcceptedRisk: {
             id?: string;
             /** @enum {string} */
-            target_type?: "certificate" | "ca" | "target_file" | "crypto_asset";
+            target_type?: "certificate" | "ca" | "target_file" | "crypto_asset" | "credential";
             target_id?: string;
             finding_code?: string;
             justification_code?: string;
@@ -7904,6 +8244,7 @@ export interface components {
             /** @description Why key_custody is absent */
             key_custody_note?: string;
             crypto_estate?: components["schemas"]["CryptoEstateCounts"];
+            privilege_plan?: components["schemas"]["EvidencePrivilegePlan"];
             /** @description Every active accepted-risk exception in the caller's scope (tenant-scoped); [] when none. */
             accepted_risks?: components["schemas"]["AcceptedRisk"][];
         };
@@ -7918,7 +8259,7 @@ export interface components {
         };
         ExceptionRequest: {
             /** @enum {string} */
-            target_type: "certificate" | "ca" | "target_file" | "crypto_asset";
+            target_type: "certificate" | "ca" | "target_file" | "crypto_asset" | "credential";
             /** @description Certificate fingerprint */
             target_id: string;
             finding_code: string;
@@ -7931,7 +8272,7 @@ export interface components {
         Exception: {
             id?: string;
             /** @enum {string} */
-            target_type?: "certificate" | "ca" | "target_file" | "crypto_asset";
+            target_type?: "certificate" | "ca" | "target_file" | "crypto_asset" | "credential";
             target_id?: string;
             finding_code?: string;
             justification_code?: string;
@@ -8260,7 +8601,38 @@ export interface components {
                 hosts: string[];
                 /** @description Latest scan of a target that uses the credential. */
                 last_used?: string;
+                secret_changed_at?: string;
+                /** @description True while secret_changed_at is an estimate; say approximately. */
+                secret_changed_approx?: boolean;
+                /** @description The credential's own last use. */
+                last_used_at?: string;
+                bootstrap_state?: string;
             }[];
+        };
+        /** @description Automation accounts, standing super-admin and what the privilege plan removes (W43-15). Plan figures come from the tenant's latest snapshot, or are computed when none is stored. */
+        AutomationAccountsSection: {
+            accounts: number;
+            /** @description Open account.standing_superuser findings. */
+            standing_superuser: number;
+            hosts_losing_root: number;
+            /** @enum {string} */
+            plan_source: "snapshot" | "computed";
+            plan_id?: string;
+            plan_created_at?: string;
+            /** @description Open (not accepted-risk) account findings by code. */
+            open_findings: {
+                [key: string]: number;
+            };
+        };
+        /** @description The tenant's latest privilege plan snapshot and its SHA-256, or a note that there is none. */
+        EvidencePrivilegePlan: {
+            id?: string;
+            created_at?: string;
+            sha256?: string;
+            snapshot?: {
+                [key: string]: unknown;
+            };
+            note?: string;
         };
         AccessReviewReport: {
             /** Format: date-time */
@@ -8281,6 +8653,7 @@ export interface components {
             /** @description Role changes were capped at 5000 rows. */
             truncated?: boolean;
             privileged_credentials?: components["schemas"]["PrivilegedCredentialsSummary"];
+            automation_accounts?: components["schemas"]["AutomationAccountsSection"];
         };
         AccessReviewEntry: components["schemas"]["AccessReviewPrincipal"] & {
             /** @description kind:id, e.g. user:u1 or api_key:kid. */
@@ -15564,6 +15937,246 @@ export interface operations {
             };
         };
     };
+    setCredentialBootstrap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @default 7 */
+                    expires_in_days?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated credential metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            id?: string;
+                            name?: string;
+                            tenant?: string;
+                            source?: string;
+                            bootstrap?: boolean;
+                            bootstrap_marked_at?: string;
+                            bootstrap_expires_at?: string;
+                            /** @enum {string} */
+                            bootstrap_state?: "active" | "expired" | "retired";
+                            source_disabled_confirmed_at?: string;
+                            source_disabled_confirmed_by?: string;
+                        };
+                    };
+                };
+            };
+            /** @description expires_in_days out of range */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The credential has expired or was retired */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credential store not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    retireCredentialBootstrap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The updated credential metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            id?: string;
+                            name?: string;
+                            tenant?: string;
+                            source?: string;
+                            bootstrap?: boolean;
+                            bootstrap_marked_at?: string;
+                            bootstrap_expires_at?: string;
+                            /** @enum {string} */
+                            bootstrap_state?: "active" | "expired" | "retired";
+                            source_disabled_confirmed_at?: string;
+                            source_disabled_confirmed_by?: string;
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not an active bootstrap credential */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credential store not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmCredentialSourceDisabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The updated credential metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            id?: string;
+                            name?: string;
+                            tenant?: string;
+                            source?: string;
+                            bootstrap?: boolean;
+                            bootstrap_marked_at?: string;
+                            bootstrap_expires_at?: string;
+                            /** @enum {string} */
+                            bootstrap_state?: "active" | "expired" | "retired";
+                            source_disabled_confirmed_at?: string;
+                            source_disabled_confirmed_by?: string;
+                        };
+                    };
+                };
+            };
+            /** @description note longer than 500 characters */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credential not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The credential is not an expired or retired bootstrap credential */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Credential store not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     preflightCredential: {
         parameters: {
             query?: never;
@@ -20829,7 +21442,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description `code_usage` lists what code scans found; filter by `source` (a repository id) */
-                kind?: "key" | "secret" | "protected_resource" | "code_usage";
+                kind?: "key" | "secret" | "protected_resource" | "code_usage" | "radio_link";
                 subtype?: string;
                 /** @description Source id */
                 source?: string;
@@ -21005,6 +21618,322 @@ export interface operations {
             };
             /** @description Requires key.manage or report.read */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAccessAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            accounts: components["schemas"]["AccessAccountSummary"][];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read and credential.list */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access data unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAccessAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["AccessAccountDetail"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read and credential.list */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such account in this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access data unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getItemAccess: {
+        parameters: {
+            query: {
+                type: "certificate" | "crypto_asset" | "target_file";
+                id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who can reach the item */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ItemAccess"];
+                    };
+                };
+            };
+            /** @description Unknown type or missing id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read and credential.list */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such item in this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access data unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPrivilegePlans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The snapshots */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            plans: components["schemas"]["PrivilegePlanRecord"][];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read and credential.list */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Privilege plans unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createPrivilegePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stored snapshot with its plan */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["PrivilegePlanRecord"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Privilege plans unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPrivilegePlan: {
+        parameters: {
+            query?: {
+                format?: "json" | "csv" | "md";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The snapshot in the requested format */
+            200: {
+                headers: {
+                    "X-Plan-SHA256"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["PrivilegePlanRecord"];
+                    };
+                    "text/csv": string;
+                    "text/markdown": string;
+                };
+            };
+            /** @description Unknown format */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read and credential.list */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such snapshot in this tenant */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The stored snapshot no longer matches its hash */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Privilege plans unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

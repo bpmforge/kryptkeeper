@@ -7,6 +7,7 @@ package privexec
 import (
 	"context"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
@@ -139,5 +140,77 @@ func TestClassifySudoListing(t *testing.T) {
 		if got, why := classifySudoListing(in); got != want || (got && why == "") {
 			t.Errorf("%q: got %v %q, want %v", in, got, why, want)
 		}
+	}
+}
+
+func TestPreflightPrivilegeClass(t *testing.T) {
+	golden := func(name string) string {
+		b, err := os.ReadFile("testdata/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	cases := []struct {
+		name    string
+		uid     string
+		cfg     Config
+		listing string
+		want    string
+	}{
+		{"uid zero", "0", Config{Mode: ModeNone}, "", ClassRoot},
+		{"root beats sudo rules", "0", Config{Mode: ModeNoPasswd}, "(ALL) NOPASSWD: ALL", ClassRoot},
+		{"no sudo mode", "1001", Config{Mode: ModeNone}, "", ClassNone},
+		{"sudo all", "1001", Config{Mode: ModeNoPasswd}, "User x may run:\n    (ALL) NOPASSWD: ALL", ClassSudoAll},
+		{"shipped raw allowlist is narrow", "1001", Config{Mode: ModeNoPasswd}, golden("sudoers_nopasswd_default.golden"), ClassNone},
+		{"broad globbed cat", "1001", Config{Mode: ModeNoPasswd}, "(root) NOPASSWD: /usr/bin/cat /etc/*, /usr/bin/stat", ClassSudoBroad},
+		{"unreadable listing", "1001", Config{Mode: ModeNoPasswd}, "", ClassNone},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := newFake()
+			f.respond = func(argv []string, _ []byte) ([]byte, error) {
+				switch {
+				case argv[0] == "id" && len(argv) > 1 && argv[1] == "-u":
+					return []byte(c.uid + "\n"), nil
+				case argv[0] == "sudo" && len(argv) == 3 && argv[2] == "-l":
+					return []byte(c.listing), nil
+				}
+				return nil, nil
+			}
+			if got := Preflight(context.Background(), f, c.cfg, RoleScan).PrivilegeClass; got != c.want {
+				t.Fatalf("class = %q, want %q", got, c.want)
+			}
+		})
+	}
+}
+
+func TestPreflightPrivilegeClassHelper(t *testing.T) {
+	const sha = "abc123"
+	run := func(shaOut string, sudoErr error) string {
+		f := newFake()
+		f.respond = func(argv []string, _ []byte) ([]byte, error) {
+			switch argv[0] {
+			case "id":
+				return []byte("1001\n"), nil
+			case "sha256sum":
+				return []byte(shaOut + "  /x\n"), nil
+			case "sudo":
+				if len(argv) > 2 && argv[len(argv)-1] == "version" {
+					return nil, sudoErr
+				}
+			}
+			return nil, nil
+		}
+		return Preflight(context.Background(), f, Config{Mode: ModeHelper, HelperSHA: sha}, RoleScan).PrivilegeClass
+	}
+	if got := run(sha, nil); got != ClassHelper {
+		t.Fatalf("healthy helper = %q", got)
+	}
+	if got := run("deadbeef", nil); got != ClassNone {
+		t.Fatalf("tampered helper = %q", got)
+	}
+	if got := run(sha, errors.New("exit 1")); got != ClassNone {
+		t.Fatalf("helper sudo rule missing = %q", got)
 	}
 }

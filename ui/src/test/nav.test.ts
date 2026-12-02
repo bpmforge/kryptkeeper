@@ -49,6 +49,9 @@ describe("navigation", () => {
       "/reports/change-audit",
       "/history",
       "/crypto-posture",
+      "/bluetooth",
+      "/automation-accounts",
+      "/privilege-plan",
       "/reports/pqc-migration",
       "/reports/algorithm-sunset",
       "/blast-radius",
@@ -105,6 +108,8 @@ describe("navigation", () => {
       "/access-review",
       "/acme",
       "/audit",
+      "/automation-accounts",
+      "/bluetooth",
       "/ceremonies",
       "/code",
       "/crypto-sources",
@@ -114,6 +119,7 @@ describe("navigation", () => {
       "/integrations",
       "/inventory/keys",
       "/policies",
+      "/privilege-plan",
       "/renewal/rollout-groups",
       "/reports/key-custody",
       "/roles",
@@ -141,6 +147,7 @@ describe("navigation", () => {
       "Evidence",
       "Analysis",
       "Crypto estate",
+      "Access",
       "Administration",
     ]);
   });
@@ -152,6 +159,7 @@ describe("navigation", () => {
       "/data-encryption",
       "/crypto-sources",
       "/code",
+      "/bluetooth",
     ]);
     const analysis = navSections.find((s) => s.label === "Analysis");
     expect(analysis?.items.map((i) => i.to)).not.toContain("/inventory/keys");

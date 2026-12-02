@@ -29,6 +29,7 @@ import {
 import { EmptyState } from "../components/EmptyState";
 import { formatDateTime } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
+import { AccessTab } from "../components/AccessTab";
 import { canManageCertificates, useAuthz } from "../lib/auth";
 import { extractList } from "../lib/models";
 import { useCaNames } from "../lib/useResourceNames";
@@ -2424,6 +2425,12 @@ export default function Certificates() {
                       {pemDownloadError}
                     </p>
                   ) : null}
+                </div>
+                <div className="rounded-xl border border-border bg-background/60 p-4">
+                  <AccessTab
+                    type="certificate"
+                    id={selectedCert.fingerprint_sha256}
+                  />
                 </div>
                 <div className="rounded-xl border border-border bg-background/60 p-4 text-sm text-muted-foreground">
                   <div className="font-medium text-foreground">Next actions</div>

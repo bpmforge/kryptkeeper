@@ -864,7 +864,11 @@ func generateToken(bytes int) (string, error) {
 const agentRegisterLimitPerMinute = 30
 
 // registerAgentHandlers wires all /api/v1/agent* routes.
-func registerAgentHandlers(mux routeRegistrar, auth *Authenticator, store AgentStore, auditProvider AuditProvider) {
+func registerAgentHandlers(mux routeRegistrar, auth *Authenticator, store AgentStore, auditProvider AuditProvider, bluetooth ...*bluetoothIngest) {
+	var btIngest *bluetoothIngest // nil-safe: the block is still validated
+	if len(bluetooth) > 0 {
+		btIngest = bluetooth[0]
+	}
 	// W5-07: enrollment is gated — closed by default, secret-based, or
 	// (migration only) explicitly open. Resolved once at registration.
 	enrollmentGate := NewAgentEnrollmentGateFromEnv()
@@ -998,7 +1002,10 @@ func registerAgentHandlers(mux routeRegistrar, auth *Authenticator, store AgentS
 			return
 		}
 		store.setVersion(agentID, sanitizeAgentVersion(r.Header.Get("X-Agent-Version")))
-		store.setHostReport(agentID, buildAgentHostReport(req.agentHostPush, time.Now()))
+		now := time.Now()
+		hostReport := buildAgentHostReport(req.agentHostPush, now)
+		hostReport.BluetoothStatus = btIngest.record(r.Context(), store, agentID, req.Bluetooth, now)
+		store.setHostReport(agentID, hostReport)
 		for _, t := range store.tasksFor(agentID) {
 			if _, existed := before[t.TaskID]; !existed && isInstallTask(t) {
 				publishOperationEvent(DefaultTenant, EventKindInstall, t.TaskID, "queued", nil, "")

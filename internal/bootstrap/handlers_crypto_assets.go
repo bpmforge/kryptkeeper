@@ -318,6 +318,11 @@ type cryptoSummary struct {
 		BySeverity map[string]int `json:"by_severity"`
 		ByCode     map[string]int `json:"by_code"`
 	} `json:"findings"`
+	Bluetooth struct {
+		Adapters       int            `json:"adapters"`
+		Bonds          int            `json:"bonds"`
+		ByPairingClass map[string]int `json:"by_pairing_class"`
+	} `json:"bluetooth"`
 	Sources struct {
 		Total   int `json:"total"`
 		OK      int `json:"ok"`
@@ -362,8 +367,20 @@ func buildCryptoSummary(assets []cryptoinventory.Asset, found []CryptoFinding, s
 	s.Keys.ByCustody, s.Keys.ByQuantum = map[string]int{}, map[string]int{}
 	s.Resources.ByEncryption, s.Resources.ByCustody, s.Resources.BySubtype = map[string]int{}, map[string]int{}, map[string]int{}
 	s.Findings.BySeverity, s.Findings.ByCode = map[string]int{}, map[string]int{}
+	s.Bluetooth.ByPairingClass = map[string]int{}
+	for _, c := range cryptoinventory.BondPairingClasses {
+		s.Bluetooth.ByPairingClass[c] = 0
+	}
 	for _, a := range assets {
 		switch a.Kind {
+		case cryptoinventory.KindRadioLink:
+			switch a.Subtype {
+			case cryptoinventory.SubtypeBTAdapter:
+				s.Bluetooth.Adapters++
+			case cryptoinventory.SubtypeBTBond:
+				s.Bluetooth.Bonds++
+				s.Bluetooth.ByPairingClass[cryptoinventory.BondPairingClass(a.Attributes)]++
+			}
 		case cryptoinventory.KindKey:
 			s.Keys.Total++
 			if a.State == cryptoinventory.StateNotVisible {

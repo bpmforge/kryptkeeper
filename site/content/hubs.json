@@ -240,11 +240,14 @@
       "title": "Access and tenancy",
       "tagline": "Least privilege, reviewed on a schedule.",
       "intro": "Invite people with built-in roles, build custom roles with only the permissions they need, run periodic access reviews, and separate teams or customers with tenants.",
+      "docs": [{"title": "Automation accounts and the privilege plan", "path": "docs/ops/AUTOMATION_ACCOUNTS.md"}],
       "walkthroughs": [
         {"slug": "invite-user", "title": "Invite a user and assign a role", "summary": "Invite someone and give them a built-in role.", "specs": ["U-38"], "thumb": {"spec": "U-38", "n": 5}},
         {"slug": "custom-role", "title": "Create a least-privilege role", "summary": "Build a role with only the permissions a job needs.", "specs": ["U-39"], "thumb": {"spec": "U-39", "n": 8}, "steps": {"U-39": [1, 2, 3, 4, 5, 6, 7, 8, 12]}},
         {"slug": "access-review", "title": "Run an access review", "summary": "Confirm or remove each person's access on a schedule.", "specs": ["U-40"]},
-        {"slug": "tenants", "title": "Turn on multi-tenancy", "summary": "Enable tenants and manage them as a platform admin.", "specs": ["U-41", "U-41b"]}
+        {"slug": "tenants", "title": "Turn on multi-tenancy", "summary": "Enable tenants and manage them as a platform admin.", "specs": ["U-41", "U-41b"]},
+        {"slug": "automation-accounts", "title": "Find the accounts that hold too much access", "summary": "List the accounts Kryptkeeper uses, with privilege, reach, secret age and last use, and open one to see its bootstrap countdown.", "specs": ["U-69"]},
+        {"slug": "privilege-plan", "title": "Generate a privilege plan and read it by host", "summary": "Store an immutable snapshot of the smallest access each host needs, read the commands to review, and export it.", "specs": ["U-70"]}
       ]
     },
     {
@@ -272,13 +275,15 @@
       "docs": [
         {"title": "Key rotation", "path": "docs/ops/KEY_ROTATION.md"},
         {"title": "Cloud KMS", "path": "docs/ops/CLOUD_KMS.md"},
-        {"title": "Scanning source code for cryptography", "path": "docs/ops/CODE_SCANNING.md"}
+        {"title": "Scanning source code for cryptography", "path": "docs/ops/CODE_SCANNING.md"},
+        {"title": "Bluetooth pairing strength", "path": "docs/ops/BLUETOOTH_POSTURE.md"}
       ],
       "walkthroughs": [
         {"slug": "manage-keys", "title": "Generate, back up and rotate keys", "summary": "Run the key lifecycle from the console.", "specs": ["U-48"], "steps": {"U-48": [1, 2, 3, 4, 5, 6, 8, 10, 11]}},
         {"slug": "escrow-recover", "title": "Escrow and recover a root key", "summary": "Open the escrow, recover and BYOK-export actions for a root key, which need two people to complete.", "specs": ["U-49"]},
         {"slug": "cloud-kms", "title": "Review cloud KMS keys", "summary": "See the keys held in your cloud KMS.", "specs": ["U-50"]},
-        {"slug": "code-scanning", "title": "Scan a repository and see its findings", "summary": "Upload a code scan from CI, read the repository's findings on the hub and follow a committed key to the certificate it matches.", "specs": ["U-67"]}
+        {"slug": "code-scanning", "title": "Scan a repository and see its findings", "summary": "Upload a code scan from CI, read the repository's findings on the hub and follow a committed key to the certificate it matches.", "specs": ["U-67"]},
+        {"slug": "bluetooth", "title": "See the pairing strength of your Linux hosts", "summary": "Read each adapter's settings and each bond's key type, grouped by how it was paired, with devices shown only by a salted reference.", "specs": ["U-68"]}
       ]
     },
     {
@@ -294,6 +299,24 @@
         {"slug": "pqc-migration-wave", "title": "Start a post-quantum migration wave", "summary": "Pick the certificates, an ML-DSA template and a target algorithm, then propose the wave for approval.", "specs": ["U-63"]},
         {"slug": "evidence", "title": "Produce compliance evidence", "summary": "Build an evidence pack or CBOM, or schedule it.", "specs": ["U-56"]},
         {"slug": "audit-trail", "title": "Investigate with the audit trail", "summary": "Follow who changed what, and when.", "specs": ["U-57"], "thumbSpec": "U-40"}
+      ]
+    },
+    {
+      "id": "whats-new-1-5",
+      "band": "setup",
+      "cover": {"spec": "U-68"},
+      "title": "What's new in 1.5",
+      "tagline": "See how your Linux hosts pair Bluetooth devices, and which automation accounts hold too much access.",
+      "intro": "Version 1.5 adds two previews, both read-only. The Bluetooth page shows, for each Linux host that opts in, how each bonded device was paired and how strong its stored key is, without ever reading a key, a device name or a full address. The Automation accounts page lists every account Kryptkeeper uses to reach your hosts and services, how much each can do, the age of its secret and its last use, and a privilege plan writes down the smallest access each certificate and key needs. A broad account used for the first scan can be set to expire from Kryptkeeper's store. Kryptkeeper reports and proposes; it changes nothing on a host. These walkthroughs show each screen that exists in the console today.",
+      "docs": [
+        {"title": "Bluetooth pairing strength", "path": "docs/ops/BLUETOOTH_POSTURE.md"},
+        {"title": "Automation accounts and the privilege plan", "path": "docs/ops/AUTOMATION_ACCOUNTS.md"},
+        {"title": "Roadmap", "path": "docs/ROADMAP.md"}
+      ],
+      "walkthroughs": [
+        {"slug": "bluetooth", "title": "See the pairing strength of your Linux hosts", "summary": "Read each adapter's settings and each bond's key type, grouped by how it was paired, with devices shown only by a salted reference.", "specs": ["U-68"]},
+        {"slug": "automation-accounts", "title": "Find the accounts that hold too much access", "summary": "List the accounts Kryptkeeper uses, with privilege, reach, secret age and last use, and open one to see its bootstrap countdown.", "specs": ["U-69"]},
+        {"slug": "privilege-plan", "title": "Generate a privilege plan and read it by host", "summary": "Store an immutable snapshot of the smallest access each host needs, read the commands to review, and export it.", "specs": ["U-70"]}
       ]
     },
     {

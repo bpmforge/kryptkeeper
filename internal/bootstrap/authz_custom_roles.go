@@ -64,6 +64,7 @@ var permissionVocabulary = map[string]bool{
 	"action.propose":      true,
 	"action.approve":      true,
 	"report.read":         true,
+	"credential.list":     true,
 	"audit.read":          true,
 	"discovery.manage":    true,
 	"notification.manage": true,

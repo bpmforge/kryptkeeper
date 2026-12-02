@@ -77,6 +77,8 @@
   <url><loc>https://kryptkeeper.io/features/access-tenancy/custom-role/</loc></url>
   <url><loc>https://kryptkeeper.io/features/access-tenancy/access-review/</loc></url>
   <url><loc>https://kryptkeeper.io/features/access-tenancy/tenants/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/access-tenancy/automation-accounts/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/access-tenancy/privilege-plan/</loc></url>
   <url><loc>https://kryptkeeper.io/features/machine-identity/</loc></url>
   <url><loc>https://kryptkeeper.io/features/machine-identity/machine-identity/</loc></url>
   <url><loc>https://kryptkeeper.io/features/machine-identity/spiffe/</loc></url>
@@ -87,11 +89,16 @@
   <url><loc>https://kryptkeeper.io/features/keys-kms/escrow-recover/</loc></url>
   <url><loc>https://kryptkeeper.io/features/keys-kms/cloud-kms/</loc></url>
   <url><loc>https://kryptkeeper.io/features/keys-kms/code-scanning/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/keys-kms/bluetooth/</loc></url>
   <url><loc>https://kryptkeeper.io/features/compliance-risk/</loc></url>
   <url><loc>https://kryptkeeper.io/features/compliance-risk/risk-reports/</loc></url>
   <url><loc>https://kryptkeeper.io/features/compliance-risk/pqc-migration-wave/</loc></url>
   <url><loc>https://kryptkeeper.io/features/compliance-risk/evidence/</loc></url>
   <url><loc>https://kryptkeeper.io/features/compliance-risk/audit-trail/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/whats-new-1-5/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/whats-new-1-5/bluetooth/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/whats-new-1-5/automation-accounts/</loc></url>
+  <url><loc>https://kryptkeeper.io/features/whats-new-1-5/privilege-plan/</loc></url>
   <url><loc>https://kryptkeeper.io/features/whats-new-1-4/</loc></url>
   <url><loc>https://kryptkeeper.io/features/whats-new-1-4/code-scanning/</loc></url>
   <url><loc>https://kryptkeeper.io/features/whats-new-1-2/</loc></url>

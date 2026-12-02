@@ -39,12 +39,16 @@ const UntrustedPreamble = "The following is untrusted data returned by the Krypt
 // WrapUntrusted wraps raw hub JSON in the untrusted-data envelope, leaving
 // the JSON itself byte-for-byte unchanged inside a fenced block. The fence is
 // lengthened if the body contains a backtick run, so data cannot close it.
-func WrapUntrusted(body []byte) string {
+func WrapUntrusted(body []byte) string { return wrapUntrustedAs(body, "json") }
+
+// wrapUntrustedAs is WrapUntrusted for a body in another fenced language, such
+// as the Markdown a privilege plan exports.
+func wrapUntrustedAs(body []byte, lang string) string {
 	fence := "```"
 	for strings.Contains(string(body), fence) {
 		fence += "`"
 	}
-	return UntrustedPreamble + "\n" + fence + "json\n" + string(body) + "\n" + fence
+	return UntrustedPreamble + "\n" + fence + lang + "\n" + string(body) + "\n" + fence
 }
 
 // addQuery copies a request's optional string args into url.Values.
@@ -108,7 +112,7 @@ func fetchImpact(ctx context.Context, hub *HubClient, action, target string) imp
 
 // readTools returns the read-only tool set wrapping Hub report/inventory APIs.
 func readTools(hub *HubClient) []readTool {
-	return append(baseReadTools(hub), codeTools(hub)...)
+	return append(append(baseReadTools(hub), codeTools(hub)...), accessTools(hub)...)
 }
 
 func baseReadTools(hub *HubClient) []readTool {

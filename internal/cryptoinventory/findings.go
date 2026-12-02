@@ -63,6 +63,28 @@ var CodeFindingCodes = []string{
 	CodeDependencyNoPQCPath, CodeSuppressionNoReason,
 }
 
+// Bluetooth finding codes (W43, D-354): what an agent host's bond records and
+// adapter settings raise on a radio_link asset.
+const (
+	BTDebugKey               = "bt.debug_key"
+	BTDebugKeysEnabled       = "bt.debug_keys_enabled"
+	BTLegacyPairing          = "bt.legacy_pairing"
+	BTUnauthenticatedPairing = "bt.unauthenticated_pairing"
+	BTP192Pairing            = "bt.p192_pairing"
+	BTShortLEKey             = "bt.short_le_key"
+	BTAdapterMinKeySizeLow   = "bt.adapter_min_key_size_low"
+	BTAdapterNoSecureConns   = "bt.adapter_no_secure_connections"
+	BTSCOnlyOff              = "bt.sc_only_off"
+	BTStaleBond              = "bt.stale_bond"
+	BTQuantumVulnerable      = "bt.quantum_vulnerable"
+)
+
+// BluetoothFindingCodes lists every code a radio_link asset can raise.
+var BluetoothFindingCodes = []string{
+	BTDebugKey, BTDebugKeysEnabled, BTLegacyPairing, BTUnauthenticatedPairing, BTP192Pairing, BTShortLEKey,
+	BTAdapterMinKeySizeLow, BTAdapterNoSecureConns, BTSCOnlyOff, BTStaleBond, BTQuantumVulnerable,
+}
+
 // Severities follow docs/design/FINDING_ECONOMICS.md.
 const (
 	SeverityCritical = "critical"
@@ -94,6 +116,11 @@ var severities = map[string]string{
 	CodeHomemadeCrypto: SeverityMedium, CodeWrapperBypass: SeverityMedium, CodeQuantumVulnerable: SeverityInfo,
 	CodePrivateKeyCommitted: SeverityHigh, CodeDependencyDeprecated: SeverityMedium, CodeDependencyNoPQCPath: SeverityInfo,
 	CodeSuppressionNoReason: SeverityMedium,
+
+	BTDebugKey: SeverityCritical, BTDebugKeysEnabled: SeverityHigh, BTLegacyPairing: SeverityHigh,
+	BTUnauthenticatedPairing: SeverityMedium, BTP192Pairing: SeverityMedium, BTShortLEKey: SeverityHigh,
+	BTAdapterMinKeySizeLow: SeverityMedium, BTAdapterNoSecureConns: SeverityMedium, BTSCOnlyOff: SeverityLow,
+	BTStaleBond: SeverityLow, BTQuantumVulnerable: SeverityInfo,
 }
 
 // SeverityOf is the severity of a finding code, "" for an unknown code.
@@ -168,6 +195,8 @@ func Evaluate(a Asset, ctx EvalContext) []Finding {
 	switch a.Kind {
 	case KindCodeUsage:
 		out = append(out, evaluateCodeUsage(a)...)
+	case KindRadioLink:
+		evaluateRadioLink(a, ctx, raise)
 	case KindKey:
 		evaluateKey(a, ctx, profile, raise)
 	case KindResource:

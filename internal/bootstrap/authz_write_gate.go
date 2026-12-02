@@ -132,6 +132,9 @@ var writeRoutes = []writeRoute{
 	// tenant policy decides what counts as a finding, so it is an administrator's.
 	{"/api/v1/crypto/policy", permAdmin},
 	{"/api/v1/crypto/**", "discovery.manage"},
+	// W43-13: the privilege plan POST stores a snapshot of what the estate's
+	// automation accounts reach; the handler also needs report.read and credential.list.
+	{"/api/v1/access/**", "discovery.manage"},
 	// W42-12 (D-346): the one write a code-scanner key may make. Every other
 	// write under /api/v1/code is admin-only by default.
 	{"/api/v1/code/scans", permCodeScanUpload},

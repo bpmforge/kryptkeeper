@@ -1,0 +1,20 @@
+# W43-16: two identical hardened hosts and a hub on this project's own network.
+# run.sh builds the images, generates the keys and env file, and is the only
+# intended entry point.
+name: kk-w43-acct
+
+x-host: &host
+  image: ${TARGET_IMAGE}
+  # A real host's root can read other processes' descriptors (`ss -ltnp`).
+  cap_add: ["SYS_PTRACE"]
+  volumes: ["${ACCT_WORK}/keys:/keys:ro"]
+
+services:
+  web1:
+    <<: *host
+  web2:
+    <<: *host
+  hub:
+    image: ${HUB_IMAGE}
+    env_file: ["${ACCT_WORK}/hub.env"]
+    ports: ["127.0.0.1:${HUB_PORT}:${HUB_PORT}"]

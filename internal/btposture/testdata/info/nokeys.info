@@ -1,0 +1,4 @@
+[General]
+Name=SecretName-nokeys
+Alias=SecretAlias-nokeys
+SupportedTechnologies=BR/EDR;

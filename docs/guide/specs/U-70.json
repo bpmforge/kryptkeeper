@@ -1,0 +1,169 @@
+{
+  "task": "U-70",
+  "title": "Generate a privilege plan and read it by host (preview)",
+  "sourceStory": "STORIES.md#u-70",
+  "persona": "ada.admin (pki-admin)",
+  "steps": [
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/privilege-plan"
+      },
+      "caption": "Open /privilege-plan",
+      "slug": "plan-page",
+      "expect": {
+        "text": "Report only"
+      },
+      "n": 1,
+      "capture": {
+        "file": "docs/guide/screenshots/U-70/01-plan-page.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Generate plan"
+      },
+      "caption": "Click Generate plan",
+      "slug": "plan-generated",
+      "expect": {
+        "text": "Snapshots"
+      },
+      "n": 2,
+      "capture": {
+        "file": "docs/guide/screenshots/U-70/02-plan-generated.png",
+        "annotated": "docs/guide/screenshots/U-70/02-plan-generated-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 1294,
+          "y": 24,
+          "w": 122,
+          "h": 44
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "View plan"
+      },
+      "caption": "Click View on the snapshot",
+      "slug": "plan-by-host",
+      "expect": {
+        "text": "Commands to review and run yourself"
+      },
+      "n": 3,
+      "capture": {
+        "file": "docs/guide/screenshots/U-70/03-plan-by-host.png",
+        "annotated": "docs/guide/screenshots/U-70/03-plan-by-host-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 1314,
+          "y": 372,
+          "w": 62,
+          "h": 44
+        }
+      }
+    },
+    {
+      "action": "find",
+      "target": {
+        "role": "button",
+        "name": "Export JSON"
+      },
+      "caption": "Export the plan as JSON, CSV or Markdown",
+      "slug": "plan-export",
+      "expect": {
+        "role": "button",
+        "name": "Export Markdown"
+      },
+      "n": 4,
+      "capture": {
+        "file": "docs/guide/screenshots/U-70/04-plan-export.png",
+        "annotated": "docs/guide/screenshots/U-70/04-plan-export-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 294,
+          "y": 542,
+          "w": 68,
+          "h": 44
+        }
+      }
+    }
+  ],
+  "lastRun": {
+    "at": "2026-12-02T19:46:18.187Z",
+    "base": "http://127.0.0.1:14190",
+    "theme": "light",
+    "viewport": "1440x900",
+    "task": "U-70",
+    "steps": 4,
+    "shots": 4,
+    "annotated": 3,
+    "blocked": 0,
+    "retries": 0,
+    "errors": [],
+    "finalUrl": "/privilege-plan"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-70/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
+  }
+}

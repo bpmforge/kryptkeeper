@@ -94,6 +94,14 @@ export type CryptoSource = components["schemas"]["CryptoSource"];
 export type CryptoSourceScope = components["schemas"]["CryptoSourceScope"];
 export type CryptoSourceRequest = components["schemas"]["CryptoSourceRequest"];
 export type CryptoSummary = components["schemas"]["CryptoSummary"];
+// W43 access report and privilege plan (preview), straight from the generated types.
+export type AccessAccountSummary = components["schemas"]["AccessAccountSummary"];
+export type AccessAccountDetail = components["schemas"]["AccessAccountDetail"];
+export type AccessHost = components["schemas"]["AccessHost"];
+export type ItemAccess = components["schemas"]["ItemAccess"];
+export type PrivilegePlan = components["schemas"]["PrivilegePlan"];
+export type PrivilegePlanRecord = components["schemas"]["PrivilegePlanRecord"];
+export type ItemAccessType = "certificate" | "crypto_asset" | "target_file";
 export type CryptoAssetDetail = {
   asset?: CryptoAsset;
   relations?: CryptoRelation[];
@@ -105,7 +113,7 @@ export type CryptoAssetPage = {
   next_cursor?: string;
 };
 export type CryptoAssetQuery = {
-  kind?: "key" | "secret" | "protected_resource";
+  kind?: "key" | "secret" | "protected_resource" | "radio_link";
   subtype?: string;
   source?: string;
   custody?: string;
@@ -2196,5 +2204,46 @@ export const api = {
   refreshCryptoSource: (id: string) =>
     fetchJSON<void>(`/crypto/sources/${encodeURIComponent(id)}/refresh`, {
       method: "POST",
+    }),
+
+  // W43 automation accounts, access and privilege plan (preview)
+  accessAccounts: () =>
+    fetchJSON<{ data?: { accounts: AccessAccountSummary[] } }>("/access/accounts"),
+  accessAccount: (id: string) =>
+    fetchJSON<{ data?: AccessAccountDetail }>(
+      `/access/accounts/${encodeURIComponent(id)}`,
+    ),
+  itemAccess: (type: ItemAccessType, id: string) =>
+    fetchJSON<{ data?: ItemAccess }>(`/access/items${queryString({ type, id })}`),
+  privilegePlans: () =>
+    fetchJSON<{ data?: { plans: PrivilegePlanRecord[] } }>(
+      "/access/privilege-plans",
+    ),
+  createPrivilegePlan: () =>
+    fetchJSON<{ data?: PrivilegePlanRecord }>("/access/privilege-plans", {
+      method: "POST",
+    }),
+  privilegePlan: (id: string) =>
+    fetchJSON<{ data?: PrivilegePlanRecord }>(
+      `/access/privilege-plans/${encodeURIComponent(id)}`,
+    ),
+  privilegePlanExport: (id: string, format: "json" | "csv" | "md") =>
+    downloadAuthedFile(
+      `/access/privilege-plans/${encodeURIComponent(id)}${queryString({ format })}`,
+      `privilege-plan-${id}.${format}`,
+    ),
+  setCredentialBootstrap: (id: string, expiresInDays: number) =>
+    fetchJSON<unknown>(`/credentials/${encodeURIComponent(id)}/bootstrap`, {
+      method: "PUT",
+      body: JSON.stringify({ expires_in_days: expiresInDays }),
+    }),
+  retireCredentialBootstrap: (id: string) =>
+    fetchJSON<unknown>(`/credentials/${encodeURIComponent(id)}/bootstrap`, {
+      method: "DELETE",
+    }),
+  confirmCredentialSourceDisabled: (id: string, note: string) =>
+    fetchJSON<unknown>(`/credentials/${encodeURIComponent(id)}/source-disabled`, {
+      method: "POST",
+      body: JSON.stringify(note ? { note } : {}),
     }),
 };

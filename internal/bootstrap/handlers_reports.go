@@ -473,6 +473,8 @@ func registerReportsHandlers(mux *http.ServeMux, auth *Authenticator, certProvid
 		report.KeyCustody, report.KeyCustodyNote = packKeyCustody(r.Context(), pd, keys, auditProvider)
 		report.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
 		report.AcceptedRisks = append(report.AcceptedRisks, cryptoAcceptedRisks(r.Context(), keyInventoryCrypto, findingExceptionStore, cryptoScope(pd), time.Now())...)
+		report.AcceptedRisks = append(report.AcceptedRisks, automationAccounts.credentialAcceptedRisks(r.Context(), findingExceptionStore, cryptoScope(pd), time.Now())...)
+		report.PrivilegePlan = automationAccounts.EvidencePlan(r.Context(), pd.Tenant)
 		sortAcceptedRisks(report.AcceptedRisks)
 
 		// PDF evidence pack (v1.4): branded, auditor-ready.
@@ -1200,6 +1202,9 @@ type ComplianceEvidenceReport struct {
 	// CryptoEstate (W41-10): the cloud key and data-encryption section, scoped
 	// like the rest of the report; nil when no cloud account is inventoried.
 	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
+	// PrivilegePlan (W43-15): the tenant's latest privilege plan snapshot and
+	// its SHA-256, or a note that there is none.
+	PrivilegePlan *EvidencePrivilegePlan `json:"privilege_plan,omitempty"`
 }
 
 type ComplianceControl struct {

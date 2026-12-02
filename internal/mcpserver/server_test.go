@@ -117,6 +117,7 @@ func TestReadTools_AllRegistered(t *testing.T) {
 		"list_certificates", "get_certificate", "search", "crypto_posture",
 		"pqc_migration", "pqc_countdown", "renewal_slo", "compliance_evidence",
 		"list_cas", "ca_health", "blast_radius", "list_crypto_assets", "get_crypto_asset",
+		"list_automation_accounts", "get_privilege_plan",
 	}
 	for _, name := range want {
 		if findHandler(hub, name) == nil {

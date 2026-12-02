@@ -18,6 +18,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"kryptkeeper/internal/btposture"
 )
 
 // Client communicates with the Kryptkeeper Hub agent API.
@@ -201,7 +203,20 @@ func (c *Client) PostInventory(ctx context.Context, certs []DiscoveredCert, endp
 // paths, file ownership and listeners, flattened into the same push so the hub
 // can compute posture. A nil host sends the pre-W34 shape.
 func (c *Client) PostInventoryHost(ctx context.Context, certs []DiscoveredCert, endpoints []Endpoint, host *HostInventory) (int, error) {
+	var bt *btposture.Report
+	if host != nil {
+		bt = host.Bluetooth
+	}
+	return c.PostInventoryBluetooth(ctx, certs, endpoints, host, bt)
+}
+
+// PostInventoryBluetooth is PostInventoryHost plus the W43 Bluetooth block,
+// which is sent whether or not the host pass ran. A nil bt omits the block.
+func (c *Client) PostInventoryBluetooth(ctx context.Context, certs []DiscoveredCert, endpoints []Endpoint, host *HostInventory, bt *btposture.Report) (int, error) {
 	payload := map[string]any{"certs": certs, "endpoints": endpoints}
+	if bt != nil {
+		payload["bluetooth"] = bt
+	}
 	if host != nil {
 		payload["host_scanned"] = host.Scanned
 		payload["privilege_mode"] = host.PrivilegeMode

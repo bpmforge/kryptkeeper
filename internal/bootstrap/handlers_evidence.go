@@ -145,6 +145,10 @@ func renderEvidencePackWithExceptions(ctx context.Context, certProvider Certific
 	// The pack is fleet-wide, like the certificates above (W41-10).
 	report.CryptoEstate = estateCountsIfWired(ctx, cryptoinventory.Scope{All: true}, createdAt)
 	report.AcceptedRisks = append(report.AcceptedRisks, cryptoAcceptedRisks(ctx, keyInventoryCrypto, store, cryptoinventory.Scope{All: true}, createdAt)...)
+	report.AcceptedRisks = append(report.AcceptedRisks, automationAccounts.credentialAcceptedRisks(ctx, store, cryptoinventory.Scope{All: true}, createdAt)...)
+	// The pack is fleet-wide; its plan is the default tenant's, the only one a
+	// pack without a principal can name.
+	report.PrivilegePlan = automationAccounts.EvidencePlan(ctx, DefaultTenant)
 	sortAcceptedRisks(report.AcceptedRisks)
 	pdfBytes, err := renderComplianceEvidencePDF(report, len(result.Items), createdAt)
 	if err != nil {

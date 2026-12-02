@@ -1301,6 +1301,10 @@ components:
               additionalProperties: { type: integer }
             listener_count: { type: integer }
             listeners_hidden: { type: integer, description: Listeners whose owning process the agent could not see. }
+            bluetooth_status:
+              type: string
+              enum: [ok, partial, disabled, not_permitted, no_adapter, unsupported, failed, invalid]
+              description: Status of the agent's last Bluetooth bond collection (W43); absent when the agent sent none. `invalid` means the hub refused the block.
 
     CTFinding:
       type: object
@@ -1479,7 +1483,7 @@ components:
       properties:
         id: { type: string }
         tenant: { type: string }
-        kind: { type: string, enum: [key, secret, protected_resource, code_usage] }
+        kind: { type: string, enum: [key, secret, protected_resource, code_usage, radio_link] }
         source_id: { type: string }
         native_id: { type: string, description: ARN, Azure resource id or Google Cloud resource name }
         name: { type: string }
@@ -1522,7 +1526,8 @@ components:
       properties:
         code: { type: string }
         severity: { type: string, enum: [critical, high, medium, low, info] }
-        asset_id: { type: string }
+        asset_id: { type: string, description: The crypto asset id, or the credential id when target_type is credential }
+        target_type: { type: string, enum: [crypto_asset, credential], description: Absent means crypto_asset }
         message: { type: string }
         today: { type: boolean, description: Shown on Today (critical and high only) }
         tenant: { type: string }
@@ -1668,6 +1673,11 @@ components:
         max_rotation_days: { type: integer, minimum: 30, maximum: 3650 }
         secret_max_age_days: { type: integer, minimum: 7, maximum: 3650 }
         import_expiry_window_days: { type: integer, minimum: 1, maximum: 365 }
+        bt_min_le_key_bytes: { type: integer, description: Shortest LE encryption key and controller minimum accepted, in bytes (default 16) }
+        bt_require_sc_only: { type: boolean, description: Policy asks for Secure-Connections-only mode }
+        bt_stale_bond_days: { type: integer, description: Days after which an unchanged bond is stale (default 365; 0 turns the check off) }
+        account_secret_max_age_days: { type: integer, description: Age after which a local account secret is overdue for rotation (default 365) }
+        account_unused_days: { type: integer, description: Days without successful use after which an account is unused (default 90) }
         profiles: { type: array, items: { type: string }, readOnly: true }
     CryptoSummary:
       type: object
@@ -1709,6 +1719,228 @@ components:
             partial: { type: integer }
             failed: { type: integer }
             pending: { type: integer }
+        bluetooth:
+          type: object
+          description: Bluetooth adapters and bonds read by agents (preview). Every pairing class key is present, with 0 when empty.
+          required: [adapters, bonds, by_pairing_class]
+          properties:
+            adapters: { type: integer }
+            bonds: { type: integer }
+            by_pairing_class:
+              type: object
+              required: [debug, legacy, unauthenticated, authenticated_p256, authenticated_p192, unknown]
+              properties:
+                debug: { type: integer }
+                legacy: { type: integer }
+                unauthenticated: { type: integer }
+                authenticated_p256: { type: integer }
+                authenticated_p192: { type: integer }
+                unknown: { type: integer }
+    AccessItem:
+      type: object
+      required: [type, id, label]
+      properties:
+        type: { type: string, enum: [certificate, target_file, ssh_key, crypto_asset] }
+        id: { type: string }
+        label: { type: string }
+        path: { type: string }
+        owner: { type: string }
+        group: { type: string }
+        mode: { type: string }
+        service_tech: { type: string }
+        service_name: { type: string, description: Process name a scan tied to the file; not an account. }
+        service_uid: { type: integer, description: Uid of that process when the scan saw it. }
+    AccessHost:
+      type: object
+      required: [target_id, target_name, host, platform, items]
+      properties:
+        target_id: { type: string }
+        target_name: { type: string }
+        host: { type: string }
+        platform: { type: string, enum: [linux, windows, kubernetes, other] }
+        privilege_class: { type: string }
+        privilege_mode: { type: string }
+        checked_at: { type: string }
+        install_mode: { type: string }
+        server_type: { type: string }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AccessItem" }
+    AccessAccountSummary:
+      type: object
+      required: [credential_id, name, type, source, privileged, host_count, connector_count, crypto_source_count, item_count, findings]
+      properties:
+        credential_id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        source: { type: string }
+        privileged: { type: boolean }
+        privileged_reason: { type: string }
+        secret_changed_at: { type: string }
+        secret_changed_approx: { type: boolean }
+        last_used_at: { type: string }
+        bootstrap_state: { type: string }
+        bootstrap_expires_at: { type: string }
+        host_count: { type: integer }
+        connector_count: { type: integer }
+        crypto_source_count: { type: integer }
+        item_count: { type: integer }
+        top_privilege_class: { type: string }
+        findings:
+          type: array
+          description: Open account finding codes. Empty until the account findings are wired in.
+          items: { type: string }
+    AccessAccountDetail:
+      type: object
+      required: [credential_id, name, type, tenant, source, privileged, hosts, connectors, crypto_sources, item_count, findings]
+      properties:
+        credential_id: { type: string }
+        name: { type: string }
+        type: { type: string }
+        tenant: { type: string }
+        source: { type: string }
+        privileged: { type: boolean }
+        privileged_reason: { type: string }
+        secret_changed_at: { type: string }
+        secret_changed_approx: { type: boolean }
+        last_used_at: { type: string }
+        bootstrap_state: { type: string }
+        bootstrap_expires_at: { type: string }
+        hosts:
+          type: array
+          items: { $ref: "#/components/schemas/AccessHost" }
+        connectors:
+          type: array
+          items:
+            type: object
+            required: [kind, id, name, purpose]
+            properties:
+              kind: { type: string }
+              id: { type: string }
+              name: { type: string }
+              purpose: { type: string }
+        crypto_sources:
+          type: array
+          items:
+            type: object
+            required: [source_id, provider, name, asset_count]
+            properties:
+              source_id: { type: string }
+              provider: { type: string }
+              name: { type: string }
+              asset_count: { type: integer }
+        item_count: { type: integer }
+        findings:
+          type: array
+          items: { type: string }
+    ItemAccess:
+      type: object
+      required: [item, accounts, roles]
+      properties:
+        item: { $ref: "#/components/schemas/AccessItem" }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [credential_id, name]
+            properties:
+              credential_id: { type: string }
+              name: { type: string }
+              target_id: { type: string }
+              privilege_class: { type: string }
+        roles:
+          type: array
+          items:
+            type: object
+            required: [role, permissions, user_count]
+            properties:
+              role: { type: string }
+              permissions: { type: array, items: { type: string } }
+              user_count: { type: integer }
+    PrivilegePlanSummary:
+      type: object
+      required: [accounts, hosts, standing_superuser, hosts_losing_root, items_covered, removals]
+      properties:
+        accounts: { type: integer }
+        hosts: { type: integer }
+        standing_superuser: { type: integer }
+        hosts_losing_root: { type: integer }
+        items_covered: { type: integer }
+        removals: { type: array, items: { type: string } }
+    PrivilegePlan:
+      type: object
+      description: The proposal. Text for an operator to review and run; Kryptkeeper runs none of it.
+      required: [plan_version, tenant, generated_at, hosts, connectors, cloud_sources, summary]
+      properties:
+        plan_version: { type: integer, example: 1 }
+        tenant: { type: string }
+        generated_at: { type: string, format: date-time }
+        hosts:
+          type: array
+          items:
+            type: object
+            required: [target_id, target_name, platform, current_credential_id, items, commands, removes, guidance]
+            properties:
+              target_id: { type: string }
+              target_name: { type: string }
+              platform: { type: string }
+              current_credential_id: { type: string }
+              current_class: { type: string }
+              proposed_account: { type: string }
+              proposed_class: { type: string }
+              items: { type: array, items: { $ref: "#/components/schemas/AccessItem" } }
+              commands:
+                type: array
+                items:
+                  type: object
+                  required: [purpose, text]
+                  properties:
+                    purpose: { type: string }
+                    text: { type: string }
+              removes: { type: array, items: { type: string } }
+              guidance: { type: array, items: { type: string } }
+              not_lab_proven: { type: boolean }
+        connectors:
+          type: array
+          items:
+            type: object
+            required: [kind, id, name, current_credential_id, advice, check_with_vendor]
+            properties:
+              kind: { type: string }
+              id: { type: string }
+              name: { type: string }
+              current_credential_id: { type: string }
+              advice: { type: string }
+              check_with_vendor: { type: boolean }
+        cloud_sources:
+          type: array
+          items:
+            type: object
+            required: [source_id, provider, name, credential_id, policy_name, policy, findings]
+            properties:
+              source_id: { type: string }
+              provider: { type: string }
+              name: { type: string }
+              credential_id: { type: string }
+              policy_name: { type: string }
+              policy: { type: string }
+              findings: { type: array, items: { type: string } }
+        summary: { $ref: "#/components/schemas/PrivilegePlanSummary" }
+    PrivilegePlanRecord:
+      type: object
+      required: [id, tenant, created_by, created_at, plan_version, sha256, status]
+      properties:
+        id: { type: string }
+        tenant: { type: string }
+        created_by: { type: string }
+        created_at: { type: string, format: date-time }
+        plan_version: { type: integer }
+        sha256: { type: string, description: Hex SHA-256 of the stored snapshot, re-checked on every read }
+        status: { type: string, enum: [draft] }
+        summary: { $ref: "#/components/schemas/PrivilegePlanSummary" }
+        plan:
+          allOf: [{ $ref: "#/components/schemas/PrivilegePlan" }]
+          description: Present on create and on a single read; absent from the list.
     CryptoEstateCounts:
       type: object
       description: >-
@@ -1933,6 +2165,7 @@ components:
         findings:
           $ref: "#/components/schemas/FindingFunnelSummary"
         privileged_credentials: { $ref: "#/components/schemas/PrivilegedCredentialsSummary" }
+        automation_accounts: { $ref: "#/components/schemas/AutomationAccountsSection" }
         crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
         code: { $ref: "#/components/schemas/CodeSummary" }
         key_pqc:
@@ -2086,7 +2319,7 @@ components:
       description: An active accepted-risk exception shown in the evidence pack (W22-32).
       properties:
         id: { type: string }
-        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset] }
+        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset, credential] }
         target_id: { type: string }
         finding_code: { type: string }
         justification_code: { type: string }
@@ -2140,6 +2373,7 @@ components:
           additionalProperties: true
         key_custody_note: { type: string, description: Why key_custody is absent }
         crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
+        privilege_plan: { $ref: "#/components/schemas/EvidencePrivilegePlan" }
         accepted_risks:
           type: array
           description: Every active accepted-risk exception in the caller's scope (tenant-scoped); [] when none.
@@ -2160,7 +2394,7 @@ components:
       type: object
       required: [target_type, target_id, finding_code, justification_code, expires_at]
       properties:
-        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset] }
+        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset, credential] }
         target_id: { type: string, description: Certificate fingerprint, CA id, (target_file) the discovered file id from install_posture.file_id, or (crypto_asset) the crypto asset id; wildcards are refused }
         finding_code: { type: string }
         justification_code:
@@ -2173,7 +2407,7 @@ components:
       type: object
       properties:
         id: { type: string }
-        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset] }
+        target_type: { type: string, enum: [certificate, ca, target_file, crypto_asset, credential] }
         target_id: { type: string }
         finding_code: { type: string }
         justification_code: { type: string }
@@ -2557,6 +2791,37 @@ components:
               set_at: { type: string }
               hosts: { type: array, items: { type: string } }
               last_used: { type: string, description: Latest scan of a target that uses the credential. }
+              secret_changed_at: { type: string }
+              secret_changed_approx: { type: boolean, description: "True while secret_changed_at is an estimate; say approximately." }
+              last_used_at: { type: string, description: The credential's own last use. }
+              bootstrap_state: { type: string }
+    AutomationAccountsSection:
+      type: object
+      description: >-
+        Automation accounts, standing super-admin and what the privilege plan
+        removes (W43-15). Plan figures come from the tenant's latest snapshot, or
+        are computed when none is stored.
+      required: [accounts, standing_superuser, hosts_losing_root, plan_source, open_findings]
+      properties:
+        accounts: { type: integer }
+        standing_superuser: { type: integer, description: Open account.standing_superuser findings. }
+        hosts_losing_root: { type: integer }
+        plan_source: { type: string, enum: [snapshot, computed] }
+        plan_id: { type: string }
+        plan_created_at: { type: string }
+        open_findings:
+          type: object
+          description: Open (not accepted-risk) account findings by code.
+          additionalProperties: { type: integer }
+    EvidencePrivilegePlan:
+      type: object
+      description: The tenant's latest privilege plan snapshot and its SHA-256, or a note that there is none.
+      properties:
+        id: { type: string }
+        created_at: { type: string }
+        sha256: { type: string }
+        snapshot: { type: object, additionalProperties: true }
+        note: { type: string }
     AccessReviewReport:
       type: object
       required: [generated_at, period_start, period_end, dormant_days, principals, role_changes, totals]
@@ -2581,6 +2846,7 @@ components:
             role_changes: { type: integer }
         truncated: { type: boolean, description: "Role changes were capped at 5000 rows." }
         privileged_credentials: { $ref: "#/components/schemas/PrivilegedCredentialsSummary" }
+        automation_accounts: { $ref: "#/components/schemas/AutomationAccountsSection" }
     AccessReviewEntry:
       allOf:
         - $ref: "#/components/schemas/AccessReviewPrincipal"
@@ -8025,6 +8291,155 @@ paths:
         "404": { description: Credential not found }
         "503": { description: Credential store not configured or cannot carry the flag }
 
+  /credentials/{id}/bootstrap:
+    put:
+      operationId: setCredentialBootstrap
+      summary: Mark a credential as bootstrap, or extend it (admin role required)
+      description: >-
+        W43-12, D-357. A bootstrap credential is a broad account used once. The
+        first call marks it with an expiry of `expires_in_days` (default 7, 1 to
+        30) from now. A later call on an active one is an extension: the new
+        expiry may not pass 30 days from when it was first marked. Audited
+        `credential.bootstrap_set` or `credential.bootstrap_extended` with the old
+        and new expiry. When the expiry passes, the hub overwrites its copy of the
+        secret, sets the state to `expired` and Blocks every target that uses the
+        credential with `CREDENTIAL_EXPIRED`. A credential backed by a PAM stores no
+        secret, so only the state and the targets change. The secret is never in a
+        response.
+      tags: [Credentials]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expires_in_days: { type: integer, minimum: 1, maximum: 30, default: 7 }
+      responses:
+        "200":
+          description: The updated credential metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      tenant: { type: string }
+                      source: { type: string }
+                      bootstrap: { type: boolean }
+                      bootstrap_marked_at: { type: string }
+                      bootstrap_expires_at: { type: string }
+                      bootstrap_state: { type: string, enum: [active, expired, retired] }
+                      source_disabled_confirmed_at: { type: string }
+                      source_disabled_confirmed_by: { type: string }
+        "400": { description: expires_in_days out of range, or the extension passes 30 days from when it was marked }
+        "401": { description: Unauthenticated }
+        "403": { description: Admin role required }
+        "404": { description: Credential not found, or in another tenant }
+        "409": { description: The credential has expired or was retired }
+        "503": { description: Credential store not configured }
+    delete:
+      operationId: retireCredentialBootstrap
+      summary: Remove Kryptkeeper's copy of a bootstrap credential now (admin role required)
+      description: >-
+        Same as expiry, early: the stored secret is overwritten, the state becomes
+        `retired` and every target using the credential is Blocked with
+        `CREDENTIAL_EXPIRED`. Audited `credential.bootstrap_retired`. It does not
+        disable the account at its source; confirm that with
+        `POST /credentials/{id}/source-disabled`.
+      tags: [Credentials]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: The updated credential metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      tenant: { type: string }
+                      source: { type: string }
+                      bootstrap: { type: boolean }
+                      bootstrap_marked_at: { type: string }
+                      bootstrap_expires_at: { type: string }
+                      bootstrap_state: { type: string, enum: [active, expired, retired] }
+                      source_disabled_confirmed_at: { type: string }
+                      source_disabled_confirmed_by: { type: string }
+        "401": { description: Unauthenticated }
+        "403": { description: Admin role required }
+        "404": { description: Credential not found, or in another tenant }
+        "409": { description: Not an active bootstrap credential }
+        "503": { description: Credential store not configured }
+
+  /credentials/{id}/source-disabled:
+    post:
+      operationId: confirmCredentialSourceDisabled
+      summary: Confirm a bootstrap account is disabled or rotated at its source (admin role required)
+      description: >-
+        Only for an expired or retired bootstrap credential. Records who confirmed
+        and when, and clears `account.bootstrap_not_disabled`. Kryptkeeper cannot
+        check this itself. The optional note is kept in the audit record
+        (`credential.source_disabled_confirmed`) only.
+      tags: [Credentials]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, maxLength: 500 }
+      responses:
+        "200":
+          description: The updated credential metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      name: { type: string }
+                      tenant: { type: string }
+                      source: { type: string }
+                      bootstrap: { type: boolean }
+                      bootstrap_marked_at: { type: string }
+                      bootstrap_expires_at: { type: string }
+                      bootstrap_state: { type: string, enum: [active, expired, retired] }
+                      source_disabled_confirmed_at: { type: string }
+                      source_disabled_confirmed_by: { type: string }
+        "400": { description: note longer than 500 characters }
+        "401": { description: Unauthenticated }
+        "403": { description: Admin role required }
+        "404": { description: Credential not found, or in another tenant }
+        "409": { description: The credential is not an expired or retired bootstrap credential }
+        "503": { description: Credential store not configured }
+
   /credentials/{id}/preflight:
     post:
       operationId: preflightCredential
@@ -11680,7 +12095,7 @@ paths:
         start after); `finding` takes a code or `any`.
       tags: [Crypto estate]
       parameters:
-        - { name: kind, in: query, schema: { type: string, enum: [key, secret, protected_resource, code_usage] }, description: "`code_usage` lists what code scans found; filter by `source` (a repository id)" }
+        - { name: kind, in: query, schema: { type: string, enum: [key, secret, protected_resource, code_usage, radio_link] }, description: "`code_usage` lists what code scans found; filter by `source` (a repository id)" }
         - { name: subtype, in: query, schema: { type: string } }
         - { name: source, in: query, schema: { type: string }, description: Source id }
         - { name: custody, in: query, schema: { type: string, enum: [provider_owned, provider_managed, customer_managed, imported, hsm, external] } }
@@ -11789,6 +12204,165 @@ paths:
                   data: { $ref: "#/components/schemas/CryptoSummary" }
         "401": { description: Unauthenticated }
         "403": { description: Requires key.manage or report.read }
+
+  /access/accounts:
+    get:
+      operationId: listAccessAccounts
+      summary: Automation accounts and what each reaches (preview)
+      description: >-
+        W43-13, D-355. One row per outbound credential in the caller's tenant,
+        with counts of the hosts, connectors, cloud sources and items it reaches.
+        Needs both `report.read` and `credential.list`. Metadata only: no secret
+        or envelope is in any access response. `findings` is empty until account
+        findings are wired in. Audited `access.account.list`.
+      tags: [Access]
+      responses:
+        "200":
+          description: The accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [accounts]
+                    properties:
+                      accounts:
+                        type: array
+                        items: { $ref: "#/components/schemas/AccessAccountSummary" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read and credential.list }
+        "503": { description: Access data unavailable }
+
+  /access/accounts/{id}:
+    get:
+      operationId: getAccessAccount
+      summary: One automation account with its hosts, items and connectors (preview)
+      description: Audited `access.account.get`. An account of another tenant answers 404.
+      tags: [Access]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/AccessAccountDetail" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read and credential.list }
+        "404": { description: No such account in this tenant }
+        "503": { description: Access data unavailable }
+
+  /access/items:
+    get:
+      operationId: getItemAccess
+      summary: Which accounts and roles reach one item (preview)
+      description: Audited `access.item.get`. An item of another tenant answers 404.
+      tags: [Access]
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [certificate, crypto_asset, target_file] } }
+        - { name: id, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Who can reach the item
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ItemAccess" }
+        "400": { description: Unknown type or missing id }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read and credential.list }
+        "404": { description: No such item in this tenant }
+        "503": { description: Access data unavailable }
+
+  /access/privilege-plans:
+    get:
+      operationId: listPrivilegePlans
+      summary: Privilege plan snapshots of the caller's tenant, newest first (preview)
+      description: Summaries only, without the plan body. Audited `privilege_plan.list`.
+      tags: [Access]
+      responses:
+        "200":
+          description: The snapshots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [plans]
+                    properties:
+                      plans:
+                        type: array
+                        items: { $ref: "#/components/schemas/PrivilegePlanRecord" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read and credential.list }
+        "503": { description: Privilege plans unavailable }
+    post:
+      operationId: createPrivilegePlan
+      summary: Compute and store a privilege plan snapshot (preview)
+      description: >-
+        W43-13, D-356. Computes the least-privilege plan for the caller's tenant and
+        stores it as an immutable draft snapshot with its SHA-256. A new run makes a
+        new snapshot. Needs `report.read`, `credential.list` and `discovery.manage`.
+        Audited `privilege_plan.create` with the counts and the hash.
+      tags: [Access]
+      responses:
+        "201":
+          description: The stored snapshot with its plan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/PrivilegePlanRecord" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read, credential.list and discovery.manage }
+        "503": { description: Privilege plans unavailable }
+
+  /access/privilege-plans/{id}:
+    get:
+      operationId: getPrivilegePlan
+      summary: Read or export one privilege plan snapshot (preview)
+      description: >-
+        The snapshot is re-hashed on every read; a mismatch answers 500 `plan
+        integrity check failed`. `format=json` (default) returns the record and plan;
+        `csv` has one row per host and item (host, platform, current_class,
+        proposed_class, item_type, item, command_purposes); `md` is a readable report.
+        Every successful read is audited `privilege_plan.export` with the format and
+        hash. A snapshot of another tenant answers 404.
+      tags: [Access]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv, md], default: json } }
+      responses:
+        "200":
+          description: The snapshot in the requested format
+          headers:
+            X-Plan-SHA256: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/PrivilegePlanRecord" }
+            text/csv:
+              schema: { type: string }
+            text/markdown:
+              schema: { type: string }
+        "400": { description: Unknown format }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read and credential.list }
+        "404": { description: No such snapshot in this tenant }
+        "500": { description: The stored snapshot no longer matches its hash }
+        "503": { description: Privilege plans unavailable }
 
   /crypto/policy:
     get:

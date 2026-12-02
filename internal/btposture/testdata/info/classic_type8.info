@@ -1,0 +1,12 @@
+[General]
+Name=SecretName-classic8
+Alias=SecretAlias-classic8
+Class=0x240404
+SupportedTechnologies=BR/EDR;
+Trusted=true
+Services=0000110b-0000-1000-8000-00805f9b34fb;
+
+[LinkKey]
+Key=DEADBEEFC1A551000000000000000008
+Type=8
+PINLength=0

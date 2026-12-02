@@ -32,7 +32,12 @@
 //	--generate-trust-store-sudoers  Print the separate, opt-in sudoers drop-in for trust store push
 //	--trust-store-apply  Root half of trust store push (reached only through sudo; see docs/ops/TRUST_STORE_PUSH.md)
 //
+//	--generate-bluetooth-sudoers [--user=<name>]  Print the separate, opt-in sudoers drop-in for Bluetooth posture
+//	--bluetooth-bonds    Root half of Bluetooth posture (reached only through sudo; takes no other argument)
+//
 // Trust store push (W40-03) is off unless KRYPTKEEPER_TRUST_STORE_PUSH=true.
+// Bluetooth posture (W43-03, Linux) is off unless KRYPTKEEPER_BLUETOOTH_POSTURE=true;
+// it also needs the --generate-bluetooth-sudoers drop-in and NoNewPrivileges=false.
 package main
 
 import (
@@ -54,6 +59,7 @@ import (
 	"kryptkeeper/internal/agentclient"
 	"kryptkeeper/internal/agentdiscovery"
 	"kryptkeeper/internal/agentinstall"
+	"kryptkeeper/internal/btposture"
 	"kryptkeeper/internal/metrics"
 )
 
@@ -91,6 +97,20 @@ func main() {
 			os.Exit(0)
 		case "--trust-store-apply":
 			os.Exit(runTrustStoreHelper(os.Stdin, os.Stdout, newTrustApplier(runtime.GOOS)))
+		case "--generate-bluetooth-sudoers":
+			out, err := bluetoothSudoers(btUserFlag(os.Args[1:]))
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			fmt.Print(out)
+			os.Exit(0)
+		case bluetoothBondsArg:
+			if !bluetoothBondsArgsOK(os.Args) {
+				fmt.Fprintln(os.Stderr, bluetoothBondsArg+" takes no other argument")
+				os.Exit(2)
+			}
+			os.Exit(runBluetoothBonds(os.Stdin, os.Stdout, btposture.DefaultPaths()))
 		case "--version":
 			fmt.Printf("kryptkeeper-agent %s (commit %s, built %s)\n", version, commit, date)
 			os.Exit(0)
@@ -240,9 +260,10 @@ func run(ctx context.Context) {
 
 	guard := newRenewGuard()
 	guard.enableHTTP01Preflight(runtime.GOOS, webRoot)
+	bt := newBTCollector(os.Getenv)
 	trust := newTrustPusher(trustStorePushEnabled(os.Getenv), newTrustApplier(runtime.GOOS))
 	for {
-		runCycle(client, guard, disc, scanPaths, configPaths, webRoot, hubRootCAs)
+		runCycle(client, guard, bt, disc, scanPaths, configPaths, webRoot, hubRootCAs)
 		tctx, tcancel := context.WithTimeout(ctx, 5*time.Minute)
 		trust.poll(tctx, client)
 		tcancel()
@@ -254,7 +275,7 @@ func run(ctx context.Context) {
 	}
 }
 
-func runCycle(client *agentclient.Client, guard *renewGuard, disc hostDiscovery, scanPaths, configPaths []string, webRoot string, hubRootCAs *x509.CertPool) {
+func runCycle(client *agentclient.Client, guard *renewGuard, bt *btCollector, disc hostDiscovery, scanPaths, configPaths []string, webRoot string, hubRootCAs *x509.CertPool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -288,8 +309,12 @@ func runCycle(client *agentclient.Client, guard *renewGuard, disc hostDiscovery,
 
 	logging.Infof("discovered %d certificates, %d endpoints", len(certs), len(endpoints))
 
-	if len(certs) > 0 || len(endpoints) > 0 || host != nil {
-		accepted, err := client.PostInventoryHost(ctx, certs, endpoints, host)
+	// Bluetooth posture (W43-03) rides the same push whether or not the host
+	// pass ran. A disabled block alone never triggers a push.
+	btReport := bt.collect(ctx)
+	btWorth := btReport != nil && btReport.Status != btposture.StatusDisabled
+	if len(certs) > 0 || len(endpoints) > 0 || host != nil || btWorth {
+		accepted, err := client.PostInventoryBluetooth(ctx, certs, endpoints, host, btReport)
 		if err != nil {
 			logging.Infof("inventory post error: %v", err)
 		} else {
@@ -603,6 +628,8 @@ Environment=KRYPTKEEPER_AGENT_TOKEN=<token-from-registration>
 # install + web-server reload), set this to false AND install the sudoers
 # drop-in (kryptkeeper-agent --generate-sudoers). Leave true for
 # discovery+renew-only operation.
+# Bluetooth posture (KRYPTKEEPER_BLUETOOTH_POSTURE=true, Linux) also needs
+# NoNewPrivileges=false and the --generate-bluetooth-sudoers drop-in.
 # Trust store push (KRYPTKEEPER_TRUST_STORE_PUSH=true) also needs
 # NoNewPrivileges=false, the --generate-trust-store-sudoers drop-in, and
 # ReadWritePaths for the anchor directory it writes (docs/ops/TRUST_STORE_PUSH.md).

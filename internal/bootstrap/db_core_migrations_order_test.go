@@ -93,6 +93,7 @@ func constructAllSelfHealingStores(t *testing.T) {
 	_ = newOutboundCredentialStoreFromEnv()
 	_ = newAccessReviewStoreFromEnv()
 	_ = newBreakGlassStoreFromEnv()
+	_, _ = accessAPIFromEnv(nil, nil, nil, nil)
 	constructAuditArchiveSchema(t)
 	constructPolicyVersionSchema(t)
 	constructTeamPolicySchema(t)
@@ -196,6 +197,7 @@ func TestStoresSelfHealAfterMigrations(t *testing.T) {
 // missed the ssh-cert, custom-role and outbound-credential stores because
 // nothing forced the list to track the code.
 var selfHealingDDLFiles = map[string]bool{
+	"privilege_plan_store.go":   true,
 	"access_review_campaign.go": true, "agent_store_db.go": true, "approval_store.go": true, "chatops_approval_post.go": true, "breakglass.go": true, "codesign_oidc.go": true, "trust_bundle.go": true, "audit_archive.go": true, "audit_db_provider.go": true, "authorized_issuer_store.go": true,
 	"authz_custom_roles_handlers.go": true, "compliance_attestation.go": true, "config_store.go": true, "handlers_user_prefs.go": true, "connector_store.go": true, "dcv_tracker.go": true,
 	"discovery_db_provider.go": true, "discovery_schedule_store.go": true, "evidence_schedule_store.go": true, "finding_exception_store.go": true, "finding_identity.go": true, "report_schedule_store.go": true,

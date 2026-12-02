@@ -30,6 +30,10 @@ type HostObservations struct {
 	// could not read; stored on the managed target (W34-10).
 	PrivilegeMode   string `json:"privilege_mode,omitempty"`
 	UnreadableCount int    `json:"unreadable_count,omitempty"`
+	// PrivilegeClass is what the account could reach on the host (root,
+	// sudo_all, sudo_broad, helper, none; W43-08). Empty when the probe did
+	// not run, so a failed probe never overwrites an earlier observation.
+	PrivilegeClass string `json:"privilege_class,omitempty"`
 	// FilesScanned distinguishes "no certificate files" (stale rows go) from
 	// "the posture pass did not run" (rows kept).
 	FilesScanned bool       `json:"files_scanned,omitempty"`

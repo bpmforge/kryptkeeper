@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -298,15 +299,18 @@ type vaultLogin struct {
 	SecretID string `json:"secret_id"`
 }
 
-func (r *externalCredentialResolver) fetchVault(ctx context.Context, src CredentialSource, ref ExternalReference) (map[string]string, error) {
+// vaultAPI logs in with the source's own credential and returns the API
+// handle plus the KV mount. The login material is zeroized on return; the
+// handle keeps only the strings it needs for its requests.
+func (r *externalCredentialResolver) vaultAPI(ctx context.Context, src CredentialSource) (*connectors.VaultAPI, string, error) {
 	raw, err := r.local.resolveLocalOnly(ctx, src.CredentialRef)
 	if err != nil {
-		return nil, resolveErr(resolveClassConfig, "credential source %q: its login credential %q could not be read: %v", src.Name, src.CredentialRef, err)
+		return nil, "", resolveErr(resolveClassConfig, "credential source %q: its login credential %q could not be read: %v", src.Name, src.CredentialRef, err)
 	}
 	defer zeroize(raw)
 	var login vaultLogin
 	if err := json.Unmarshal(raw, &login); err != nil || (login.Token == "" && (login.RoleID == "" || login.SecretID == "")) {
-		return nil, resolveErr(resolveClassConfig, `credential source %q: login credential %q must be JSON with "token", or "role_id" and "secret_id"`, src.Name, src.CredentialRef)
+		return nil, "", resolveErr(resolveClassConfig, `credential source %q: login credential %q must be JSON with "token", or "role_id" and "secret_id"`, src.Name, src.CredentialRef)
 	}
 	mk := r.vaultClient
 	if mk == nil {
@@ -314,17 +318,85 @@ func (r *externalCredentialResolver) fetchVault(ctx context.Context, src Credent
 	}
 	client, err := mk(src.Config)
 	if err != nil {
-		return nil, resolveErr(resolveClassConfig, "credential source %q: %v", src.Name, err)
+		return nil, "", resolveErr(resolveClassConfig, "credential source %q: %v", src.Name, err)
 	}
-	version, _ := strconv.Atoi(ref.Reference["version"])
 	mount := strings.Trim(src.Config.Mount, "/")
 	if mount == "" {
 		mount = "secret"
 	}
-	api := &connectors.VaultAPI{
+	return &connectors.VaultAPI{
 		Label: "vault_kv2", BaseURL: src.Config.BaseURL, Namespace: src.Config.Namespace,
 		Token: login.Token, RoleID: login.RoleID, SecretID: login.SecretID, AppRoleMount: src.Config.AppRoleMount, Client: client,
+	}, mount, nil
+}
+
+// secretChangedAt reports when the referenced secret last changed at its
+// source (W43-08, D-358). It reads the KV v2 metadata endpoint only: the data
+// endpoint, and so the secret value, is never requested. A plugin source does
+// not report it, so the answer is empty.
+func (r *externalCredentialResolver) secretChangedAt(ctx context.Context, row externalRow) (string, error) {
+	src, err := r.sources.Get(ctx, row.SourceID)
+	if err != nil {
+		return "", err
 	}
+	if src.Kind != CredentialSourceVaultKV2 {
+		return "", nil
+	}
+	api, mount, err := r.vaultAPI(ctx, src)
+	if err != nil {
+		return "", err
+	}
+	token, err := api.ClientToken(ctx)
+	if err != nil {
+		return "", fmt.Errorf("%s could not be read: %w", src.Name, err)
+	}
+	segs := strings.Split(strings.Trim(row.Ref.Reference["path"], "/"), "/")
+	for i, seg := range segs {
+		segs[i] = url.PathEscape(seg)
+	}
+	raw, err := api.Do(ctx, http.MethodGet, "/v1/"+url.PathEscape(mount)+"/metadata/"+strings.Join(segs, "/"), token, nil)
+	if err != nil {
+		var se *connectors.VaultStatusError
+		if errors.As(err, &se) {
+			return "", fmt.Errorf("%s metadata: HTTP %d", src.Name, se.Status)
+		}
+		return "", fmt.Errorf("%s metadata could not be read", src.Name)
+	}
+	var meta struct {
+		Data struct {
+			UpdatedTime string `json:"updated_time"`
+			Versions    map[string]struct {
+				CreatedTime string `json:"created_time"`
+				UpdatedTime string `json:"updated_time"`
+			} `json:"versions"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		return "", fmt.Errorf("%s: metadata response is not a KV v2 metadata read", src.Name)
+	}
+	stamp := meta.Data.UpdatedTime
+	if v, err := strconv.Atoi(row.Ref.Reference["version"]); err == nil && v > 0 {
+		// A pinned version changed when it was written, not when a later
+		// version replaced it.
+		if ver, ok := meta.Data.Versions[strconv.Itoa(v)]; ok {
+			if stamp = ver.UpdatedTime; stamp == "" {
+				stamp = ver.CreatedTime
+			}
+		}
+	}
+	t, err := time.Parse(time.RFC3339Nano, stamp)
+	if err != nil {
+		return "", nil // metadata without a readable time: unknown, not an error
+	}
+	return t.UTC().Format(time.RFC3339), nil
+}
+
+func (r *externalCredentialResolver) fetchVault(ctx context.Context, src CredentialSource, ref ExternalReference) (map[string]string, error) {
+	api, mount, err := r.vaultAPI(ctx, src)
+	if err != nil {
+		return nil, err
+	}
+	version, _ := strconv.Atoi(ref.Reference["version"])
 	secret, err := api.ReadKV2(ctx, mount, ref.Reference["path"], version)
 	switch {
 	case errors.Is(err, connectors.ErrKV2NotFound):

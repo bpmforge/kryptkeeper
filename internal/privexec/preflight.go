@@ -20,6 +20,15 @@ const (
 	RoleInstall Role = "install"
 )
 
+// Privilege classes a scan records per host (W43-08, D-358).
+const (
+	ClassRoot      = "root"
+	ClassSudoAll   = "sudo_all"
+	ClassSudoBroad = "sudo_broad"
+	ClassHelper    = "helper"
+	ClassNone      = "none"
+)
+
 // Report is what an account can do; every false field has a Missing line.
 type Report struct {
 	SudoPresent   bool     `json:"sudo_present"`
@@ -38,6 +47,10 @@ type Report struct {
 	HighImpactReason string `json:"high_impact_reason,omitempty"`
 	// RequireTTYFix is the sudoers line that clears RequireTTY.
 	RequireTTYFix string `json:"require_tty_fix,omitempty"`
+	sudoText      string // sudo -l listing, kept only to classify; never serialized
+	// PrivilegeClass is what the account can reach on the host: one of the
+	// Class constants. Empty only when the probe could not run.
+	PrivilegeClass string `json:"privilege_class,omitempty"`
 }
 
 var requiredCommands = map[Role][]string{
@@ -49,10 +62,11 @@ var requiredCommands = map[Role][]string{
 // sudo probes itself (not via Wrap) so a failure reports which step broke. The
 // sudo -l parse is best-effort: a missing or unparsable listing adds nothing
 // to Missing.
-func Preflight(ctx context.Context, inner Executor, cfg Config, role Role) Report {
-	var r Report
+func Preflight(ctx context.Context, inner Executor, cfg Config, role Role) (r Report) {
 	miss := func(s string) { r.Missing = append(r.Missing, s) }
 	sudo := cfg.sudo()
+	isRoot := accountIsRoot(ctx, inner)
+	defer func() { r.PrivilegeClass = privilegeClass(isRoot, cfg.Mode, &r) }()
 
 	if _, err := inner.Run(ctx, "sh", "-c", "command -v "+sudo); err == nil {
 		r.SudoPresent = true
@@ -112,6 +126,7 @@ func Preflight(ctx context.Context, inner Executor, cfg Config, role Role) Repor
 	if (cfg.Mode == ModeNoPasswd && r.NoPasswdOK) || (cfg.Mode == ModePassword && r.PasswordOK) {
 		text := sudoListing(ctx, inner, cfg)
 		r.HighImpact, r.HighImpactReason = classifySudoListing(text)
+		r.sudoText = text
 		if cfg.Mode == ModeNoPasswd {
 			r.Missing = append(r.Missing, rawAllowlistGaps(text, role)...)
 		}
@@ -230,4 +245,32 @@ func classifySudoListing(text string) (bool, string) {
 		return true, "sudo allows " + cmd + " on globbed paths"
 	}
 	return false, ""
+}
+
+// accountIsRoot reads the account's uid with one read-only `id -u`. An
+// unreadable answer is "not root": the class then falls to what sudo shows.
+func accountIsRoot(ctx context.Context, inner Executor) bool {
+	out, err := inner.Run(ctx, "id", "-u")
+	return err == nil && strings.TrimSpace(string(out)) == "0"
+}
+
+// privilegeClass maps the probe onto one Class. Root wins over sudo rules; a
+// raw sudo mode is classed by its sudo -l listing; helper mode by whether the
+// pinned helper is present and runnable.
+func privilegeClass(root bool, mode Mode, r *Report) string {
+	switch {
+	case root:
+		return ClassRoot
+	case mode == ModeHelper:
+		if r.HelperPresent && r.HelperSHAOK && r.NoPasswdOK {
+			return ClassHelper
+		}
+	case isSudoAll(r.sudoText):
+		return ClassSudoAll
+	default:
+		if _, broad := broadGlobbedReadWrite(r.sudoText); broad {
+			return ClassSudoBroad
+		}
+	}
+	return ClassNone
 }

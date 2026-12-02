@@ -21,8 +21,11 @@ import (
 // CryptoFinding is a finding as the API shows it.
 type CryptoFinding struct {
 	cryptoinventory.Finding
-	Tenant    string `json:"tenant"`
-	FirstSeen string `json:"first_seen,omitempty"`
+	Tenant string `json:"tenant"`
+	// TargetType is "credential" for an account finding (W43-11, asset_id is
+	// then the credential id); empty means a crypto asset.
+	TargetType string `json:"target_type,omitempty"`
+	FirstSeen  string `json:"first_seen,omitempty"`
 	// Suppressed is true while an accepted-risk exception covers the finding.
 	Suppressed  bool   `json:"suppressed"`
 	ExceptionID string `json:"exception_id,omitempty"`
@@ -65,7 +68,15 @@ func (s *CryptoInventoryService) evaluateAll(ctx context.Context, scope cryptoin
 			out = append(out, CryptoFinding{Finding: f, Tenant: a.Tenant})
 		}
 	}
-	return out, nil
+	return append(out, s.accountFindings(ctx, scope, now)...), nil
+}
+
+// findingTargetType is the exception and identity target type of a finding.
+func (f CryptoFinding) findingTargetType() string {
+	if f.TargetType != "" {
+		return f.TargetType
+	}
+	return cryptoinventory.TargetType
 }
 
 // Findings returns the findings in scope with first-seen dates and exception
@@ -83,7 +94,7 @@ func (s *CryptoInventoryService) Findings(ctx context.Context, scope cryptoinven
 		}
 		covered = make(map[string]FindingException, len(active))
 		for _, e := range active {
-			if e.TargetType == FindingExceptionTargetCryptoAsset {
+			if e.TargetType == FindingExceptionTargetCryptoAsset || e.TargetType == FindingExceptionTargetCredential {
 				covered[findingExceptionKey(e.TargetType, e.TargetID, e.FindingCode)] = e
 			}
 		}
@@ -92,7 +103,7 @@ func (s *CryptoInventoryService) Findings(ctx context.Context, scope cryptoinven
 	if s.identities != nil && len(found) > 0 {
 		ids := make([]string, len(found))
 		for i, f := range found {
-			ids[i] = FindingIdentityID(cryptoTenantStamp(f.Tenant), cryptoinventory.TargetType, f.AssetID, f.Code)
+			ids[i] = FindingIdentityID(cryptoTenantStamp(f.Tenant), f.findingTargetType(), f.AssetID, f.Code)
 		}
 		if bulk, ok := s.identities.(findingIdentityBulk); ok {
 			if first, err = bulk.GetMany(ctx, ids); err != nil {
@@ -103,10 +114,10 @@ func (s *CryptoInventoryService) Findings(ctx context.Context, scope cryptoinven
 	}
 	for i := range found {
 		f := &found[i]
-		if e, ok := covered[findingExceptionKey(cryptoinventory.TargetType, f.AssetID, f.Code)]; ok {
+		if e, ok := covered[findingExceptionKey(f.findingTargetType(), f.AssetID, f.Code)]; ok {
 			f.Suppressed, f.ExceptionID = true, e.ID
 		}
-		f.FirstSeen = first[FindingIdentityID(cryptoTenantStamp(f.Tenant), cryptoinventory.TargetType, f.AssetID, f.Code)].FirstSeen
+		f.FirstSeen = first[FindingIdentityID(cryptoTenantStamp(f.Tenant), f.findingTargetType(), f.AssetID, f.Code)].FirstSeen
 	}
 	rank := map[string]int{cryptoinventory.SeverityCritical: 0, cryptoinventory.SeverityHigh: 1, cryptoinventory.SeverityMedium: 2,
 		cryptoinventory.SeverityLow: 3, cryptoinventory.SeverityInfo: 4}
@@ -138,7 +149,7 @@ func (s *CryptoInventoryService) observeFindings(ctx context.Context, src crypto
 	}
 	keys := make([]FindingKey, 0, len(found))
 	for _, f := range found {
-		keys = append(keys, FindingKey{Tenant: cryptoTenantStamp(f.Tenant), TargetType: cryptoinventory.TargetType, TargetID: f.AssetID, Code: f.Code})
+		keys = append(keys, FindingKey{Tenant: cryptoTenantStamp(f.Tenant), TargetType: f.findingTargetType(), TargetID: f.AssetID, Code: f.Code})
 	}
 	observeFindingIdentities(ctx, s.identities, keys)
 }

@@ -761,6 +761,10 @@ export type AgentHostReport = {
   posture_counts?: Record<string, number>;
   listener_count: number;
   listeners_hidden: number;
+  // W43-04: the Bluetooth block's status of the last push (ok, partial,
+  // disabled, not_permitted, no_adapter, unsupported, failed, invalid); empty
+  // when the agent sent none. Not in the OpenAPI schema yet.
+  bluetooth_status?: string;
 };
 
 // Multi-tenancy (v2.2)

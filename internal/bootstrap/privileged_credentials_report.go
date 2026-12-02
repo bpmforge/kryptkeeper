@@ -27,6 +27,16 @@ type PrivilegedCredentialRow struct {
 	Hosts  []string `json:"hosts"`
 	// LastUsed is the latest scan of a target that uses the credential.
 	LastUsed string `json:"last_used,omitempty"`
+	// SecretChangedAt is when the secret last changed (W43-15); when
+	// SecretChangedApprox is true the date is an estimate (the row's update
+	// time), not a recorded rotation, and a reader must say "approximately".
+	SecretChangedAt     string `json:"secret_changed_at,omitempty"`
+	SecretChangedApprox bool   `json:"secret_changed_approx,omitempty"`
+	// LastUsedAt is the credential's own last use, as the access API shows it.
+	LastUsedAt string `json:"last_used_at,omitempty"`
+	// BootstrapState is the bootstrap lifecycle state, empty for a credential
+	// that is not a bootstrap one.
+	BootstrapState string `json:"bootstrap_state,omitempty"`
 }
 
 // PrivilegedCredentialsSummary is the report section.
@@ -80,7 +90,8 @@ func buildPrivilegedCredentialsSummary(ctx context.Context, pd AuthPrincipal, cr
 			continue
 		}
 		row := PrivilegedCredentialRow{ID: m.ID, Name: m.Name, Reason: m.PrivilegedReason, Source: privilegedSource(m.PrivilegedSetBy),
-			SetAt: m.PrivilegedSetAt, Hosts: []string{}}
+			SetAt: m.PrivilegedSetAt, Hosts: []string{}, SecretChangedAt: m.SecretChangedAt, SecretChangedApprox: m.SecretChangedApprox,
+			LastUsedAt: m.LastUsedAt, BootstrapState: m.BootstrapState}
 		for _, t := range byCred[m.ID] {
 			row.Hosts = append(row.Hosts, t.Host)
 			hosts[t.Host] = true

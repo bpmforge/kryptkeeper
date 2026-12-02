@@ -398,6 +398,9 @@ func main() {
 	} else {
 		discoveryProvider = bootstrap.NewDiscoveryProviderFromEnv()
 	}
+	// W43-12 (D-357): destroy expired bootstrap secrets (one synchronous sweep
+	// first) before any job below can resolve one.
+	bootstrap.StartBootstrapExpiry(context.Background(), auditProvider)
 	// W5-12: recurring agentless discovery — opt-in via
 	// KRYPTKEEPER_DISCOVERY_SCAN_INTERVAL; works with any provider.
 	if sched := bootstrap.NewDiscoverySchedulerWithTargetsFromEnv(discoveryProvider, bootstrap.NewManagedTargetStoreFromEnv()); sched != nil {

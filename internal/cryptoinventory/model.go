@@ -23,6 +23,9 @@ const (
 	// KindCodeUsage is a cryptographic use, dependency or key found in source
 	// code by a scan (W42-11, D-346); its native id is the finding fingerprint.
 	KindCodeUsage = "code_usage"
+	// KindRadioLink is a Bluetooth adapter or bond read from an agent's own
+	// host (W43-04, D-352); its native id is hciN or the bond's device reference.
+	KindRadioLink = "radio_link"
 )
 
 // key_match values of a committed private key (W42-11). A key is only ever
@@ -41,6 +44,8 @@ const (
 	// RelationSameKeyAs links a private key committed to a repository to a
 	// certificate that carries the same public key.
 	RelationSameKeyAs = "same_key_as"
+	// RelPairedWith links a Bluetooth bond to the adapter it is bonded on.
+	RelPairedWith = "paired_with"
 )
 
 // Relation end types.
@@ -184,11 +189,11 @@ func checkText(field, v string, max int) error {
 }
 
 func validKind(k string) bool {
-	return k == KindKey || k == KindSecret || k == KindResource || k == KindCodeUsage
+	return k == KindKey || k == KindSecret || k == KindResource || k == KindCodeUsage || k == KindRadioLink
 }
 
 func validRelation(r string) bool {
-	return r == RelProtects || r == RelWraps || r == RelStoredIn || r == RelUsedBy || r == RelationSameKeyAs
+	return r == RelProtects || r == RelWraps || r == RelStoredIn || r == RelUsedBy || r == RelationSameKeyAs || r == RelPairedWith
 }
 
 // validate is the store's gate: a collector bug must fail the refresh rather

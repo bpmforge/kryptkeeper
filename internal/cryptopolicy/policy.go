@@ -239,9 +239,22 @@ type Settings struct {
 	MaxRotationDays            int  `json:"max_rotation_days"`
 	SecretMaxAgeDays           int  `json:"secret_max_age_days"`
 	ImportExpiryWindowDays     int  `json:"import_expiry_window_days"`
+	// Bluetooth (W43-04, D-354): the shortest LE key and controller minimum
+	// accepted, whether Secure-Connections-only mode is required, and the age
+	// after which an unchanged bond is stale.
+	BTMinLEKeyBytes int  `json:"bt_min_le_key_bytes"`
+	BTRequireSCOnly bool `json:"bt_require_sc_only"`
+	BTStaleBondDays int  `json:"bt_stale_bond_days"`
+	// Automation accounts (W43-11, D-355): the age after which a local secret
+	// is overdue for rotation, and the days without use after which an account
+	// is unused.
+	AccountSecretMaxAgeDays int `json:"account_secret_max_age_days"`
+	AccountUnusedDays       int `json:"account_unused_days"`
 }
 
 // DefaultSettings applies to a tenant that has set nothing.
 func DefaultSettings() Settings {
-	return Settings{Profile: ProfileNIST2030, MaxRotationDays: 365, SecretMaxAgeDays: 365, ImportExpiryWindowDays: 30}
+	return Settings{Profile: ProfileNIST2030, MaxRotationDays: 365, SecretMaxAgeDays: 365, ImportExpiryWindowDays: 30,
+		BTMinLEKeyBytes: 16, BTStaleBondDays: 365,
+		AccountSecretMaxAgeDays: 365, AccountUnusedDays: 90}
 }

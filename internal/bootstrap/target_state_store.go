@@ -31,6 +31,9 @@ const (
 	BlockKindRollback = "rollback"
 )
 
+// credentialExpiredFix is the recipe shown on a CREDENTIAL_EXPIRED block.
+const credentialExpiredFix = "Create a replacement credential, point this target at it and re-test it. The block clears once the target no longer uses the expired bootstrap credential."
+
 // TargetState is the per-target scan and block state.
 type TargetState struct {
 	RenewalPrivilegeRequired bool
@@ -201,6 +204,9 @@ func computeTargetBlock(t ManagedTarget, st TargetState, credMode string, credKn
 		return &TargetBlock{Kind: BlockKindRollback, Reason: orDefaultString(st.BlockedReason, "a renewal rollback failed"), Since: st.BlockedAt,
 			Fix: "Check the host's certificate, key and service state by hand, then unblock the target."}
 	}
+	if st.BlockedKind == BlockKindCredentialExpired {
+		return &TargetBlock{Kind: BlockKindCredentialExpired, Reason: orDefaultString(st.BlockedReason, "its bootstrap credential expired"), Since: st.BlockedAt, Fix: credentialExpiredFix}
+	}
 	if t.AutoRenew && st.RenewalPrivilegeRequired && credKnown && credMode == "none" {
 		return &TargetBlock{Kind: BlockKindPrivilege, Reason: "renewal needs root on this host", Fix: privilegeFix(t), Since: st.BlockedAt}
 	}
@@ -226,6 +232,9 @@ func withTargetState(ctx context.Context, store ManagedTargetStore, creds Outbou
 		st, has := states[t.ID]
 		if !has {
 			continue
+		}
+		if st.BlockedKind == BlockKindCredentialExpired && !credentialBlockStillApplies(ctx, creds, t.CredentialRef) {
+			st.BlockedKind = "" // the target moved to another credential; the stored block is stale
 		}
 		out[i].RenewalPrivilegeRequired = st.RenewalPrivilegeRequired
 		out[i].LastPrivilegeMode = st.LastPrivilegeMode
@@ -258,6 +267,13 @@ func (s *RenewalScheduler) withoutBlockedTargets(ctx context.Context, eligible [
 	var out []ManagedTarget
 	for _, t := range eligible {
 		st := states[t.ID]
+		if st.BlockedKind == BlockKindCredentialExpired && !credentialBlockStillApplies(ctx, s.credStore, t.CredentialRef) {
+			if err := ss.ClearTargetBlocked(ctx, t.ID); err != nil {
+				logging.Warnf("renewal scheduler: clearing block on %s: %v", t.ID, err)
+			}
+			s.auditTarget(ctx, t.ID, "target.renewal.unblocked", AuditOutcomeSuccess, "credential block cleared")
+			st.BlockedKind = ""
+		}
 		mode, known := "", false
 		if st.RenewalPrivilegeRequired {
 			mode, known = credentialSudoMode(ctx, s.credStore, t.CredentialRef)

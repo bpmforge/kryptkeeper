@@ -50,6 +50,9 @@ type ExecutiveSummary struct {
 	// Code is the code-scan block (W42-14), scoped to the principal's tenant;
 	// omitted when no repository is connected.
 	Code *CodeSummary `json:"code,omitempty"`
+	// AutomationAccounts is the W43-15 automation-accounts block, scoped to
+	// the principal's tenant; omitted when no access graph is wired.
+	AutomationAccounts *AutomationAccountsSection `json:"automation_accounts,omitempty"`
 }
 
 // executiveTrendDays is the look-back window of the summary's posture trend.
@@ -238,6 +241,7 @@ func registerExecutiveSummaryHandlerWithTrend(mux *http.ServeMux, auth *Authenti
 		summary.PrivilegedCredentials = buildPrivilegedCredentialsSummary(r.Context(), pd, credSources.creds, credSources.targets)
 		summary.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
 		summary.Code = codeSummaryIfWired(r.Context(), cryptoScope(pd))
+		summary.AutomationAccounts = automationAccounts.Section(r.Context(), pd, time.Now())
 		if tenantBypass(pd) {
 			ks := summarizeKeyPQC(collectKeyInventory(r.Context()))
 			summary.KeyPQC = &ks

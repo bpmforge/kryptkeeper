@@ -176,6 +176,7 @@ func renderComplianceEvidencePDF(report ComplianceEvidenceReport, certCount int,
 	}
 
 	renderCryptoEstateSection(pdf, tr, report.CryptoEstate)
+	renderPrivilegePlanSection(pdf, tr, report.PrivilegePlan)
 	renderAcceptedRisksSection(pdf, tr, report.AcceptedRisks)
 	renderKeyCustodySection(pdf, tr, report.KeyCustody, report.KeyCustodyNote)
 
@@ -343,6 +344,11 @@ func renderExecutiveSummaryPDF(s ExecutiveSummary, createdAt time.Time) ([]byte,
 	}
 	if pc := s.PrivilegedCredentials; pc != nil {
 		pdf.CellFormat(0, 6, tr(fmt.Sprintf("Privileged credentials: %d in use on %d hosts", pc.Count, pc.HostCount)), "", 1, "L", false, 0, "")
+	}
+	if a := s.AutomationAccounts; a != nil {
+		for _, line := range automationAccountsLines(*a) {
+			pdf.CellFormat(0, 6, tr(line), "", 1, "L", false, 0, "")
+		}
 	}
 	pdf.Ln(3)
 
@@ -553,4 +559,27 @@ func renderCryptoEstateSection(pdf *fpdf.Fpdf, tr func(string) string, c *Crypto
 	}
 	pdf.MultiCell(0, 5, tr(fmt.Sprintf("Open findings: %d critical · %d high · %d in all. Sources: %d connected, %d failing.",
 		c.OpenCritical, c.OpenHigh, c.OpenFindings, c.Sources, c.SourcesFailing)), "", "L", false)
+}
+
+// renderPrivilegePlanSection prints the snapshot's identity and counts, or the
+// note that there is none. The full snapshot is in the JSON report.
+func renderPrivilegePlanSection(pdf *fpdf.Fpdf, tr func(string) string, p *EvidencePrivilegePlan) {
+	pdf.Ln(4)
+	pdf.SetTextColor(15, 23, 42)
+	pdf.SetFont("Helvetica", "B", 13)
+	pdf.CellFormat(0, 9, tr("Privilege plan snapshot"), "", 1, "L", false, 0, "")
+	pdf.SetFont("Helvetica", "", 9)
+	pdf.SetTextColor(51, 65, 85)
+	if p == nil || p.Snapshot == nil {
+		note := noPrivilegePlanNote
+		if p != nil && p.Note != "" {
+			note = p.Note
+		}
+		pdf.MultiCell(0, 5, tr(note), "", "L", false)
+		return
+	}
+	sum := p.Snapshot.Summary
+	pdf.MultiCell(0, 5, tr(fmt.Sprintf("Snapshot %s, taken %s. SHA-256 %s", p.ID, p.CreatedAt, p.SHA256)), "", "L", false)
+	pdf.MultiCell(0, 5, tr(fmt.Sprintf("%d accounts on %d hosts · %d with standing super-admin · %d hosts lose root",
+		sum.Accounts, sum.Hosts, sum.StandingSuperuser, sum.HostsLosingRoot)), "", "L", false)
 }

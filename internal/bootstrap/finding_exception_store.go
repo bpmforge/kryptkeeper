@@ -42,6 +42,9 @@ const (
 	// FindingExceptionTargetCryptoAsset files an exception against one stored
 	// key, secret or protected resource (W41-07); target_id is crypto_assets.id.
 	FindingExceptionTargetCryptoAsset = "crypto_asset"
+	// FindingExceptionTargetCredential files an exception against one
+	// automation account (W43-11); target_id is outbound_credentials.id.
+	FindingExceptionTargetCredential = "credential"
 )
 
 // FindingException is an accepted-risk exception: a human decision that a
@@ -125,7 +128,7 @@ const findingExceptionSchema = `
 CREATE TABLE IF NOT EXISTS finding_exceptions (
     id                  TEXT PRIMARY KEY,
     target_type         TEXT NOT NULL
-                          CHECK (target_type IN ('certificate', 'ca', 'target_file', 'crypto_asset')),
+                          CHECK (target_type IN ('certificate', 'ca', 'target_file', 'crypto_asset', 'credential')),
     target_id           TEXT NOT NULL,
     finding_code        TEXT NOT NULL,
     justification_code  TEXT NOT NULL
@@ -626,4 +629,35 @@ func (s *sqliteFindingExceptionStore) LookupCryptoAsset(ctx context.Context, id 
 
 func (s *postgresFindingExceptionStore) LookupCryptoAsset(ctx context.Context, id string) (CryptoAssetRef, bool, error) {
 	return lookupCryptoAsset(ctx, s.db, true, id)
+}
+
+// CredentialRef is what exception handling needs to know about an automation account.
+type CredentialRef struct{ ID, Tenant, Name string }
+
+// credentialLookup resolves an outbound_credentials row (metadata columns only).
+type credentialLookup interface {
+	LookupCredential(ctx context.Context, id string) (ref CredentialRef, found bool, err error)
+}
+
+func lookupCredential(ctx context.Context, db *sql.DB, postgres bool, id string) (CredentialRef, bool, error) {
+	ref := CredentialRef{ID: id}
+	err := db.QueryRowContext(ctx, dialectQuery(postgres, `SELECT COALESCE(tenant, ''), name FROM outbound_credentials WHERE id = ?`), id).Scan(&ref.Tenant, &ref.Name)
+	if errors.Is(err, sql.ErrNoRows) {
+		return CredentialRef{}, false, nil
+	}
+	if err != nil {
+		if strings.Contains(err.Error(), "no such table") || strings.Contains(err.Error(), "does not exist") {
+			return CredentialRef{}, false, nil
+		}
+		return CredentialRef{}, false, err
+	}
+	return ref, true, nil
+}
+
+func (s *sqliteFindingExceptionStore) LookupCredential(ctx context.Context, id string) (CredentialRef, bool, error) {
+	return lookupCredential(ctx, s.db, false, id)
+}
+
+func (s *postgresFindingExceptionStore) LookupCredential(ctx context.Context, id string) (CredentialRef, bool, error) {
+	return lookupCredential(ctx, s.db, true, id)
 }

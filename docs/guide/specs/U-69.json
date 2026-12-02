@@ -1,0 +1,162 @@
+{
+  "task": "U-69",
+  "title": "Read which automation accounts hold too much access (preview)",
+  "sourceStory": "STORIES.md#u-69",
+  "persona": "ada.admin (pki-admin)",
+  "steps": [
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/automation-accounts"
+      },
+      "caption": "Open /automation-accounts",
+      "slug": "accounts-list",
+      "expect": {
+        "text": "Secret age"
+      },
+      "n": 1,
+      "capture": {
+        "file": "docs/guide/screenshots/U-69/01-accounts-list.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "find",
+      "target": {
+        "css": "table",
+        "filterText": "Last use"
+      },
+      "caption": "Read privilege (filled in by scans), hosts, items, secret age, last use and findings for each account",
+      "slug": "accounts-table",
+      "expect": {
+        "text": "Findings"
+      },
+      "n": 2,
+      "capture": {
+        "file": "docs/guide/screenshots/U-69/02-accounts-table.png",
+        "annotated": "docs/guide/screenshots/U-69/02-accounts-table-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 265,
+          "y": 343,
+          "w": 1130,
+          "h": 200
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "css": "table a",
+        "filterText": "first-scan"
+      },
+      "caption": "Click the account",
+      "slug": "account-page",
+      "expect": {
+        "text": "Bootstrap"
+      },
+      "n": 3,
+      "capture": {
+        "file": "docs/guide/screenshots/U-69/03-account-page.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "find",
+      "target": {
+        "css": "section,div",
+        "filterText": "A broad account used once"
+      },
+      "caption": "Read the bootstrap countdown and the controls to retire it",
+      "slug": "bootstrap-panel",
+      "expect": {
+        "text": "Remove Kryptkeeper's copy now"
+      },
+      "n": 4,
+      "capture": {
+        "file": "docs/guide/screenshots/U-69/04-bootstrap-panel.png",
+        "annotated": "docs/guide/screenshots/U-69/04-bootstrap-panel-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 1066
+        }
+      }
+    }
+  ],
+  "lastRun": {
+    "at": "2026-12-02T19:45:55.618Z",
+    "base": "http://127.0.0.1:14190",
+    "theme": "light",
+    "viewport": "1440x900",
+    "task": "U-69",
+    "steps": 4,
+    "shots": 4,
+    "annotated": 2,
+    "blocked": 0,
+    "retries": 0,
+    "errors": [],
+    "finalUrl": "/automation-accounts/cred-d44099f195b8ec7873db949a7c5fbf31"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-69/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
+  }
+}

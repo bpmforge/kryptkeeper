@@ -1,0 +1,17 @@
+[General]
+Name=SecretName-le1
+Alias=SecretAlias-le1
+SupportedTechnologies=LE;
+AddressType=static
+Trusted=true
+Services=0000110b-0000-1000-8000-00805f9b34fb;
+
+[IdentityResolvingKey]
+Key=DEADBEEF1DC000000000000000000001
+
+[LongTermKey]
+Key=DEADBEEF17C000000000000000000001
+Authenticated=1
+EncSize=16
+EDiv=0
+Rand=0

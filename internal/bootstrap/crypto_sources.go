@@ -232,6 +232,9 @@ type CryptoInventoryService struct {
 	creds      OutboundCredentialStore
 	exceptions FindingExceptionStore
 	identities FindingIdentityStore
+	// accounts raises the findings of automation accounts (W43-11); nil
+	// leaves only crypto asset findings.
+	accounts accountFindingSource
 }
 
 // NewCryptoInventoryService opens the inventory and builds its runner. A nil
@@ -273,6 +276,7 @@ func NewCryptoInventoryService(audit AuditProvider) (*CryptoInventoryService, er
 		logging.Warnf("crypto findings: identity store unavailable: %v", err)
 		svc.identities = nil
 	}
+	svc.accounts = newAccountFindingsFromEnv(creds)
 	runner.Applied = svc.observeFindings
 	return svc, nil
 }

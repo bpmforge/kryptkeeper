@@ -268,10 +268,22 @@ func recordTargetScanState(ctx context.Context, db *sql.DB, postgres bool, obs *
 	if obs == nil || obs.TargetID == "" || obs.PrivilegeMode == "" {
 		return
 	}
+	now := time.Now().UTC().Format(time.RFC3339)
 	_, err := db.ExecContext(ctx, dialectQuery(postgres,
 		`UPDATE managed_targets SET last_privilege_mode = ?, unreadable_count = ?, last_scanned_at = ? WHERE id = ?`),
-		obs.PrivilegeMode, obs.UnreadableCount, time.Now().UTC().Format(time.RFC3339), obs.TargetID)
+		obs.PrivilegeMode, obs.UnreadableCount, now, obs.TargetID)
 	if err != nil {
 		logging.Infof("host scan state %s: not recorded: %v", obs.TargetID, err)
+		return
+	}
+	if obs.PrivilegeClass == "" {
+		return
+	}
+	// Separate statement: a database that predates the W43-08 columns still
+	// records the mode above.
+	if _, err := db.ExecContext(ctx, dialectQuery(postgres,
+		`UPDATE managed_targets SET last_privilege_class = ?, last_privilege_checked_at = ? WHERE id = ?`),
+		obs.PrivilegeClass, now, obs.TargetID); err != nil {
+		logging.Infof("host scan class %s: not recorded: %v", obs.TargetID, err)
 	}
 }

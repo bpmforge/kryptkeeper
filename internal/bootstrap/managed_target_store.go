@@ -353,6 +353,8 @@ func (s *sqliteManagedTargetStore) EnsureSchema(ctx context.Context) error {
 		// W34-10 (migrations 000342, 000345).
 		"ALTER TABLE managed_targets ADD COLUMN renewal_privilege_required INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE managed_targets ADD COLUMN last_privilege_mode TEXT",
+		"ALTER TABLE managed_targets ADD COLUMN last_privilege_class TEXT",
+		"ALTER TABLE managed_targets ADD COLUMN last_privilege_checked_at TEXT",
 		"ALTER TABLE managed_targets ADD COLUMN unreadable_count INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE managed_targets ADD COLUMN last_scanned_at TEXT",
 		"ALTER TABLE managed_targets ADD COLUMN blocked_kind TEXT",
@@ -444,6 +446,8 @@ func (s *postgresManagedTargetStore) EnsureSchema(ctx context.Context) error {
 		// W34-10 (migrations 000342, 000345).
 		"ALTER TABLE managed_targets ADD COLUMN renewal_privilege_required BOOLEAN NOT NULL DEFAULT FALSE",
 		"ALTER TABLE managed_targets ADD COLUMN last_privilege_mode TEXT",
+		"ALTER TABLE managed_targets ADD COLUMN last_privilege_class TEXT",
+		"ALTER TABLE managed_targets ADD COLUMN last_privilege_checked_at TEXT",
 		"ALTER TABLE managed_targets ADD COLUMN unreadable_count INTEGER NOT NULL DEFAULT 0",
 		"ALTER TABLE managed_targets ADD COLUMN last_scanned_at TEXT",
 		"ALTER TABLE managed_targets ADD COLUMN blocked_kind TEXT",
