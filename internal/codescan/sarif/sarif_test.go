@@ -408,3 +408,26 @@ func TestWriteRejectsUnknownRuleAndNil(t *testing.T) {
 		t.Error("nil result accepted")
 	}
 }
+
+func TestNewOnlyLeavesOutAcceptedFindings(t *testing.T) {
+	rs := loadRules(t)
+	res := &codescan.Result{Findings: []codescan.Finding{
+		{RuleID: "KK0110", Severity: "high", Path: "a.go", Line: 1, BaselineState: codescan.BaselineNew},
+		{RuleID: "KK0110", Severity: "high", Path: "b.go", Line: 1, BaselineState: "unchanged"},
+		{RuleID: "KK0110", Severity: "high", Path: "c.go", Line: 1, BaselineState: codescan.BaselineNew,
+			Suppression: &codescan.Suppression{Reason: "r"}},
+	}}
+	count := func(o Options) int {
+		var doc struct{ Runs []struct{ Results []any } }
+		if err := json.Unmarshal(render(t, res, rs, o), &doc); err != nil {
+			t.Fatal(err)
+		}
+		return len(doc.Runs[0].Results)
+	}
+	if n := count(Options{}); n != 3 {
+		t.Errorf("default keeps every finding: %d", n)
+	}
+	if n := count(Options{NewOnly: true}); n != 1 {
+		t.Errorf("new-only keeps the one new, unsuppressed finding: %d", n)
+	}
+}

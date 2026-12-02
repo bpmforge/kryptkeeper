@@ -55,6 +55,8 @@ const usage = `usage: kryptkeeper-scan code [path] [flags]
   --ca-file FILE        PEM bundle trusted in addition to the system roots, for --upload
   --repo-url URL --commit SHA --ref REF --default-branch NAME   upload metadata
   --allow-partial       exit 0/1 even when part of the tree could not be scanned
+  --sarif-new-only      leave baselined and suppressed findings out of the SARIF
+                        (GitHub code scanning would list them as open alerts)
 
 exit: 0 clean, 1 new findings at or above --fail-on, 2 usage or scan error
 `
@@ -90,7 +92,7 @@ func Main(ctx context.Context, args []string, stdout, stderr io.Writer, version 
 type flags struct {
 	configPath, baseline, formats, outputDir, failOn, profile  string
 	changedSince, hub, caFile, repoURL, commit, ref, defBranch string
-	updateBaseline, doUpload, allowPartial                     bool
+	updateBaseline, doUpload, allowPartial, sarifNewOnly       bool
 }
 
 func run(ctx context.Context, args []string, version string, e env) int {
@@ -112,6 +114,7 @@ func run(ctx context.Context, args []string, version string, e env) int {
 	fs.BoolVar(&f.doUpload, "upload", false, "")
 	fs.StringVar(&f.hub, "hub", "", "")
 	fs.BoolVar(&f.allowPartial, "allow-partial", false, "")
+	fs.BoolVar(&f.sarifNewOnly, "sarif-new-only", false, "")
 	fs.StringVar(&f.caFile, "ca-file", "", "")
 	fs.StringVar(&f.repoURL, "repo-url", "", "")
 	fs.StringVar(&f.commit, "commit", "", "")
@@ -279,7 +282,7 @@ func writeOutputs(e env, f flags, formats []string, res *codescan.Result, rs *ru
 		var err error
 		switch format {
 		case "sarif":
-			err = sarif.Write(&buf, res, rs, sarif.Options{SrcRoot: absRoot})
+			err = sarif.Write(&buf, res, rs, sarif.Options{SrcRoot: absRoot, NewOnly: f.sarifNewOnly})
 		case "cbom":
 			err = codescan.WriteCBOM(&buf, res, codescan.CBOMMeta{Name: filepath.Base(absRoot), Commit: f.commit})
 		case "json":

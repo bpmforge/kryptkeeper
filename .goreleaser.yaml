@@ -368,42 +368,9 @@ dockers:
       - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
     image_templates:
       - "ghcr.io/bpmforge/kryptkeeper-mcp:{{ .Version }}-arm64"
-  - id: kryptkeeper-scan-linux-amd64
-    ids: [kryptkeeper-scan]
-    goos: linux
-    goarch: amd64
-    dockerfile: Dockerfile.scan
-    use: buildx
-    extra_files: [go.mod, go.sum, cmd, internal, sdk, docs/embed.go, docs/openapi.yaml]
-    build_flag_templates:
-      - "--platform=linux/amd64"
-      - "--build-arg=TARGETOS=linux"
-      - "--build-arg=VERSION={{ .Version }}"
-      - "--build-arg=COMMIT={{ .FullCommit }}"
-      - "--build-arg=DATE={{ .Date }}"
-      - "--build-arg=TARGETARCH=amd64"
-      - "--label=org.opencontainers.image.version={{ .Version }}"
-      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
-    image_templates:
-      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-amd64"
-  - id: kryptkeeper-scan-linux-arm64
-    ids: [kryptkeeper-scan]
-    goos: linux
-    goarch: arm64
-    dockerfile: Dockerfile.scan
-    use: buildx
-    extra_files: [go.mod, go.sum, cmd, internal, sdk, docs/embed.go, docs/openapi.yaml]
-    build_flag_templates:
-      - "--platform=linux/arm64"
-      - "--build-arg=TARGETOS=linux"
-      - "--build-arg=VERSION={{ .Version }}"
-      - "--build-arg=COMMIT={{ .FullCommit }}"
-      - "--build-arg=DATE={{ .Date }}"
-      - "--build-arg=TARGETARCH=arm64"
-      - "--label=org.opencontainers.image.version={{ .Version }}"
-      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
-    image_templates:
-      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-arm64"
+  # kryptkeeper-scan has no entry here: its image is built before the tag by
+  # the public scan-image workflow, so the CI wrappers can pin its digest, and
+  # release.yml signs that digest (packaging/public/scan-image.yml).
 
 docker_manifests:
   - name_template: "ghcr.io/bpmforge/kryptkeeper:{{ .Version }}"
@@ -441,15 +408,6 @@ docker_manifests:
     image_templates:
       - "ghcr.io/bpmforge/kryptkeeper-mcp:{{ .Version }}-amd64"
       - "ghcr.io/bpmforge/kryptkeeper-mcp:{{ .Version }}-arm64"
-
-  - name_template: "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}"
-    image_templates:
-      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-amd64"
-      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-arm64"
-  - name_template: "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Major }}.{{ .Minor }}"
-    image_templates:
-      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-amd64"
-      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-arm64"
 
 # Keyless (Sigstore) cosign signing of archives + checksums. CI-only: it
 # needs the GitHub Actions OIDC token (id-token: write in release.yml), which

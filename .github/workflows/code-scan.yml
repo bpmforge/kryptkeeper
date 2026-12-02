@@ -41,8 +41,12 @@ jobs:
         run: |
           set -euo pipefail
           go build -trimpath -o "$RUNNER_TEMP/kryptkeeper-scan" ./cmd/kryptkeeper-scan
+          # GitHub code scanning ignores the baseline and inline ignores in
+          # SARIF, so only new findings go there; the self-hosted forge keeps the full report.
+          extra=()
+          if [ "$GITHUB_SERVER_URL" = "https://github.com" ]; then extra=(--sarif-new-only); fi
           set +e
-          "$RUNNER_TEMP/kryptkeeper-scan" code . --format sarif,cbom,text --output-dir "$RUNNER_TEMP/kk"
+          "$RUNNER_TEMP/kryptkeeper-scan" code . --format sarif,cbom,text --output-dir "$RUNNER_TEMP/kk" "${extra[@]}"
           code=$?
           set -e
           cat "$RUNNER_TEMP/kk/kryptkeeper-scan.txt"

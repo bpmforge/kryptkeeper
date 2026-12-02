@@ -8,6 +8,18 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+Release notes: [docs/release/RELEASE_NOTES_v1.4.0.md](docs/release/RELEASE_NOTES_v1.4.0.md).
+
+### Added
+
+- Source code scanning (preview): `kryptkeeper-scan` and `kryptkeeper scan code` for Go, Java, Python, JavaScript/TypeScript and C#, committed keys and certificates, deprecated crypto libraries, home-made cryptography and wrapper bypass; SARIF, CycloneDX CBOM, inline ignores with reasons and a baseline; CI integrations for GitHub/Forgejo Actions, GitLab, pre-commit, Jenkins, Azure Pipelines and Bitbucket; hub upload with a single-purpose `code-scanner` key, a Code page, committed-key-to-certificate matching, and code usage in the CBOM, executive summary, blast radius and MCP. Precision 99.6% (94.8% strict) on a fresh 230-row sample of high and critical findings; the first run's 88.4% is recorded too.
+
+### Changed
+
+- Migrations 000393 to 000396 add code usage, scan records, the policy's code settings and a public-key hash on certificates.
+
 ## [1.3.0] - 2026-12-01
 
 Release notes: [docs/release/RELEASE_NOTES_v1.3.0.md](docs/release/RELEASE_NOTES_v1.3.0.md).

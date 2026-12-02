@@ -147,6 +147,7 @@ kryptkeeper-scan code [path] [flags]
 | `--ca-file FILE` | PEM bundle trusted in addition to the system roots, for `--upload` |
 | `--repo-url URL`, `--commit SHA`, `--ref REF`, `--default-branch NAME` | Upload metadata (section 10) |
 | `--allow-partial` | Exit 0 or 1 even when part of the tree could not be scanned |
+| `--sarif-new-only` | Leave baselined and suppressed findings out of the SARIF. GitHub code scanning ignores SARIF baseline states and in-source suppressions, so without this every accepted finding appears as an open alert; the GitHub Action sets it on github.com |
 
 Only one path may be given, and flags can come before or after it. `--hub` without `--upload`, or `--upload` with
 neither `--hub` nor `KRYPTKEEPER_SCAN_HUB_URL`, is a usage error (exit 2), as is a `--fail-on`, `--profile` or `--format` value the scanner does not know. The

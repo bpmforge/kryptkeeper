@@ -12,6 +12,8 @@ import (
 )
 
 var (
+	// The release placeholder until pin-image.sh runs, then a digest.
+	imageRef  = regexp.MustCompile(`^ghcr\.io/bpmforge/kryptkeeper-scan(:REPLACED_AT_RELEASE|@sha256:[0-9a-f]{64})$`)
 	shaRef    = regexp.MustCompile(`^[^@\s]+@[0-9a-f]{40}$`)
 	yamlBlock = regexp.MustCompile("(?s)```yaml\n(.*?)```")
 )
@@ -156,7 +158,7 @@ func TestActionRunsReadOnly(t *testing.T) {
 			t.Errorf("missing input %q", i)
 		}
 	}
-	if !strings.HasPrefix(a.Inputs["image"].Default, "ghcr.io/bpmforge/kryptkeeper-scan:REPLACED_AT_RELEASE") {
+	if !imageRef.MatchString(a.Inputs["image"].Default) {
 		t.Errorf("image default = %q", a.Inputs["image"].Default)
 	}
 }
@@ -231,5 +233,40 @@ func TestSnippetsMentionRequiredFlags(t *testing.T) {
 				t.Errorf("%s.md missing %q", f, want)
 			}
 		}
+	}
+}
+
+// pin-image.sh rewrites every wrapper to one digest and leaves check-pinned
+// green; run on a copy so the repository's placeholder stays.
+func TestPinImage(t *testing.T) {
+	bash, err := exec.LookPath("bash")
+	if err != nil {
+		t.Skip("bash not available")
+	}
+	root := t.TempDir()
+	ci := filepath.Join(root, "integrations", "ci")
+	if err := os.MkdirAll(filepath.Dir(ci), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command("cp", "-R", ".", ci).CombinedOutput(); err != nil {
+		t.Fatalf("copy: %v %s", err, out)
+	}
+	hooks, err := os.ReadFile(filepath.Join("..", "..", ".pre-commit-hooks.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, ".pre-commit-hooks.yaml"), hooks, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(bash, filepath.Join(ci, "pin-image.sh"), "ghcr.io/bpmforge/kryptkeeper-scan:latest").CombinedOutput(); err == nil {
+		t.Fatalf("a tag must be refused: %s", out)
+	}
+	ref := "ghcr.io/bpmforge/kryptkeeper-scan@sha256:" + strings.Repeat("b", 64)
+	if out, err := exec.Command(bash, filepath.Join(ci, "pin-image.sh"), ref).CombinedOutput(); err != nil {
+		t.Fatalf("pin: %v\n%s", err, out)
+	}
+	b, err := os.ReadFile(filepath.Join(ci, "github-action", "action.yml"))
+	if err != nil || !strings.Contains(string(b), "default: "+ref) {
+		t.Fatalf("action.yml not pinned: %v", err)
 	}
 }

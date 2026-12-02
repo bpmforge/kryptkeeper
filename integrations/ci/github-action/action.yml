@@ -81,6 +81,8 @@ runs:
         [ -n "$KK_PROFILE" ]  && args+=(--profile "$KK_PROFILE")
         [ -n "$KK_CONFIG" ]   && args+=(--config "/src/$KK_CONFIG")
         [ -n "$KK_BASELINE" ] && args+=(--baseline "/src/$KK_BASELINE")
+        # GitHub code scanning ignores the baseline and inline ignores in SARIF.
+        [ "$GITHUB_SERVER_URL" = "https://github.com" ] && args+=(--sarif-new-only)
         docker_env=(-e GITHUB_SERVER_URL -e GITHUB_REPOSITORY -e GITHUB_SHA -e GITHUB_REF)
         if [ "$KK_UPLOAD" = "true" ]; then
           if [ -z "$KK_HUB_URL" ]; then echo "::error::upload needs hub-url"; echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 0; fi

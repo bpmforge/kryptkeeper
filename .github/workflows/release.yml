@@ -157,6 +157,25 @@ jobs:
       - name: Install Cosign (keyless)
         uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
+      # The scanner image is built before the tag (scan-image.yml) so the CI
+      # wrappers can pin it. Refuse to release unless every wrapper is pinned
+      # to the digest the <version> tag points at, then sign that digest with
+      # this workflow's identity, which verify-published.sh checks.
+      - name: Scanner image pinned and signed
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          bash integrations/ci/check-pinned.sh
+          image=ghcr.io/bpmforge/kryptkeeper-scan
+          pinned=$(grep -ohE "$image@sha256:[0-9a-f]{64}" integrations/ci/github-action/action.yml | head -1)
+          tagged="$image@$(docker buildx imagetools inspect "$image:${RELEASE_TAG#v}" --format '{{json .Manifest}}' | jq -r .digest)"
+          if [ "$pinned" != "$tagged" ]; then
+            echo "::error::wrappers pin $pinned but $image:${RELEASE_TAG#v} is $tagged; run scan-image and pin-image.sh first"
+            exit 1
+          fi
+          cosign sign --yes "$pinned"
+
       # wixl builds the Windows agent MSI from a goreleaser post-build hook
       # (.goreleaser.yaml, build kryptkeeper-agent-windows); the MSI then lands
       # in checksums.txt via checksum.extra_files and is signed with it.

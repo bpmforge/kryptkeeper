@@ -1,0 +1,86 @@
+# PUBLIC PIPELINE SOURCE (W42-15). The publish snapshot copies this file to
+# .github/workflows/scan-image.yml in the public repository only.
+#
+# The CI wrappers (integrations/ci) pin the scanner image by digest, and a tag
+# is what users point them at, so the image must exist before the tag. Run this
+# by hand from main before tagging a release:
+#   1. Run it with the release version (1.4.0). It pushes a multi-arch
+#      ghcr.io/bpmforge/kryptkeeper-scan:<version> and <major>.<minor> and
+#      prints the digest.
+#   2. Pin that digest in the wrappers (integrations/ci/pin-image.sh) and merge.
+#   3. Tag. release.yml checks the pin against the <version> tag and signs the
+#      digest with the release identity; goreleaser does not rebuild this image.
+name: scan-image
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version without the leading v (for example 1.4.0)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scan-image
+  cancel-in-progress: false
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Version is MAJOR.MINOR.PATCH[-prerelease] with release notes
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::version '$VERSION' is not MAJOR.MINOR.PATCH[-prerelease]"
+            exit 1
+          fi
+          [ -s "docs/release/RELEASE_NOTES_v$VERSION.md" ] || { echo "::error::docs/release/RELEASE_NOTES_v$VERSION.md is missing"; exit 1; }
+          # A prerelease does not move the MAJOR.MINOR tag.
+          if [ -z "${BASH_REMATCH[3]}" ]; then minor="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"; else minor=""; fi
+          echo "MINOR_TAG=$minor" >> "$GITHUB_ENV"
+
+      - name: Set up QEMU (cross-arch docker builds)
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        env:
+          VERSION: ${{ inputs.version }}
+          IMAGE: ghcr.io/bpmforge/kryptkeeper-scan
+        run: |
+          set -euo pipefail
+          docker buildx build --platform linux/amd64,linux/arm64 --push \
+            -f Dockerfile.scan \
+            --build-arg "VERSION=$VERSION" --build-arg "COMMIT=$GITHUB_SHA" \
+            --build-arg "DATE=$(git log -1 --format=%cI)" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:$VERSION" ${MINOR_TAG:+-t "$IMAGE:$MINOR_TAG"} \
+            --metadata-file "$RUNNER_TEMP/meta.json" .
+          digest=$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/meta.json")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest in the build metadata"; exit 1; }
+          {
+            echo "### kryptkeeper-scan $VERSION"
+            echo
+            echo "Pin with: \`bash integrations/ci/pin-image.sh $IMAGE@$digest\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$IMAGE@$digest"

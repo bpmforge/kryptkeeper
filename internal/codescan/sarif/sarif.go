@@ -31,6 +31,10 @@ const (
 type Options struct {
 	// SrcRoot is the absolute scan root; when set it becomes the %SRCROOT% base.
 	SrcRoot string
+	// NewOnly leaves out baselined and suppressed findings. GitHub code
+	// scanning ignores baselineState and in-source suppressions, so without it
+	// every accepted finding shows as an open alert.
+	NewOnly bool
 }
 
 type log struct {
@@ -172,10 +176,19 @@ func Write(w io.Writer, res *codescan.Result, rs *rules.Set, opts Options) error
 		drules[i] = ruleOf(&rs.Rules[i])
 	}
 
-	keep := selectResults(res.Findings)
+	findings := res.Findings
+	if opts.NewOnly {
+		findings = make([]codescan.Finding, 0, len(res.Findings))
+		for _, f := range res.Findings {
+			if f.BaselineState == codescan.BaselineNew && f.Suppression == nil {
+				findings = append(findings, f)
+			}
+		}
+	}
+	keep := selectResults(findings)
 	results := make([]result, 0, len(keep))
 	for _, i := range keep {
-		f := &res.Findings[i]
+		f := &findings[i]
 		ri, ok := index[f.RuleID]
 		if !ok {
 			return fmt.Errorf("sarif: finding for unknown rule %s", f.RuleID)
@@ -199,8 +212,8 @@ func Write(w io.Writer, res *codescan.Result, rs *rules.Set, opts Options) error
 		u := url.URL{Scheme: "file", Path: strings.TrimRight(opts.SrcRoot, "/") + "/"}
 		r.OriginalURIBaseIDs = map[string]uriBase{srcRootID: {URI: u.String()}}
 	}
-	if len(results) < len(res.Findings) {
-		r.Properties = map[string]any{"truncated": true, "results_total": len(res.Findings)}
+	if len(results) < len(findings) {
+		r.Properties = map[string]any{"truncated": true, "results_total": len(findings)}
 	}
 
 	enc := json.NewEncoder(w)
