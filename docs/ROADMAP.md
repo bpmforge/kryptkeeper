@@ -7,7 +7,7 @@ and was deliberately left out of a release, so it is written down rather than fo
 Each item has a target:
 
 - **1.3**: planned for the next feature release.
-- **1.4**, **1.5**, **2.0**: planned for that release. Releases 1.3 to 1.5 add features without breaking
+- **1.4**, **1.5**, **1.6**, **2.0**: planned for that release. Releases 1.3 to 1.6 add features without breaking
   anything; 2.0 is where older behaviour is removed.
 - **Later**: planned, but not scheduled for a numbered release. Some of these need a design decision first.
 - **Needs an account**: the feature is built and tested against emulators or stand-ins. The
@@ -124,7 +124,16 @@ proven against real systems.
 | Import other scanners' findings | Gitleaks and other secret scanners already find cloud keys and API tokens. Importing their SARIF would show those findings next to Kryptkeeper's own. | Later | W42-00 |
 | Code scanning template proven on GitLab | The GitHub and the self-hosted forge actions are proven on our own CI. The GitLab template follows GitLab's documentation; a live run needs a GitLab.com account. | Needs an account | W42-15 |
 | Scan compiled binaries for cryptography | Binaries without source are out of scope for the source scanner. | Later | W42-00 |
-| Disk, database and secret-manager encryption on hosts | Shows whether disks are encrypted and how (LUKS, BitLocker, FileVault), database encryption keys, Kubernetes secret encryption, and the age and rotation of entries in Vault, OpenBao and cloud secret managers. Never reads a secret value. | 1.5 | D-333 |
+| Disk, database and secret-manager encryption on hosts | Shows whether disks are encrypted and how (LUKS, BitLocker, FileVault: cipher, key derivation and unlock methods), whether each database's data is encrypted and where its key is kept, which private key files are unencrypted, Kubernetes Secrets encryption, and the seal, keyring and secret ages of Vault, OpenBao, Azure Key Vault and Google Secret Manager. Never reads a secret value, a key or a recovery password. | 1.6 | W44-00, D-362 |
+| Read database encryption by logging in | 1.6 reads database encryption from the host: config files and the volume under the data directory. SQL Server TDE and per-table settings need a read-only database account, so they show as unknown. | Later | D-361 |
+| The algorithm inside an encrypted PKCS#8 or OpenSSH key file | The agent reads only a key file's header lines, which do not name the algorithm for these two formats. Reading it means decoding the start of the file's body. | Later | D-360 |
+| Key file headers and disk encryption details without the agent | Agentless scans report whether each volume is encrypted. The cipher, key derivation and unlock methods, and key file headers, need root or a new verb in the privilege helper, which changes its pinned hash for every install. | Later | D-363 |
+| Self-encrypting drives on Linux | Drives that encrypt in hardware (Opal) are not detected on Linux yet; such a volume shows as unencrypted unless a software layer sits on it. | Later | D-363 |
+| Check that recovery keys are escrowed | Whether a BitLocker recovery password is backed up to Active Directory or Entra ID, or a FileVault institutional key exists, needs a directory query or root. | Later | W44-00 |
+| Age of Kubernetes Secret objects | 1.6 checks how Secrets are encrypted in etcd, not how old each Secret is. That needs a cluster connection that can list Secrets. | Later | D-367 |
+| Vault PKI and database secrets engines in the crypto inventory | 1.6 reads KV version 2 metadata and transit keys. Other engines are listed by type only. | Later | D-366 |
+| Host encryption proven on a managed Mac | The FileVault reader is tested against recorded output from Intel and Apple silicon Macs. A live run needs a Mac enrolled with the agent in the lab. | Later | W44-05 |
+| Secret manager and managed Kubernetes encryption proven on real Azure, Google Cloud and AWS accounts | Key Vault secrets, Secret Manager, and EKS, AKS and GKE Secrets encryption are built against recorded responses that follow each cloud's API reference. | Needs an account | W44-12 |
 | Bluetooth pairing strength on managed Linux hosts | Reports how each bonded Bluetooth device was paired (legacy, Just Works or Secure Connections, and debug keys) and how strong the stored key is, plus whether the adapter allows weak pairing. Experimental, Linux agent only, turned on per host. Never reads a key value, a device name or a full device address. Devices that are merely nearby are not audited. Shipped in 1.5 as a preview: operator guide `docs/ops/BLUETOOTH_POSTURE.md`, tickets W43-01 to W43-06 and W43-17. | 1.5 | W43-01..06, W43-17, D-336, D-352..D-354, D-359 |
 | Act on a finding from Kryptkeeper | Propose a key rotation or a re-encryption with a stronger key and have a second person approve it. Until then Kryptkeeper reports and you make the change in your cloud or secret manager. | 2.0 | D-334 |
 | Scan connected repositories on a schedule from the hub | Connect a Git provider and have the hub scan repositories for you, as an alternative to running the scanner in your pipeline. | 2.0 | D-335 |
