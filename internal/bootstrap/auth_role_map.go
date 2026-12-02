@@ -87,7 +87,7 @@ func roleClaimValues(claim any) []string {
 // through the map. mcp-agent is proposal-only and bound to its own token
 // path; "bootstrap" is the reserved root identity.
 func roleGrantableByMap(role string) bool {
-	return role != RoleMCPAgent && role != "bootstrap"
+	return role != RoleMCPAgent && role != RoleCodeScanner && role != "bootstrap"
 }
 
 // roleResolution is the outcome of mapping IdP group values through the role map.

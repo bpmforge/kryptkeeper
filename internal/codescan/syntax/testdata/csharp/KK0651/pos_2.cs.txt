@@ -1,0 +1,8 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var sha = new SHA1Managed(); // want KK0651 alg=SHA-1
+        sha.ComputeHash(data);
+    }
+}

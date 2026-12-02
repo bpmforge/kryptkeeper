@@ -1,0 +1,2 @@
+const { createDecipheriv } = require('node:crypto');
+const d = createDecipheriv('rc4', key, null); // want KK0602 alg=RC4

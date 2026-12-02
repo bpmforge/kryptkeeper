@@ -1,0 +1,361 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Crypto library catalogue (W42-06, D-349). Every fact comes from the page named
+# in `source` (or the registry API behind it), read on 2026-12-01. status is
+# `deprecated` or `unmaintained` only where a notice says so, or where the
+# registry shows no release for years (the note says which). pqc is `none`
+# unless the source names a post-quantum algorithm.
+catalogue_version: "2026.12.0"
+libraries:
+  - ecosystem: go
+    name: golang.org/x/crypto
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange]
+    status: maintained
+    pqc: none
+    note: v0.59.0 published 2026-11-11; the package list names no ML-KEM or ML-DSA package.
+    replacement: ""
+    source: https://pkg.go.dev/golang.org/x/crypto
+
+  - ecosystem: go
+    name: github.com/cloudflare/circl
+    purpose: [hash, signature, key_exchange]
+    status: maintained
+    pqc: available
+    note: v1.6.5 tagged 2026-08-05; README lists ML-KEM, Kyber, ML-DSA and Dilithium and says the library is offered as-is.
+    replacement: ""
+    source: https://github.com/cloudflare/circl
+
+  - ecosystem: npm
+    name: crypto-js
+    purpose: [cipher, hash, mac, kdf]
+    status: unmaintained
+    pqc: none
+    note: npm marks it deprecated, "Active development of CryptoJS has been discontinued. This library is no longer maintained." Last release 4.2.0 on 2023-10-24.
+    replacement: node:crypto or Web Crypto
+    source: https://registry.npmjs.org/crypto-js/latest
+
+  - ecosystem: npm
+    name: node-forge
+    purpose: [cipher, hash, signature, tls, pki, random]
+    status: maintained
+    pqc: none
+    note: Release 1.4.4 on 2026-11-23; not marked deprecated on npm.
+    replacement: ""
+    source: https://registry.npmjs.org/node-forge/latest
+
+  - ecosystem: npm
+    name: jsrsasign
+    purpose: [hash, signature, pki]
+    status: unmaintained
+    pqc: none
+    note: npm marks it deprecated, "This package is no longer maintained." Last release 11.1.5 on 2026-08-14.
+    replacement: node:crypto, Web Crypto or @peculiar/x509
+    source: https://registry.npmjs.org/jsrsasign/latest
+
+  - ecosystem: npm
+    name: tweetnacl
+    purpose: [cipher, signature, key_exchange]
+    status: maintained
+    pqc: none
+    note: Last npm release 1.0.3 on 2020-02-10; the repository is not archived and was last pushed 2025-08-15.
+    replacement: ""
+    source: https://api.github.com/repos/dchest/tweetnacl-js
+
+  - ecosystem: npm
+    name: "@noble/curves"
+    purpose: [signature, key_exchange]
+    status: maintained
+    pqc: none
+    note: Release 2.4.0 on 2026-08-27; its description names elliptic curves only.
+    replacement: ""
+    source: https://registry.npmjs.org/@noble/curves/latest
+
+  - ecosystem: npm
+    name: "@noble/post-quantum"
+    purpose: [signature, key_exchange]
+    status: maintained
+    pqc: available
+    note: Release 0.7.1 on 2026-08-27; description names FIPS 203, 204, 205 and Falcon.
+    replacement: ""
+    source: https://registry.npmjs.org/@noble/post-quantum/latest
+
+  - ecosystem: npm
+    name: bcrypt
+    purpose: [kdf]
+    status: maintained
+    pqc: none
+    note: Release 6.0.0 on 2025-05-11; password hashing only.
+    replacement: ""
+    source: https://registry.npmjs.org/bcrypt/latest
+
+  - ecosystem: npm
+    name: bcryptjs
+    purpose: [kdf]
+    status: maintained
+    pqc: none
+    note: Release 3.0.3 on 2025-11-02; password hashing only.
+    replacement: ""
+    source: https://registry.npmjs.org/bcryptjs/latest
+
+  - ecosystem: npm
+    name: elliptic
+    purpose: [signature, key_exchange]
+    status: maintained
+    pqc: none
+    note: Last release 6.6.1 on 2024-11-13; the repository is not archived (last push 2024-11-13). Maintenance is not confirmed.
+    replacement: "@noble/curves"
+    source: https://api.github.com/repos/indutny/elliptic
+
+  - ecosystem: npm
+    name: sjcl
+    purpose: [cipher, hash, mac, kdf, random]
+    status: maintained
+    pqc: none
+    note: Release 1.0.9 on 2026-03-18.
+    replacement: ""
+    source: https://registry.npmjs.org/sjcl/latest
+
+  - ecosystem: npm
+    name: node-rsa
+    purpose: [cipher, signature]
+    status: maintained
+    pqc: none
+    note: Release 2.1.0 on 2026-11-27.
+    replacement: ""
+    source: https://registry.npmjs.org/node-rsa/latest
+
+  - ecosystem: pypi
+    name: pycrypto
+    purpose: [cipher, hash, signature, key_exchange]
+    status: unmaintained
+    pqc: none
+    note: PyPI shows 2.6.1 uploaded 2014-06-20 as its only recent release; no notice states it is unmaintained, so the status follows from the 12-year gap.
+    replacement: pycryptodome or cryptography
+    source: https://pypi.org/pypi/pycrypto/json
+
+  - ecosystem: pypi
+    name: pycryptodome
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, random]
+    status: maintained
+    pqc: available
+    note: Release 4.7.0 on 2026-11-30; its PyPI page names ML-KEM, ML-DSA and SLH-DSA.
+    replacement: ""
+    source: https://pypi.org/pypi/pycryptodome/json
+
+  - ecosystem: pypi
+    name: cryptography
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki]
+    status: maintained
+    pqc: none
+    note: Release 51.0.0 uploaded 2026-12-02; its PyPI description names no post-quantum algorithm.
+    replacement: ""
+    source: https://pypi.org/pypi/cryptography/json
+
+  - ecosystem: pypi
+    name: pyopenssl
+    purpose: [tls, pki]
+    status: maintained
+    pqc: none
+    note: Release 26.4.0 on 2026-08-01.
+    replacement: ""
+    source: https://pypi.org/pypi/pyopenssl/json
+
+  - ecosystem: pypi
+    name: m2crypto
+    purpose: [cipher, hash, signature, tls, pki]
+    status: maintained
+    pqc: none
+    note: Release 0.51.0 on 2026-10-12.
+    replacement: ""
+    source: https://pypi.org/pypi/M2Crypto/json
+
+  - ecosystem: pypi
+    name: bcrypt
+    purpose: [kdf]
+    status: maintained
+    pqc: none
+    note: Release 5.1.0 on 2026-12-01; password hashing only.
+    replacement: ""
+    source: https://pypi.org/pypi/bcrypt/json
+
+  - ecosystem: pypi
+    name: passlib
+    purpose: [kdf, hash]
+    status: maintained
+    pqc: none
+    note: Release 1.9.5 on 2026-11-23; password hashing framework.
+    replacement: ""
+    source: https://pypi.org/pypi/passlib/json
+
+  - ecosystem: pypi
+    name: liboqs-python
+    purpose: [signature, key_exchange]
+    status: maintained
+    pqc: available
+    note: Release 0.16.0.2 on 2026-10-28; PyPI summary says it provides post-quantum public key algorithms.
+    replacement: ""
+    source: https://pypi.org/pypi/liboqs-python/json
+
+  - ecosystem: pypi
+    name: ecdsa
+    purpose: [signature, key_exchange]
+    status: maintained
+    pqc: none
+    note: Release 0.19.2 on 2026-03-26.
+    replacement: ""
+    source: https://pypi.org/pypi/ecdsa/json
+
+  - ecosystem: pypi
+    name: rsa
+    purpose: [cipher, signature]
+    status: maintained
+    pqc: none
+    note: Release 4.9.1 on 2025-04-16; pure-Python RSA.
+    replacement: ""
+    source: https://pypi.org/pypi/rsa/json
+
+  - ecosystem: maven
+    name: org.bouncycastle:bcprov-jdk18on
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki, random]
+    status: maintained
+    pqc: available
+    note: Release 1.87 on 2026-11-11. The release notes list ML-KEM (including through javax.crypto.KEM), ML-DSA and SLH-DSA in the BC provider.
+    replacement: ""
+    source: https://www.bouncycastle.org/download/bouncy-castle-java/
+
+  - ecosystem: maven
+    name: org.bouncycastle:bcprov-jdk15on
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki, random]
+    status: deprecated
+    pqc: none
+    note: The bc-java README says pre-1.71 -jdk15on artifacts are end-of-life and should not be used for new development; last release 1.70 on 2021-12-01.
+    replacement: org.bouncycastle:bcprov-jdk18on
+    source: https://github.com/bcgit/bc-java
+
+  - ecosystem: maven
+    name: org.bouncycastle:bcprov-jdk15to18
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki, random]
+    status: maintained
+    pqc: none
+    note: Maven Central lists release 1.87 on 2026-11-12, although the bc-java README says this flavour is not what is published there.
+    replacement: ""
+    source: https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15to18/maven-metadata.xml
+
+  - ecosystem: maven
+    name: com.google.crypto.tink:tink
+    purpose: [cipher, mac, signature, key_exchange]
+    status: maintained
+    pqc: none
+    note: Release 1.24.0 on 2026-10-16; the tink-java README names no post-quantum algorithm.
+    replacement: ""
+    source: https://repo1.maven.org/maven2/com/google/crypto/tink/tink/maven-metadata.xml
+
+  - ecosystem: maven
+    name: org.mindrot:jbcrypt
+    purpose: [kdf]
+    status: unmaintained
+    pqc: none
+    note: Maven Central shows 0.4 on 2017-02-13 as the latest release; no notice states it is unmaintained, so the status follows from the 9-year gap.
+    replacement: org.springframework.security:spring-security-crypto or bcprov
+    source: https://repo1.maven.org/maven2/org/mindrot/jbcrypt/maven-metadata.xml
+
+  - ecosystem: nuget
+    name: BouncyCastle
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki]
+    status: deprecated
+    pqc: none
+    note: NuGet deprecation (Legacy), "This package is no longer maintainted. Please, use official BouncyCastle.Cryptography package."
+    replacement: BouncyCastle.Cryptography
+    source: https://api.nuget.org/v3/registration5-gz-semver2/bouncycastle/index.json
+
+  - ecosystem: nuget
+    name: BouncyCastle.Cryptography
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki, tls]
+    status: maintained
+    pqc: available
+    note: 2.8.0-beta.349 published 2026-11-03; the bc-csharp README lists ML-DSA, ML-KEM and SLH-DSA as experimental.
+    replacement: ""
+    source: https://github.com/bcgit/bc-csharp
+
+  - ecosystem: nuget
+    name: Portable.BouncyCastle
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, pki]
+    status: unmaintained
+    pqc: none
+    note: NuGet shows 1.9.0 on 2021-10-19 with no deprecation notice; the status follows from the 5-year gap and the official BouncyCastle.Cryptography package.
+    replacement: BouncyCastle.Cryptography
+    source: https://api.nuget.org/v3/registration5-gz-semver2/portable.bouncycastle/index.json
+
+  - ecosystem: nuget
+    name: NSec.Cryptography
+    purpose: [cipher, signature, key_exchange, kdf]
+    status: maintained
+    pqc: none
+    note: Release 26.4.0 on 2026-04-30; built on libsodium.
+    replacement: ""
+    source: https://api.nuget.org/v3/registration5-gz-semver2/nsec.cryptography/index.json
+
+  - ecosystem: cargo
+    name: ring
+    purpose: [cipher, hash, mac, kdf, signature, key_exchange, random]
+    status: maintained
+    pqc: none
+    note: Release 0.17.14 on 2025-03-11; the README calls the project an experiment and names no post-quantum algorithm.
+    replacement: ""
+    source: https://github.com/briansmith/ring
+
+  - ecosystem: cargo
+    name: rustls
+    purpose: [tls, key_exchange]
+    status: maintained
+    pqc: available
+    note: Release 0.23.46 on 2026-11-12; the prefer-post-quantum feature prefers the X25519MLKEM768 hybrid group on the aws-lc-rs provider.
+    replacement: ""
+    source: https://docs.rs/rustls/latest/rustls/
+
+  - ecosystem: cargo
+    name: openssl
+    purpose: [cipher, hash, signature, key_exchange, tls, pki]
+    status: maintained
+    pqc: none
+    note: Release 0.10.82 on 2026-11-01.
+    replacement: ""
+    source: https://crates.io/api/v1/crates/openssl
+
+  - ecosystem: cargo
+    name: rsa
+    purpose: [cipher, signature]
+    status: maintained
+    pqc: none
+    note: Release 0.10.0 on 2026-11-08.
+    replacement: ""
+    source: https://crates.io/api/v1/crates/rsa
+
+  - ecosystem: cargo
+    name: aes-gcm
+    purpose: [cipher]
+    status: maintained
+    pqc: none
+    note: Release 0.11.1 on 2026-08-21.
+    replacement: ""
+    source: https://crates.io/api/v1/crates/aes-gcm
+
+  - ecosystem: cargo
+    name: pqcrypto
+    purpose: [signature, key_exchange]
+    status: maintained
+    pqc: available
+    note: Release 0.18.1 on 2024-12-11; the crates.io description is "Post-Quantum cryptographic primitives".
+    replacement: ""
+    source: https://crates.io/api/v1/crates/pqcrypto
+
+  - ecosystem: cargo
+    name: ml-kem
+    purpose: [key_exchange]
+    status: maintained
+    pqc: available
+    note: Release 0.3.4 on 2026-10-31; the README implements FIPS 203 and says it has never been independently audited.
+    replacement: ""
+    source: https://github.com/RustCrypto/KEMs/tree/master/ml-kem

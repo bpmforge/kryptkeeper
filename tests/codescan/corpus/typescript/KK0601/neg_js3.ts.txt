@@ -1,0 +1,5 @@
+import { createHash } from 'crypto';
+
+export function digest(alg, data) {
+  return createHash(alg).update(data).digest();
+}

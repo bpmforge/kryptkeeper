@@ -640,6 +640,7 @@ func demoSelfSigned(cn string, bits int, notBefore, notAfter time.Time, preferSH
 	}
 	var der []byte
 	if preferSHA1 {
+		// kryptkeeper:ignore code.broken_hash reason="the demo seeds one SHA-1 signed certificate on purpose so the risk views have something to flag"
 		tpl.SignatureAlgorithm = x509.SHA1WithRSA
 		der, err = x509.CreateCertificate(rand.Reader, tpl, tpl, &key.PublicKey, key)
 	}

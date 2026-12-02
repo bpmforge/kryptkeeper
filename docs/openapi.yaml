@@ -1479,7 +1479,7 @@ components:
       properties:
         id: { type: string }
         tenant: { type: string }
-        kind: { type: string, enum: [key, secret, protected_resource] }
+        kind: { type: string, enum: [key, secret, protected_resource, code_usage] }
         source_id: { type: string }
         native_id: { type: string, description: ARN, Azure resource id or Google Cloud resource name }
         name: { type: string }
@@ -1509,7 +1509,7 @@ components:
       type: object
       properties:
         direction: { type: string, enum: [out, in], description: "`out`: this asset protects or wraps the other end" }
-        relation: { type: string, enum: [protects, wraps, stored_in, used_by] }
+        relation: { type: string, enum: [protects, wraps, stored_in, used_by, same_key_as] }
         type: { type: string, enum: [crypto_asset, certificate] }
         id: { type: string }
         name: { type: string }
@@ -1529,12 +1529,99 @@ components:
         first_seen: { type: string, format: date-time }
         suppressed: { type: boolean }
         exception_id: { type: string }
+    CodeScanUpload:
+      type: object
+      description: The scanner's JSON result (schema 1) plus the repository. Unknown fields are refused.
+      required: [schema_version, scanner_version, ruleset_version, profile, findings, repository]
+      properties:
+        schema_version: { type: integer, enum: [1] }
+        scanner_version: { type: string, maxLength: 64 }
+        ruleset_version: { type: string, maxLength: 64 }
+        policy_version: { type: string }
+        profile: { type: string, maxLength: 64 }
+        findings:
+          type: array
+          maxItems: 20000
+          items: { $ref: "#/components/schemas/CodeScanFinding" }
+        summary:
+          type: object
+          properties:
+            partial: { type: boolean, description: A partial scan retires nothing }
+        repository: { $ref: "#/components/schemas/CodeScanRepository" }
+    CodeScanRepository:
+      type: object
+      required: [url, commit, ref]
+      properties:
+        url: { type: string, description: "Clone or web URL; the hub keeps host/owner/name (host lower-cased, user info, port, .git and a trailing slash removed). A query or fragment is refused." }
+        commit: { type: string, pattern: "^[0-9a-fA-F]{7,64}$" }
+        ref: { type: string, maxLength: 255 }
+        default_branch: { type: boolean, description: Whether the ref is the repository's default branch }
+    CodeScanFinding:
+      type: object
+      description: One finding. There is no field for source text, a snippet or key bytes.
+      required: [code, fingerprint]
+      properties:
+        rule_id: { type: string }
+        code: { type: string, example: code.private_key_committed }
+        severity: { type: string, enum: [critical, high, medium, low, info] }
+        confidence: { type: string, enum: [high, medium, low] }
+        path: { type: string }
+        line: { type: integer }
+        language: { type: string }
+        algorithm: { type: string }
+        mode: { type: string }
+        curve: { type: string }
+        key_bits: { type: integer }
+        fingerprint: { type: string }
+        spki_sha256: { type: string, description: Hash of a committed key's public key, lower-case hex }
+        baseline_state: { type: string, enum: [new, unchanged] }
+        suppression:
+          type: object
+          properties:
+            kind: { type: string }
+            reason: { type: string }
+    CodeScanReceipt:
+      type: object
+      properties:
+        scan_id: { type: string }
+        outcome: { type: string, enum: [applied, recorded, partial], description: "`applied` and `partial` updated the inventory (a partial one retired nothing); `recorded` is a non-default ref" }
+        findings_total: { type: integer }
+        findings_new: { type: integer }
+        key_matches: { type: integer, description: Committed keys that match a live certificate of the tenant }
+    CodeScan:
+      type: object
+      properties:
+        id: { type: string }
+        commit: { type: string }
+        ref: { type: string }
+        default_branch: { type: boolean }
+        created_at: { type: string, format: date-time }
+        outcome: { type: string, enum: [applied, recorded, partial] }
+        profile: { type: string }
+        partial: { type: boolean }
+        scanner_version: { type: string }
+        ruleset_version: { type: string }
+        findings_total: { type: integer }
+        findings_new: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer }, description: Unsuppressed findings by severity }
+        new_fingerprints: { type: array, items: { type: string }, description: Fingerprints of the findings new in this scan (at most 1000) }
+    CodeRepository:
+      type: object
+      properties:
+        id: { type: string, description: The repository's source id }
+        repository: { type: string, description: host/owner/name }
+        web_base: { type: string }
+        last_scan: { allOf: [{ $ref: "#/components/schemas/CodeScan" }], nullable: true }
+        counts: { type: object, additionalProperties: { type: integer }, description: Unsuppressed findings of the inventory by severity }
+        quantum_vulnerable: { type: integer, description: Usages of quantum-vulnerable algorithms }
+        profile_differs: { type: boolean, description: The last scan ran under a profile other than the tenant's policy profile }
+        tenant_profile: { type: string }
     CryptoSource:
       type: object
       properties:
         id: { type: string }
         tenant: { type: string }
-        provider: { type: string, enum: [aws, azure, gcp] }
+        provider: { type: string, enum: [aws, azure, gcp, repository], description: "`repository` is made by a code scan upload and cannot be created here" }
         name: { type: string }
         scope: { $ref: "#/components/schemas/CryptoSourceScope" }
         credential_ref: { type: string }
@@ -1640,6 +1727,21 @@ components:
         open_findings: { type: integer }
         sources: { type: integer }
         sources_failing: { type: integer }
+    CodeSummary:
+      type: object
+      description: >-
+        Code-scan block of the executive summary (preview). Counts come from the
+        inventory as the default branches last left it; absent when no
+        repository is connected. Tenant-scoped.
+      required: [repositories, findings_by_severity, quantum_vulnerable, keys_matched]
+      properties:
+        repositories: { type: integer }
+        findings_by_severity:
+          type: object
+          additionalProperties: { type: integer }
+          description: Unsuppressed findings by severity.
+        quantum_vulnerable: { type: integer, description: Usages of a quantum-vulnerable algorithm. }
+        keys_matched: { type: integer, description: Committed private keys whose public key matched a live certificate. }
     CryptoPostureReport:
       type: object
       properties:
@@ -1832,6 +1934,7 @@ components:
           $ref: "#/components/schemas/FindingFunnelSummary"
         privileged_credentials: { $ref: "#/components/schemas/PrivilegedCredentialsSummary" }
         crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
+        code: { $ref: "#/components/schemas/CodeSummary" }
         key_pqc:
           type: object
           description: >-
@@ -11577,7 +11680,7 @@ paths:
         start after); `finding` takes a code or `any`.
       tags: [Crypto estate]
       parameters:
-        - { name: kind, in: query, schema: { type: string, enum: [key, secret, protected_resource] } }
+        - { name: kind, in: query, schema: { type: string, enum: [key, secret, protected_resource, code_usage] }, description: "`code_usage` lists what code scans found; filter by `source` (a repository id)" }
         - { name: subtype, in: query, schema: { type: string } }
         - { name: source, in: query, schema: { type: string }, description: Source id }
         - { name: custody, in: query, schema: { type: string, enum: [provider_owned, provider_managed, customer_managed, imported, hsm, external] } }
@@ -11830,6 +11933,115 @@ paths:
         "202": { description: Started }
         "404": { description: Not found, or in another tenant }
         "409": { description: A refresh of this source is already running }
+
+  /code/scans:
+    post:
+      operationId: uploadCodeScan
+      summary: Upload a code scan result (preview)
+      description: >-
+        Takes the scanner's JSON result (`schema_version` 1) plus the
+        repository. The caller is an API key with role `code-scanner` and the
+        single scope `code-scan:upload` (or a pki-admin); that key opens no
+        other route. The tenant comes from the key, never from the body. Only
+        finding metadata is accepted: unknown fields are refused and the hub
+        stores no source text. A scan of the repository's default branch updates
+        the code inventory and retires what the repository no longer reports (a
+        partial scan retires nothing); a scan of any other ref is kept as a scan
+        record and changes no asset. The body is capped at 20 MiB and at 20,000
+        findings, and the key is limited to 30 uploads a minute. Audited as
+        `code_scan.upload`.
+      tags: [Crypto estate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeScanUpload" }
+      responses:
+        "201":
+          description: Stored
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CodeScanReceipt" }
+        "400": { description: A field is invalid (the message names the field, never its value) }
+        "401": { description: Unauthenticated }
+        "403": { description: "Requires the code-scan:upload scope on a code-scanner key, or pki-admin" }
+        "413": { description: Body over 20 MiB }
+        "429": { description: Rate limit exceeded }
+        "503": { description: Code inventory unavailable }
+
+  /code/repositories:
+    get:
+      operationId: listCodeRepositories
+      summary: Repositories with code scans (preview)
+      description: >-
+        Requires `key.manage` or `report.read`; a code-scanner key is refused.
+        `counts` and `quantum_vulnerable` describe the inventory the default
+        branch left; `last_scan` is the latest scan of any ref.
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: The repositories of the caller's tenant
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CodeRepository" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+
+  /code/repositories/{id}:
+    get:
+      operationId: getCodeRepository
+      summary: One repository (preview)
+      description: >-
+        `web_base` is the repository's web address on its Git host; the console
+        appends `/blob/<commit>/<path>#L<line>` (GitLab: `/-/blob/`). Empty for
+        a host the operator has not listed in `KRYPTKEEPER_CODE_GIT_HOSTS`
+        when that variable is set. Findings are read through
+        `GET /crypto/assets?kind=code_usage&source=<id>`.
+      tags: [Crypto estate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The repository
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CodeRepository" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+        "404": { description: Not found, or in another tenant }
+
+  /code/repositories/{id}/scans:
+    get:
+      operationId: listCodeRepositoryScans
+      summary: The last 50 scans of a repository (preview)
+      tags: [Crypto estate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Scans, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CodeScan" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+        "404": { description: Not found, or in another tenant }
 
   /codesign/issue:
     post:

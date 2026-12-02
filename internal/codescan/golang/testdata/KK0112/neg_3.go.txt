@@ -1,0 +1,11 @@
+package p
+
+import (
+	mathrand "math/rand"
+)
+
+func f(nonce []byte, seed int64) {
+	alterNonceIdx := mathrand.Intn(len(nonce))
+	nonce[alterNonceIdx] ^= 0x80
+	seed = mathrand.Int63()
+}

@@ -1,0 +1,10 @@
+package demo;
+import javax.crypto.*;
+import org.bouncycastle.crypto.engines.RC4Engine;
+
+public class Demo {
+    void run() throws Exception {
+        Cipher c = Cipher.getInstance("Blowfish"); // want KK0202 alg=Blowfish
+        Object e = new RC4Engine(); // want KK0202 alg=RC4
+    }
+}

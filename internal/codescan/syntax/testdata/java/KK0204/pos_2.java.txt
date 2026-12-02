@@ -1,0 +1,7 @@
+package demo;
+
+public class Demo {
+    void run() throws Exception {
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/CBC/NoPadding"); // want KK0204 alg=AES mode=CBC
+    }
+}

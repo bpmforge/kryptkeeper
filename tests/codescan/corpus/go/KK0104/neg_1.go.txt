@@ -1,0 +1,14 @@
+package store
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func seal(k []byte) (cipher.AEAD, error) {
+	b, err := aes.NewCipher(k)
+	if err != nil {
+		return nil, err
+	}
+	return cipher.NewGCM(b)
+}

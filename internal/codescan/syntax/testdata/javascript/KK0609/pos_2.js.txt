@@ -1,0 +1,2 @@
+import { generateKeyPair } from 'node:crypto';
+generateKeyPair('ed25519', {}, (err, pub, priv) => {}); // want KK0609 alg=ed25519

@@ -1,0 +1,9 @@
+package store
+
+import (
+	"crypto/elliptic"
+)
+
+func curve() elliptic.Curve {
+	return elliptic.P256()
+}

@@ -1,0 +1,9 @@
+using System;
+
+public class Demo {
+    public void Run() {
+        var rnd = new Random();
+        var iv = new byte[16];
+        rnd.NextBytes(iv); // want KK0663
+    }
+}

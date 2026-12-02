@@ -1,0 +1,11 @@
+package p
+
+import (
+	"crypto/tls"
+)
+
+const skip = true
+
+func f(c *tls.Config) {
+	c.InsecureSkipVerify = skip // want KK0110
+}

@@ -1,0 +1,2 @@
+const CryptoJS = require('crypto-js');
+const out = CryptoJS.AES.encrypt(message, 'correct horse battery'); // want KK0606 alg=AES

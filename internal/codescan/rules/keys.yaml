@@ -1,0 +1,79 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Key material rules KK0300-KK0399, interpreted by internal/codescan/keymaterial.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0301
+    code: code.private_key_committed
+    languages: [any]
+    severity: high
+    confidence: high
+    title: Private key committed to the repository
+    message: A private key is stored in the repository, so it is compromised and must be rotated.
+    guidance:
+      default: >-
+        Remove the key from the repository and its history, rotate it (a committed
+        key is compromised), and load keys from a secret store or KMS at run time.
+        For tests, generate keys in the test instead of committing them.
+    references: []
+    patterns: []
+
+  - id: KK0302
+    code: code.private_key_committed
+    languages: [any]
+    severity: medium
+    confidence: high
+    title: Key container committed to the repository
+    message: A PKCS#12, JKS or JCEKS key container is committed; its contents are not inspected.
+    guidance:
+      default: >-
+        Remove the container from the repository and its history, rotate every key
+        it holds, and keep keystores in a secret store or KMS. For tests, generate
+        the keystore in the test.
+    references: []
+    patterns: []
+
+  - id: KK0303
+    code: code.key_below_policy
+    languages: [any]
+    severity: high
+    confidence: high
+    title: Key below the policy floor
+    message: A committed private key or certificate key is weaker than the selected profile allows.
+    condition: below_floor
+    guidance:
+      default: >-
+        Replace the key with one that meets the profile floor (for example RSA 3072
+        or ECDSA P-256 and up), and rotate anything it protected.
+    references: []
+    patterns: []
+
+  - id: KK0304
+    code: code.broken_hash
+    languages: [any]
+    severity: high
+    confidence: high
+    title: Certificate signed with a broken hash
+    message: A certificate is signed with MD5 or SHA-1, which no longer protect against forgery.
+    guidance:
+      default: >-
+        Reissue the certificate with a SHA-256 or stronger signature.
+    references: []
+    patterns: []
+
+  - id: KK0305
+    code: code.quantum_vulnerable
+    languages: [any]
+    severity: info
+    confidence: high
+    title: Quantum-vulnerable key
+    message: An RSA, elliptic-curve or DSA key or certificate key would be broken by a quantum computer.
+    condition: quantum_vulnerable
+    guidance:
+      default: >-
+        Record the key in the migration plan and move to a post-quantum or hybrid
+        scheme when the protected data must outlive classical algorithms.
+    references: []
+    patterns: []

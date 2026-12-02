@@ -1,0 +1,7 @@
+import hmac
+import hashlib
+from cryptography.fernet import Fernet
+
+KEY = b"super secret"
+f = Fernet(b"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")  # want KK0256 alg=AES
+m = hmac.new(KEY, b"msg", hashlib.sha256)  # want KK0256 alg=HMAC

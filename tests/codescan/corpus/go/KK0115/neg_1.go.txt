@@ -1,0 +1,9 @@
+package store
+
+import (
+	"golang.org/x/crypto/scrypt"
+)
+
+func derive(pw, salt []byte) ([]byte, error) {
+	return scrypt.Key(pw, salt, 1<<17, 8, 1, 32)
+}

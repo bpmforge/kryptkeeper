@@ -1,0 +1,14 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/hmac"
+	"crypto/sha256"
+)
+
+func f(k, iv, in, out []byte) {
+	b, _ := aes.NewCipher(k)
+	cipher.NewCBCEncrypter(b, iv).CryptBlocks(out, in)
+	_ = hmac.New(sha256.New, k)
+}

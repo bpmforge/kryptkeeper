@@ -1,0 +1,15 @@
+package store
+
+import (
+	"crypto/aes"
+)
+
+func oneBlock(key, in []byte) ([]byte, error) {
+	b, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]byte, b.BlockSize())
+	b.Encrypt(out, in)
+	return out, nil
+}

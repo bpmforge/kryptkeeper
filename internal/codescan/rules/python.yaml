@@ -1,0 +1,290 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Python rules (W42-04), ids KK0250-KK0299. Matched by internal/codescan/syntax.
+# PyCryptodome installs as Crypto or Cryptodome, so every such rule names both.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0251
+    code: code.broken_hash
+    languages: [python]
+    severity: medium
+    confidence: high
+    title: MD5 or SHA-1 digest
+    message: MD5 or SHA-1 is used as a digest, and both are broken for collision resistance.
+    guidance:
+      python: >-
+        Use hashlib.sha256 or hashlib.sha3_256. MD5 and SHA-1 are acceptable only for non-security checksums: pass usedforsecurity=False (Python 3.9 and later) or add a kryptkeeper:ignore with a reason.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: hashlib.md5, algorithm: MD5, except: "usedforsecurity=False"}
+      - {call: hashlib.sha1, algorithm: SHA-1, except: "usedforsecurity=False"}
+      - {call: hashlib.new, transform: openssl, algorithm_arg: 0, arg_name: name, algorithm: MD5, except: "usedforsecurity=False"}
+      - {call: hashlib.new, transform: openssl, algorithm_arg: 0, arg_name: name, algorithm: SHA-1, except: "usedforsecurity=False"}
+      - {const: hashlib.md5, algorithm: MD5}
+      - {const: hashlib.sha1, algorithm: SHA-1}
+      - {call: Crypto.Hash.MD5.new, algorithm: MD5}
+      - {call: Crypto.Hash.SHA1.new, algorithm: SHA-1}
+      - {call: Crypto.Hash.SHA.new, algorithm: SHA-1}
+      - {call: Cryptodome.Hash.MD5.new, algorithm: MD5}
+      - {call: Cryptodome.Hash.SHA1.new, algorithm: SHA-1}
+      - {call: Cryptodome.Hash.SHA.new, algorithm: SHA-1}
+      - {call: cryptography.hazmat.primitives.hashes.MD5, algorithm: MD5}
+      - {call: cryptography.hazmat.primitives.hashes.SHA1, algorithm: SHA-1}
+  - id: KK0252
+    code: code.broken_cipher
+    languages: [python]
+    severity: high
+    confidence: high
+    title: Broken block or stream cipher
+    message: DES, 3DES, RC2, RC4 or Blowfish is in use and none of them is approved.
+    guidance:
+      python: >-
+        Use cryptography.hazmat.primitives.ciphers.aead.AESGCM (AES-256-GCM) with a fresh 96-bit nonce per message, or ChaCha20Poly1305. Re-encrypt stored data under the new cipher rather than switching the code alone.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: Crypto.Cipher.DES.new, algorithm: DES}
+      - {call: Crypto.Cipher.DES3.new, algorithm: 3DES}
+      - {call: Crypto.Cipher.ARC4.new, algorithm: RC4}
+      - {call: Crypto.Cipher.ARC2.new, algorithm: RC2}
+      - {call: Crypto.Cipher.Blowfish.new, algorithm: Blowfish}
+      - {call: Cryptodome.Cipher.DES.new, algorithm: DES}
+      - {call: Cryptodome.Cipher.DES3.new, algorithm: 3DES}
+      - {call: Cryptodome.Cipher.ARC4.new, algorithm: RC4}
+      - {call: Cryptodome.Cipher.ARC2.new, algorithm: RC2}
+      - {call: Cryptodome.Cipher.Blowfish.new, algorithm: Blowfish}
+      - {call: cryptography.hazmat.primitives.ciphers.algorithms.TripleDES, algorithm: 3DES}
+      - {call: cryptography.hazmat.primitives.ciphers.algorithms.Blowfish, algorithm: Blowfish}
+      - {call: cryptography.hazmat.primitives.ciphers.algorithms.ARC4, algorithm: RC4}
+      - {call: cryptography.hazmat.decrepit.ciphers.algorithms.TripleDES, algorithm: 3DES}
+      - {call: cryptography.hazmat.decrepit.ciphers.algorithms.Blowfish, algorithm: Blowfish}
+      - {call: cryptography.hazmat.decrepit.ciphers.algorithms.ARC4, algorithm: RC4}
+  - id: KK0253
+    code: code.insecure_mode
+    languages: [python]
+    severity: high
+    confidence: high
+    title: ECB mode block encryption
+    message: A block cipher is used in ECB mode, which leaks plaintext structure.
+    guidance:
+      python: >-
+        Use AESGCM from cryptography.hazmat.primitives.ciphers.aead, or AES.new(key, AES.MODE_GCM) in PyCryptodome, with a fresh nonce per message.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {const: Crypto.Cipher.AES.MODE_ECB, algorithm: AES, mode: ECB}
+      - {const: Crypto.Cipher.DES.MODE_ECB, algorithm: DES, mode: ECB}
+      - {const: Crypto.Cipher.DES3.MODE_ECB, algorithm: 3DES, mode: ECB}
+      - {const: Crypto.Cipher.Blowfish.MODE_ECB, algorithm: Blowfish, mode: ECB}
+      - {const: Cryptodome.Cipher.AES.MODE_ECB, algorithm: AES, mode: ECB}
+      - {const: Cryptodome.Cipher.DES.MODE_ECB, algorithm: DES, mode: ECB}
+      - {const: Cryptodome.Cipher.DES3.MODE_ECB, algorithm: 3DES, mode: ECB}
+      - {const: Cryptodome.Cipher.Blowfish.MODE_ECB, algorithm: Blowfish, mode: ECB}
+      - {call: cryptography.hazmat.primitives.ciphers.modes.ECB, mode: ECB}
+  - id: KK0254
+    code: code.insecure_mode
+    languages: [python]
+    severity: medium
+    confidence: medium
+    title: CBC mode without authentication
+    message: CBC encrypts without authenticating the ciphertext, so tampering goes unnoticed and padding oracles are possible.
+    guidance:
+      python: >-
+        Use AESGCM from cryptography.hazmat.primitives.ciphers.aead, which authenticates. If CBC is required for compatibility, apply HMAC-SHA-256 over the IV and ciphertext (encrypt-then-MAC) and verify it first.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {const: Crypto.Cipher.AES.MODE_CBC, algorithm: AES, mode: CBC}
+      - {const: Cryptodome.Cipher.AES.MODE_CBC, algorithm: AES, mode: CBC}
+      - {call: cryptography.hazmat.primitives.ciphers.modes.CBC, mode: CBC}
+  - id: KK0255
+    code: code.static_iv
+    languages: [python]
+    severity: high
+    confidence: high
+    title: Constant IV or nonce
+    message: The IV or nonce is a compile-time constant, so it repeats across messages.
+    guidance:
+      python: >-
+        Generate a fresh IV or nonce per message with os.urandom (or let AES.new pick one) and store it with the ciphertext. For AES-GCM a repeated nonce under one key breaks confidentiality and authenticity.
+    references: ["NIST SP 800-57 Part 1 Rev. 5", "CWE-329"]
+    patterns:
+      - {call: cryptography.hazmat.primitives.ciphers.modes.CBC, mode: CBC, literal_arg: 0, arg_name: initialization_vector}
+      - {call: cryptography.hazmat.primitives.ciphers.modes.CTR, mode: CTR, literal_arg: 0, arg_name: nonce}
+      - {call: cryptography.hazmat.primitives.ciphers.modes.CFB, mode: CFB, literal_arg: 0, arg_name: initialization_vector}
+      - {call: cryptography.hazmat.primitives.ciphers.modes.OFB, mode: OFB, literal_arg: 0, arg_name: initialization_vector}
+      - {call: cryptography.hazmat.primitives.ciphers.modes.GCM, mode: GCM, literal_arg: 0, arg_name: initialization_vector}
+      - {call: Crypto.Cipher.AES.new, algorithm: AES, literal_arg: 2, arg_name: iv}
+      - {call: Crypto.Cipher.AES.new, algorithm: AES, literal_arg: 2, arg_name: nonce}
+      - {call: Cryptodome.Cipher.AES.new, algorithm: AES, literal_arg: 2, arg_name: iv}
+      - {call: Cryptodome.Cipher.AES.new, algorithm: AES, literal_arg: 2, arg_name: nonce}
+  - id: KK0256
+    code: code.hardcoded_key
+    languages: [python]
+    severity: high
+    confidence: high
+    title: Hard-coded key
+    message: A cryptographic key is a compile-time constant in the source.
+    guidance:
+      python: >-
+        Load the key from a secret manager, KMS or HSM at run time, or derive it from a secret with HKDF. A key in source is in every clone and every build, so rotate it once it is found.
+    references: ["CWE-321", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: Crypto.Cipher.AES.new, algorithm: AES, literal_arg: 0, arg_name: key}
+      - {call: Crypto.Cipher.DES.new, algorithm: DES, literal_arg: 0, arg_name: key}
+      - {call: Crypto.Cipher.DES3.new, algorithm: 3DES, literal_arg: 0, arg_name: key}
+      - {call: Crypto.Cipher.Blowfish.new, algorithm: Blowfish, literal_arg: 0, arg_name: key}
+      - {call: Crypto.Cipher.ARC4.new, algorithm: RC4, literal_arg: 0, arg_name: key}
+      - {call: Cryptodome.Cipher.AES.new, algorithm: AES, literal_arg: 0, arg_name: key}
+      - {call: Cryptodome.Cipher.DES.new, algorithm: DES, literal_arg: 0, arg_name: key}
+      - {call: Cryptodome.Cipher.DES3.new, algorithm: 3DES, literal_arg: 0, arg_name: key}
+      - {call: Cryptodome.Cipher.Blowfish.new, algorithm: Blowfish, literal_arg: 0, arg_name: key}
+      - {call: Cryptodome.Cipher.ARC4.new, algorithm: RC4, literal_arg: 0, arg_name: key}
+      - {call: cryptography.fernet.Fernet, algorithm: AES, literal_arg: 0, arg_name: key}
+      - {call: cryptography.hazmat.primitives.ciphers.aead.AESGCM, algorithm: AES, literal_arg: 0, arg_name: key}
+      - {call: cryptography.hazmat.primitives.ciphers.aead.AESCCM, algorithm: AES, literal_arg: 0, arg_name: key}
+      - {call: cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305, algorithm: ChaCha20-Poly1305, literal_arg: 0, arg_name: key}
+      - {call: cryptography.hazmat.primitives.ciphers.algorithms.AES, algorithm: AES, literal_arg: 0, arg_name: key}
+      - {call: hmac.new, algorithm: HMAC, literal_arg: 0, arg_name: key}
+  - id: KK0257
+    code: code.key_below_policy
+    languages: [python]
+    severity: high
+    confidence: high
+    title: Key or curve below the policy floor
+    message: A public-key pair is generated with a size or curve under the policy's minimum strength.
+    condition: below_floor
+    guidance:
+      python: >-
+        Generate at least 3072-bit RSA keys, and prefer ec.SECP256R1 or Ed25519 now. Plan the move to ML-DSA (FIPS 204) for signatures per NIST IR 8547; the cryptography package has no ML-DSA yet, so use liboqs-python only where approved.
+    references: ["NIST SP 800-131A Rev. 2", "NIST SP 800-57 Part 1 Rev. 5", "CWE-326"]
+    patterns:
+      - {call: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key, algorithm: RSA, bits_arg: 1, arg_name: key_size}
+      - {call: cryptography.hazmat.primitives.asymmetric.dsa.generate_private_key, algorithm: DSA, bits_arg: 0, arg_name: key_size}
+      - {call: cryptography.hazmat.primitives.asymmetric.dh.generate_parameters, algorithm: DH, bits_arg: 1, arg_name: key_size}
+      - {call: rsa.newkeys, algorithm: RSA, bits_arg: 0, arg_name: nbits}
+      - {call: Crypto.PublicKey.RSA.generate, algorithm: RSA, bits_arg: 0, arg_name: bits}
+      - {call: Crypto.PublicKey.DSA.generate, algorithm: DSA, bits_arg: 0, arg_name: bits}
+      - {call: Cryptodome.PublicKey.RSA.generate, algorithm: RSA, bits_arg: 0, arg_name: bits}
+      - {call: Cryptodome.PublicKey.DSA.generate, algorithm: DSA, bits_arg: 0, arg_name: bits}
+      - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP192R1, algorithm: ECDSA, curve: P-192, inert_in: cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicNumbers}
+      - {const: cryptography.hazmat.primitives.asymmetric.ec.SECP192R1, algorithm: ECDSA, curve: P-192, inert_in: cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicNumbers}
+  - id: KK0258
+    code: code.quantum_vulnerable
+    languages: [python]
+    severity: info
+    confidence: high
+    title: Quantum-vulnerable public-key algorithm
+    message: RSA, elliptic-curve, DSA, DH or Edwards-curve cryptography is used and a quantum computer breaks it.
+    condition: quantum_vulnerable
+    guidance:
+      python: >-
+        Inventory it and plan the move (NIST IR 8547). The cryptography package has no ML-KEM or ML-DSA yet: track its release notes, and use liboqs-python only where approved. Until then prefer X25519 and Ed25519 over RSA for new keys.
+    references: ["NIST IR 8547", "FIPS 203", "FIPS 204"]
+    patterns:
+      - {call: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key, algorithm: RSA, bits_arg: 1, arg_name: key_size}
+      - {call: cryptography.hazmat.primitives.asymmetric.dsa.generate_private_key, algorithm: DSA, bits_arg: 0, arg_name: key_size}
+      - {call: cryptography.hazmat.primitives.asymmetric.dh.generate_parameters, algorithm: DH, bits_arg: 1, arg_name: key_size}
+      - {call: cryptography.hazmat.primitives.asymmetric.ec.generate_private_key, algorithm: ECDSA}
+      - {call: cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate, algorithm: Ed25519}
+      - {call: cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.generate, algorithm: Ed448}
+      - {call: cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.generate, algorithm: X25519}
+      - {call: cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate, algorithm: X448}
+      - {call: rsa.newkeys, algorithm: RSA, bits_arg: 0, arg_name: nbits}
+      - {call: Crypto.PublicKey.RSA.generate, algorithm: RSA, bits_arg: 0, arg_name: bits}
+      - {call: Crypto.PublicKey.ECC.generate, algorithm: ECDSA}
+      - {call: Crypto.PublicKey.DSA.generate, algorithm: DSA, bits_arg: 0, arg_name: bits}
+      - {call: Cryptodome.PublicKey.RSA.generate, algorithm: RSA, bits_arg: 0, arg_name: bits}
+      - {call: Cryptodome.PublicKey.ECC.generate, algorithm: ECDSA}
+      - {call: Cryptodome.PublicKey.DSA.generate, algorithm: DSA, bits_arg: 0, arg_name: bits}
+  - id: KK0259
+    code: code.tls_verify_disabled
+    languages: [python]
+    severity: high
+    confidence: high
+    title: TLS certificate verification disabled
+    message: TLS certificate or host name verification is turned off.
+    guidance:
+      python: >-
+        Remove verify=False, ssl.CERT_NONE and check_hostname = False. Trust a private CA by passing verify="/path/ca.pem" or ssl.create_default_context(cafile=...), and keep ssl.PROTOCOL_TLS_CLIENT defaults.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {call: ssl._create_unverified_context}
+      - {const: ssl.CERT_NONE}
+      - {field: ssl.SSLContext.check_hostname, equals: "False"}
+      - {kwarg: "requests.*(verify)", equals: "False"}
+      - {kwarg: "requests.Session#*(verify)", equals: "False"}
+      - {kwarg: "httpx.*(verify)", equals: "False"}
+      - {kwarg: "httpx.Client#*(verify)", equals: "False"}
+      - {kwarg: "urllib3.*(cert_reqs)", equals: CERT_NONE}
+      - {kwarg: "aiohttp.ClientSession#*(ssl)", equals: "False"}
+  - id: KK0260
+    code: code.tls_old_version
+    languages: [python]
+    severity: medium
+    confidence: high
+    title: Deprecated SSL or TLS protocol
+    message: SSL 3.0, TLS 1.0 or TLS 1.1 is selected, and all three are deprecated.
+    guidance:
+      python: >-
+        Use ssl.create_default_context() and set context.minimum_version = ssl.TLSVersion.TLSv1_2 (or TLSv1_3). Python 3.13 with OpenSSL 3.5 can also negotiate the hybrid X25519MLKEM768 group.
+    references: ["NIST SP 800-52 Rev. 2", "CWE-326"]
+    patterns:
+      - {const: ssl.PROTOCOL_SSLv2}
+      - {const: ssl.PROTOCOL_SSLv3}
+      - {const: ssl.PROTOCOL_TLSv1}
+      - {const: ssl.PROTOCOL_TLSv1_1}
+      - {const: ssl.TLSVersion.SSLv3}
+      - {const: ssl.TLSVersion.TLSv1}
+      - {const: ssl.TLSVersion.TLSv1_1}
+  - id: KK0261
+    code: code.tls_old_version
+    languages: [python]
+    severity: low
+    confidence: medium
+    title: Generic SSLv23 protocol constant
+    message: ssl.PROTOCOL_SSLv23 is a deprecated alias that negotiates the highest version both sides allow, and older code paired it with SSL 3.0 and TLS 1.0.
+    guidance:
+      python: >-
+        Use ssl.PROTOCOL_TLS_CLIENT or ssl.PROTOCOL_TLS_SERVER with ssl.create_default_context(), and set minimum_version to TLSv1_2.
+    references: ["NIST SP 800-52 Rev. 2", "CWE-326"]
+    patterns:
+      - {const: ssl.PROTOCOL_SSLv23}
+      - {const: ssl.PROTOCOL_TLS}
+  - id: KK0262
+    code: code.insecure_random
+    languages: [python]
+    severity: high
+    confidence: medium
+    title: Non-cryptographic random for secret material
+    message: The random module fills a key, IV, nonce, salt, token or secret, and its output is predictable.
+    guidance:
+      python: >-
+        Use the secrets module (secrets.token_bytes, secrets.token_urlsafe) or os.urandom for all secret material. random is for simulation and tests only.
+    references: ["CWE-338", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: random.random, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.randint, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.randrange, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.randbytes, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.getrandbits, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.choice, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.choices, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.sample, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: random.uniform, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+  - id: KK0263
+    code: code.weak_kdf
+    languages: [python]
+    severity: medium
+    confidence: high
+    title: Password hash work factor too low
+    message: A password-based key derivation or bcrypt runs fewer iterations than the current minimum.
+    guidance:
+      python: >-
+        Use at least 600000 iterations of PBKDF2-HMAC-SHA-256 (OWASP), a bcrypt cost of at least 12, or move to argon2id (argon2-cffi) or scrypt.
+    references: ["NIST SP 800-132", "CWE-916"]
+    patterns:
+      - {call: hashlib.pbkdf2_hmac, algorithm: PBKDF2, int_arg: 3, arg_name: iterations, below: 600000}
+      - {call: cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC, algorithm: PBKDF2, int_arg: 3, arg_name: iterations, below: 600000}
+      - {call: bcrypt.gensalt, algorithm: bcrypt, int_arg: 0, arg_name: rounds, below: 10}
+      - {call: Crypto.Protocol.KDF.PBKDF2, algorithm: PBKDF2, int_arg: 3, arg_name: count, below: 600000}
+      - {call: Cryptodome.Protocol.KDF.PBKDF2, algorithm: PBKDF2, int_arg: 3, arg_name: count, below: 600000}

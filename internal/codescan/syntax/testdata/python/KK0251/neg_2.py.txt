@@ -1,0 +1,4 @@
+import hashlib
+
+h = hashlib.sha256(b"x")
+other = registry.md5(b"x")

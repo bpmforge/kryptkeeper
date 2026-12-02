@@ -68,6 +68,8 @@ import CloudKeys from "./pages/CloudKeys";
 import CryptoKeyDetail from "./pages/CryptoKeyDetail";
 import DataEncryption from "./pages/DataEncryption";
 import CryptoSources from "./pages/CryptoSources";
+import CodeRepositories from "./pages/code/CodeRepositories";
+import CodeRepository from "./pages/code/CodeRepository";
 import InventorySources from "./pages/InventorySources";
 import AcmeEnrollment from "./pages/AcmeEnrollment";
 import EnrollmentProtocols from "./pages/EnrollmentProtocols";
@@ -369,6 +371,8 @@ function AppShell() {
             <Route path="/inventory/keys/:id" element={<CryptoKeyDetail />} />
             <Route path="/data-encryption" element={<DataEncryption />} />
             <Route path="/crypto-sources" element={<CryptoSources />} />
+            <Route path="/code" element={<CodeRepositories />} />
+            <Route path="/code/:id" element={<CodeRepository />} />
             <Route path="/inventory-sources" element={<InventorySources />} />
             <Route path="/acme" element={<AcmeEnrollment />} />
             <Route path="/enrollment" element={<EnrollmentProtocols />} />

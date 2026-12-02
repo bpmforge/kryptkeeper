@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/elliptic"
+)
+
+func f() { _ = elliptic.P256() }

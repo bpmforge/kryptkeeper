@@ -1,0 +1,6 @@
+lockfileVersion: '6.0'
+packages:
+  /crypto-js@4.2.0:
+    resolution: {integrity: sha512-x}
+  /@noble/curves@2.4.0(peer@1.0.0):
+    resolution: {integrity: sha512-y}

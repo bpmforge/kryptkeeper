@@ -1,0 +1,14 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+)
+
+func f(k, in, out []byte) {
+	b, _ := aes.NewCipher(k)
+	iv := make([]byte, 16)
+	_, _ = rand.Read(iv)
+	cipher.NewCBCEncrypter(b, iv).CryptBlocks(out, in)
+}

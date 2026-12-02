@@ -1,0 +1,11 @@
+package store
+
+import (
+	"crypto/aes"
+	"os"
+)
+
+func block() error {
+	_, err := aes.NewCipher([]byte(os.Getenv("APP_KEY")))
+	return err
+}

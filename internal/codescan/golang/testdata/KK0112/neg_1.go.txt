@@ -1,0 +1,10 @@
+package p
+
+import (
+	"math/rand"
+)
+
+func f() int {
+	n := rand.Intn(10)
+	return n
+}

@@ -1,0 +1,9 @@
+package demo;
+import javax.crypto.spec.SecretKeySpec;
+
+public class Demo {
+    static final byte[] KEY = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16};
+    void run() throws Exception {
+        SecretKeySpec k = new SecretKeySpec(KEY, "AES"); // want KK0206 alg=AES
+    }
+}

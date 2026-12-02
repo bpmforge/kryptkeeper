@@ -1,0 +1,10 @@
+package p
+
+import (
+	"math/rand/v2"
+)
+
+func f() uint64 {
+	nonce := rand.Uint64() // want KK0112
+	return nonce
+}

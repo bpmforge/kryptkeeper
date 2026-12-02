@@ -4788,6 +4788,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/code/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a code scan result (preview)
+         * @description Takes the scanner's JSON result (`schema_version` 1) plus the repository. The caller is an API key with role `code-scanner` and the single scope `code-scan:upload` (or a pki-admin); that key opens no other route. The tenant comes from the key, never from the body. Only finding metadata is accepted: unknown fields are refused and the hub stores no source text. A scan of the repository's default branch updates the code inventory and retires what the repository no longer reports (a partial scan retires nothing); a scan of any other ref is kept as a scan record and changes no asset. The body is capped at 20 MiB and at 20,000 findings, and the key is limited to 30 uploads a minute. Audited as `code_scan.upload`.
+         */
+        post: operations["uploadCodeScan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/repositories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Repositories with code scans (preview)
+         * @description Requires `key.manage` or `report.read`; a code-scanner key is refused. `counts` and `quantum_vulnerable` describe the inventory the default branch left; `last_scan` is the latest scan of any ref.
+         */
+        get: operations["listCodeRepositories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/repositories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One repository (preview)
+         * @description `web_base` is the repository's web address on its Git host; the console appends `/blob/<commit>/<path>#L<line>` (GitLab: `/-/blob/`). Empty for a host the operator has not listed in `KRYPTKEEPER_CODE_GIT_HOSTS` when that variable is set. Findings are read through `GET /crypto/assets?kind=code_usage&source=<id>`.
+         */
+        get: operations["getCodeRepository"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/repositories/{id}/scans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The last 50 scans of a repository (preview) */
+        get: operations["listCodeRepositoryScans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/codesign/issue": {
         parameters: {
             query?: never;
@@ -7191,7 +7268,7 @@ export interface components {
             id?: string;
             tenant?: string;
             /** @enum {string} */
-            kind?: "key" | "secret" | "protected_resource";
+            kind?: "key" | "secret" | "protected_resource" | "code_usage";
             source_id?: string;
             /** @description ARN */
             native_id?: string;
@@ -7237,7 +7314,7 @@ export interface components {
              */
             direction?: "out" | "in";
             /** @enum {string} */
-            relation?: "protects" | "wraps" | "stored_in" | "used_by";
+            relation?: "protects" | "wraps" | "stored_in" | "used_by" | "same_key_as";
             /** @enum {string} */
             type?: "crypto_asset" | "certificate";
             id?: string;
@@ -7261,11 +7338,114 @@ export interface components {
             suppressed?: boolean;
             exception_id?: string;
         };
+        /** @description The scanner's JSON result (schema 1) plus the repository. Unknown fields are refused. */
+        CodeScanUpload: {
+            /** @enum {integer} */
+            schema_version: 1;
+            scanner_version: string;
+            ruleset_version: string;
+            policy_version?: string;
+            profile: string;
+            findings: components["schemas"]["CodeScanFinding"][];
+            summary?: {
+                /** @description A partial scan retires nothing */
+                partial?: boolean;
+            };
+            repository: components["schemas"]["CodeScanRepository"];
+        };
+        CodeScanRepository: {
+            /** @description Clone or web URL; the hub keeps host/owner/name (host lower-cased, user info, port, .git and a trailing slash removed). A query or fragment is refused. */
+            url: string;
+            commit: string;
+            ref: string;
+            /** @description Whether the ref is the repository's default branch */
+            default_branch?: boolean;
+        };
+        /** @description One finding. There is no field for source text, a snippet or key bytes. */
+        CodeScanFinding: {
+            rule_id?: string;
+            /** @example code.private_key_committed */
+            code: string;
+            /** @enum {string} */
+            severity?: "critical" | "high" | "medium" | "low" | "info";
+            /** @enum {string} */
+            confidence?: "high" | "medium" | "low";
+            path?: string;
+            line?: number;
+            language?: string;
+            algorithm?: string;
+            mode?: string;
+            curve?: string;
+            key_bits?: number;
+            fingerprint: string;
+            /** @description Hash of a committed key's public key */
+            spki_sha256?: string;
+            /** @enum {string} */
+            baseline_state?: "new" | "unchanged";
+            suppression?: {
+                kind?: string;
+                reason?: string;
+            };
+        };
+        CodeScanReceipt: {
+            scan_id?: string;
+            /**
+             * @description `applied` and `partial` updated the inventory (a partial one retired nothing); `recorded` is a non-default ref
+             * @enum {string}
+             */
+            outcome?: "applied" | "recorded" | "partial";
+            findings_total?: number;
+            findings_new?: number;
+            /** @description Committed keys that match a live certificate of the tenant */
+            key_matches?: number;
+        };
+        CodeScan: {
+            id?: string;
+            commit?: string;
+            ref?: string;
+            default_branch?: boolean;
+            /** Format: date-time */
+            created_at?: string;
+            /** @enum {string} */
+            outcome?: "applied" | "recorded" | "partial";
+            profile?: string;
+            partial?: boolean;
+            scanner_version?: string;
+            ruleset_version?: string;
+            findings_total?: number;
+            findings_new?: number;
+            /** @description Unsuppressed findings by severity */
+            counts?: {
+                [key: string]: number;
+            };
+            /** @description Fingerprints of the findings new in this scan (at most 1000) */
+            new_fingerprints?: string[];
+        };
+        CodeRepository: {
+            /** @description The repository's source id */
+            id?: string;
+            /** @description host/owner/name */
+            repository?: string;
+            web_base?: string;
+            last_scan?: components["schemas"]["CodeScan"] | null;
+            /** @description Unsuppressed findings of the inventory by severity */
+            counts?: {
+                [key: string]: number;
+            };
+            /** @description Usages of quantum-vulnerable algorithms */
+            quantum_vulnerable?: number;
+            /** @description The last scan ran under a profile other than the tenant's policy profile */
+            profile_differs?: boolean;
+            tenant_profile?: string;
+        };
         CryptoSource: {
             id?: string;
             tenant?: string;
-            /** @enum {string} */
-            provider?: "aws" | "azure" | "gcp";
+            /**
+             * @description `repository` is made by a code scan upload and cannot be created here
+             * @enum {string}
+             */
+            provider?: "aws" | "azure" | "gcp" | "repository";
             name?: string;
             scope?: components["schemas"]["CryptoSourceScope"];
             credential_ref?: string;
@@ -7392,6 +7572,18 @@ export interface components {
             open_findings?: number;
             sources?: number;
             sources_failing?: number;
+        };
+        /** @description Code-scan block of the executive summary (preview). Counts come from the inventory as the default branches last left it; absent when no repository is connected. Tenant-scoped. */
+        CodeSummary: {
+            repositories: number;
+            /** @description Unsuppressed findings by severity. */
+            findings_by_severity: {
+                [key: string]: number;
+            };
+            /** @description Usages of a quantum-vulnerable algorithm. */
+            quantum_vulnerable: number;
+            /** @description Committed private keys whose public key matched a live certificate. */
+            keys_matched: number;
         };
         CryptoPostureReport: {
             crypto_estate?: components["schemas"]["CryptoEstateCounts"];
@@ -7536,6 +7728,7 @@ export interface components {
             findings?: components["schemas"]["FindingFunnelSummary"];
             privileged_credentials?: components["schemas"]["PrivilegedCredentialsSummary"];
             crypto_estate?: components["schemas"]["CryptoEstateCounts"];
+            code?: components["schemas"]["CodeSummary"];
             /** @description Post-quantum readiness of cloud KMS and SSH keys from the unified key inventory. Omitted for tenant-scoped principals (keys are hub-wide). JSON only; the PDF one-pager does not render it. */
             key_pqc?: {
                 /** @description quantum_safe keys. */
@@ -20635,7 +20828,8 @@ export interface operations {
     listCryptoAssets: {
         parameters: {
             query?: {
-                kind?: "key" | "secret" | "protected_resource";
+                /** @description `code_usage` lists what code scans found; filter by `source` (a repository id) */
+                kind?: "key" | "secret" | "protected_resource" | "code_usage";
                 subtype?: string;
                 /** @description Source id */
                 source?: string;
@@ -21118,6 +21312,200 @@ export interface operations {
             };
             /** @description A refresh of this source is already running */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadCodeScan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeScanUpload"];
+            };
+        };
+        responses: {
+            /** @description Stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeScanReceipt"];
+                    };
+                };
+            };
+            /** @description A field is invalid (the message names the field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires the code-scan:upload scope on a code-scanner key, or pki-admin */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Body over 20 MiB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rate limit exceeded */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code inventory unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCodeRepositories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The repositories of the caller's tenant */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeRepository"][];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCodeRepository: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The repository */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeRepository"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCodeRepositoryScans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scans, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeScan"][];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

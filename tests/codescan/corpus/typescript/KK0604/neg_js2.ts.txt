@@ -1,0 +1,2 @@
+const crypto = require('crypto');
+const c = crypto.createCipheriv('chacha20-poly1305', key, iv);

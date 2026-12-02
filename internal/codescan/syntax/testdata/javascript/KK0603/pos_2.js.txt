@@ -1,0 +1,2 @@
+import { createDecipheriv } from 'crypto';
+const d = createDecipheriv('aes-256-ecb', key, null); // want KK0603 mode=ECB

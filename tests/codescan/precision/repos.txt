@@ -1,0 +1,22 @@
+# Pinned public repositories for the precision dry run (W42-17, used by W42-18).
+# name | url | commit (full SHA) | licence | languages | kind
+# Pinned 2026-12-01 at each default branch's HEAD, resolved with git ls-remote.
+# Licence is the SPDX id the repository's LICENSE file declares; re-check it
+# before quoting any content from a repository. Sources are only read by the
+# scanner and never committed.
+golang-crypto|https://github.com/golang/crypto.git|168022f7de66ec01f60c29eac0e1d2012ebde88c|BSD-3-Clause|go|crypto library
+circl|https://github.com/cloudflare/circl.git|31be93db4772d9482a06c44eb2ed134fdacd2a2b|BSD-3-Clause|go|crypto library (post-quantum)
+traefik|https://github.com/traefik/traefik.git|ab1ac8cf1eee7d328b04bf7cf4efaa2a399874ea|MIT|go|application (TLS, ACME)
+bc-java|https://github.com/bcgit/bc-java.git|cd06f72913ef3158fb452f86f0ea32ae6a0b60a7|MIT|java|crypto library
+spring-petclinic|https://github.com/spring-projects/spring-petclinic.git|6b2ad3e46f086bcafdb102314a605e837f582e1e|Apache-2.0|java|ordinary application
+pyca-cryptography|https://github.com/pyca/cryptography.git|c7eee4a82e8aaa7d835b894b3e0122d154a4254b|Apache-2.0 OR BSD-3-Clause|python|crypto library
+pycryptodome|https://github.com/Legrandin/pycryptodome.git|8250ba0b9dab800be22ad3d5c2baadde2bd94373|BSD-2-Clause|python|crypto library
+flask|https://github.com/pallets/flask.git|49943b5a94413a530761350f04e896f76e8d620e|BSD-3-Clause|python|ordinary application framework
+elliptic|https://github.com/indutny/elliptic.git|9b77436a59cc35eccf4ffb848259c8762a492ee7|MIT|javascript|crypto library
+crypto-js|https://github.com/brix/crypto-js.git|ac34a5a584337b33a2e567f50d96819a96ac44bf|MIT|javascript|crypto library (deprecated)
+node-forge|https://github.com/digitalbazaar/forge.git|da92fbd668dc23b84f816772c50f785c6721d032|BSD-3-Clause OR GPL-2.0-only|javascript|crypto and TLS library
+express|https://github.com/expressjs/express.git|43fca52d28a422c8be48fd489cbd4f2d6152bab6|MIT|javascript|ordinary application framework
+noble-curves|https://github.com/paulmillr/noble-curves.git|e7316eb26d4d052bd6786cd954c1ed33b8484ec0|MIT|typescript|crypto library
+nest|https://github.com/nestjs/nest.git|61580e2bd747fe8af8679443c27d856863701d25|MIT|typescript|ordinary application framework
+bc-csharp|https://github.com/bcgit/bc-csharp.git|0d0c61257dee7c2f8de0ae6836c2b02a15b43315|MIT|csharp|crypto library
+clean-architecture|https://github.com/ardalis/CleanArchitecture.git|40c474364a9a40d099c9e34fe48a9ce9ca198ef9|MIT|csharp|ordinary application

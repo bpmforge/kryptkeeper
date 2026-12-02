@@ -1,0 +1,12 @@
+package p
+
+import (
+	"crypto/aes"
+)
+
+func f(k, in, out []byte) {
+	b, _ := aes.NewCipher(k)
+	for i := 0; i+16 <= len(in); i += 16 {
+		b.Encrypt(out[i:], in[i:]) // want KK0105 alg=AES
+	}
+}

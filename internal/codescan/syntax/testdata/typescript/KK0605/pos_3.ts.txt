@@ -1,0 +1,2 @@
+import crypto from 'node:crypto';
+export const c = crypto.createDecipheriv('aes-128-cbc', key, Buffer.alloc(16)); // want KK0605

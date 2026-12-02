@@ -1,0 +1,9 @@
+package p
+
+import (
+	"golang.org/x/crypto/scrypt"
+)
+
+func f(pw, salt []byte) {
+	_, _ = scrypt.Key(pw, salt, 16384, 8, 1, 32) // want KK0115 alg=scrypt
+}

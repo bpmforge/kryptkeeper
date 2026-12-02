@@ -1,0 +1,12 @@
+package p
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+)
+
+const secret = "fake-test-secret"
+
+func f() {
+	_ = hmac.New(sha256.New, []byte(secret)) // want KK0116 alg=HMAC
+}

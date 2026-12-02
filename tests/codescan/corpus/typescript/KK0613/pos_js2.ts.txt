@@ -1,0 +1,2 @@
+import { pbkdf2 } from 'node:crypto';
+pbkdf2(password, salt, 100000, 32, 'sha256', cb); // want KK0613

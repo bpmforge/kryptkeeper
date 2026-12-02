@@ -271,12 +271,14 @@
       "intro": "Generate, back up, import and rotate keys. Root keys can be escrowed and recovered only under dual control, and cloud KMS keys show up in one inventory.",
       "docs": [
         {"title": "Key rotation", "path": "docs/ops/KEY_ROTATION.md"},
-        {"title": "Cloud KMS", "path": "docs/ops/CLOUD_KMS.md"}
+        {"title": "Cloud KMS", "path": "docs/ops/CLOUD_KMS.md"},
+        {"title": "Scanning source code for cryptography", "path": "docs/ops/CODE_SCANNING.md"}
       ],
       "walkthroughs": [
         {"slug": "manage-keys", "title": "Generate, back up and rotate keys", "summary": "Run the key lifecycle from the console.", "specs": ["U-48"], "steps": {"U-48": [1, 2, 3, 4, 5, 6, 8, 10, 11]}},
         {"slug": "escrow-recover", "title": "Escrow and recover a root key", "summary": "Open the escrow, recover and BYOK-export actions for a root key, which need two people to complete.", "specs": ["U-49"]},
-        {"slug": "cloud-kms", "title": "Review cloud KMS keys", "summary": "See the keys held in your cloud KMS.", "specs": ["U-50"]}
+        {"slug": "cloud-kms", "title": "Review cloud KMS keys", "summary": "See the keys held in your cloud KMS.", "specs": ["U-50"]},
+        {"slug": "code-scanning", "title": "Scan a repository and see its findings", "summary": "Upload a code scan from CI, read the repository's findings on the hub and follow a committed key to the certificate it matches.", "specs": ["U-67"]}
       ]
     },
     {
@@ -292,6 +294,22 @@
         {"slug": "pqc-migration-wave", "title": "Start a post-quantum migration wave", "summary": "Pick the certificates, an ML-DSA template and a target algorithm, then propose the wave for approval.", "specs": ["U-63"]},
         {"slug": "evidence", "title": "Produce compliance evidence", "summary": "Build an evidence pack or CBOM, or schedule it.", "specs": ["U-56"]},
         {"slug": "audit-trail", "title": "Investigate with the audit trail", "summary": "Follow who changed what, and when.", "specs": ["U-57"], "thumbSpec": "U-40"}
+      ]
+    },
+    {
+      "id": "whats-new-1-4",
+      "band": "setup",
+      "cover": {"spec": "U-67"},
+      "title": "What's new in 1.4",
+      "tagline": "Find the cryptography in your source code, and the keys committed with it.",
+      "intro": "Version 1.4 adds kryptkeeper-scan, a command for your own pipeline. It finds broken algorithms, short keys, disabled TLS checks, home-made cryptography, deprecated crypto libraries and private keys committed to a repository, and lists every use of an algorithm a quantum computer breaks. Results go to GitHub code scanning as SARIF and to a CycloneDX CBOM, and can optionally be uploaded to the Code page of your hub. Your source stays on your runner: only finding metadata is uploaded. The scanner is a preview. These walkthroughs show each screen that exists in the console today.",
+      "docs": [
+        {"title": "Scanning source code for cryptography", "path": "docs/ops/CODE_SCANNING.md"},
+        {"title": "Rule reference", "path": "docs/ops/CODE_SCANNING_RULES.md"},
+        {"title": "Roadmap", "path": "docs/ROADMAP.md"}
+      ],
+      "walkthroughs": [
+        {"slug": "code-scanning", "title": "Scan a repository and see its findings", "summary": "Upload a code scan from CI, read the repository's findings on the hub and follow a committed key to the certificate it matches.", "specs": ["U-67"]}
       ]
     },
     {

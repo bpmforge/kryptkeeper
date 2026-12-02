@@ -97,7 +97,7 @@ fi
 if [ "$skip_cosign" = 1 ]; then
   echo "SKIP: cosign verify of images and chart (offline or --skip-cosign)"
 elif command -v cosign >/dev/null 2>&1; then
-  for img in kryptkeeper kryptkeeper-agent kryptkeeper-certmanager kryptkeeper-mcp; do
+  for img in kryptkeeper kryptkeeper-agent kryptkeeper-certmanager kryptkeeper-mcp kryptkeeper-scan; do
     cosign verify --certificate-identity-regexp "$IDENTITY_REGEXP" --certificate-oidc-issuer "$OIDC_ISSUER" \
       "$IMAGE_BASE/$img:$version" >/dev/null 2>&1 || fail "cosign verify failed for image $IMAGE_BASE/$img:$version"
   done

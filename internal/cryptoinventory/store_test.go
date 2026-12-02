@@ -275,7 +275,7 @@ func TestApplyRefusesMaterialAndPolicyDocuments(t *testing.T) {
 			"raw bytes":           {Kind: KindKey, NativeID: "k", Attributes: Attributes{"x": []byte{1, 2}}},
 			"long attribute":      {Kind: KindKey, NativeID: "k", Attributes: Attributes{"x": strings.Repeat("a", maxAttrStringLen+1)}},
 			"long column":         {Kind: KindKey, NativeID: "k", Name: strings.Repeat("a", maxColumnLen+1)},
-			"unknown kind":        {Kind: "code_usage", NativeID: "k"},
+			"unknown kind":        {Kind: "firmware", NativeID: "k"},
 			"missing native id":   {Kind: KindKey},
 		}
 		for name, a := range cases {

@@ -1,0 +1,8 @@
+package demo;
+import java.security.KeyPairGenerator;
+
+public class Demo {
+    void run() throws Exception {
+        KeyPairGenerator kpg = KeyPairGenerator.getInstance("ML-DSA");
+    }
+}

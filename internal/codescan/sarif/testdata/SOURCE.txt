@@ -1,0 +1,4 @@
+sarif-schema-2.1.0.json (testdata/)
+URL:    https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json
+SHA256: c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e
+Saved exactly as served (112768 bytes), 2026-12-01. Test-only; not embedded in the binary.

@@ -1,0 +1,8 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var rsa = RSA.Create();
+        rsa.KeySize = 1024; // want KK0657 alg=RSA bits=1024
+    }
+}

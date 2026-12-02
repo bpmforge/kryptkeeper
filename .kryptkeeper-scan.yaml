@@ -1,0 +1,16 @@
+# Kryptkeeper scans its own code in CI (W42-16). New high or critical
+# findings fail a pull request; accepted ones are in the baseline with a reason.
+profile: nist-2030
+fail_on: high
+paths:
+  # The defaults, plus this repository's own test trees. Test fixtures that
+  # need weak keys or certificates live here, so nothing is excluded outright.
+  tests:
+    - "**/*_test.go"
+    - "**/testdata/**"
+    - "**/test/**"
+    - "**/__tests__/**"
+    - "**/tests/**"
+    - "ui/src/test/**"
+    - "**/*.test.ts"
+    - "**/*.test.tsx"

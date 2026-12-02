@@ -1,0 +1,10 @@
+- id: kryptkeeper-scan
+  name: Kryptkeeper crypto scan
+  description: >-
+    Scans the whole repository for weak or non-quantum-safe cryptography and key material. In 1.4 it
+    is a full scan (--changed-since is on the roadmap for 1.5); with a committed
+    .kryptkeeper-scan-baseline.json it fails only on findings that are not in the baseline.
+  language: docker_image
+  entry: ghcr.io/bpmforge/kryptkeeper-scan:REPLACED_AT_RELEASE code .
+  pass_filenames: false
+  always_run: true

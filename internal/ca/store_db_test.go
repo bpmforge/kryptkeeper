@@ -76,6 +76,7 @@ CREATE TABLE certificates (
     pqc_vulnerable      INTEGER NOT NULL DEFAULT 0,
     source              TEXT NOT NULL DEFAULT 'api',
     raw_cert_b64        TEXT,
+    spki_sha256         TEXT,
     created_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     updated_at          TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 )`)

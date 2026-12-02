@@ -132,6 +132,9 @@ var writeRoutes = []writeRoute{
 	// tenant policy decides what counts as a finding, so it is an administrator's.
 	{"/api/v1/crypto/policy", permAdmin},
 	{"/api/v1/crypto/**", "discovery.manage"},
+	// W42-12 (D-346): the one write a code-scanner key may make. Every other
+	// write under /api/v1/code is admin-only by default.
+	{"/api/v1/code/scans", permCodeScanUpload},
 	{"/api/v1/targets/**", "discovery.manage"},
 	{"/api/v1/target-groups/**", permAdmin}, // W27-04: fleet renewal policy
 	{"/api/v1/connectors/**", "discovery.manage"},
@@ -239,6 +242,8 @@ var scopePermissions = map[string][]string{
 	"notifications:write": {"notification.manage"},
 	"dashboard:write":     {"dashboard.manage"},
 	"protocol:write":      {"protocol.manage"},
+	// W42-12: listed per scope like the others, never reached through "*".
+	ScopeCodeScanUpload: {permCodeScanUpload},
 }
 
 // principalPermissions is everything pd may do. Unknown roles hold
@@ -247,6 +252,16 @@ func principalPermissions(pd AuthPrincipal, roles *CustomRoleStore) (perms map[s
 	role := strings.TrimSpace(pd.Role)
 	perms = map[string]bool{}
 	if role == RoleMCPAgent {
+		return perms, false
+	}
+	if role == RoleCodeScanner {
+		// A single-purpose key: whatever else its record says, only the upload
+		// scope counts, so a mis-minted key cannot carry another scope's power.
+		for _, s := range pd.Scopes {
+			if strings.TrimSpace(s) == ScopeCodeScanUpload {
+				perms[permCodeScanUpload] = true
+			}
+		}
 		return perms, false
 	}
 	if role == "pki-admin" || role == "bootstrap" {
@@ -270,6 +285,9 @@ func principalPermissions(pd AuthPrincipal, roles *CustomRoleStore) (perms map[s
 		}
 	}
 	for _, s := range pd.Scopes {
+		if strings.TrimSpace(s) == ScopeCodeScanUpload {
+			continue // only the code-scanner role holds it
+		}
 		add(scopePermissions[strings.TrimSpace(s)]...)
 	}
 	return perms, admin
@@ -326,6 +344,9 @@ func writeDecision(pd AuthPrincipal, roles *CustomRoleStore, path string) (allow
 func withWriteAuthorization(next http.Handler, auth *Authenticator, roles *CustomRoleStore, auditProvider AuditProvider) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
+		if refuseCodeScanner(w, r, auth, auditProvider) {
+			return
+		}
 		if !isWriteMethod(r.Method) || !strings.HasPrefix(path, "/api/v1/") {
 			next.ServeHTTP(w, r)
 			return
@@ -356,4 +377,41 @@ func withWriteAuthorization(next http.Handler, auth *Authenticator, roles *Custo
 		}
 		writeForbidden(w, msg)
 	})
+}
+
+// refuseCodeScanner confines a code-scanner key to POST /api/v1/code/scans
+// (W42-12, D-346). Most reads under /api/v1 ask only that the caller is signed
+// in, so without this a leaked CI upload key could list certificates and CAs.
+// The gate is deny-by-default for the role: a new route is closed to it until
+// someone opens it here on purpose.
+// carriesAPIKey mirrors authenticatePrincipal's token sources: an API key is
+// accepted from the bearer header and from the kk_token cookie, so the gate
+// must look at both or a scanner key sent as a cookie would slip past it.
+func carriesAPIKey(r *http.Request) bool {
+	if tok, err := parseBearerToken(r.Header.Get("Authorization")); err == nil {
+		return strings.HasPrefix(tok, "kk_")
+	}
+	c, err := r.Cookie("kk_token")
+	return err == nil && strings.HasPrefix(c.Value, "kk_")
+}
+
+func refuseCodeScanner(w http.ResponseWriter, r *http.Request, auth *Authenticator, auditProvider AuditProvider) bool {
+	path := r.URL.Path
+	// Every path, not only /api/v1: a scanner key has no business anywhere
+	// else, so the gate needs no list of what else might accept API keys.
+	if !carriesAPIKey(r) {
+		return false
+	}
+	pd, err := auth.AuthenticatePrincipalDetails(r, time.Now())
+	if err != nil || strings.TrimSpace(pd.Role) != RoleCodeScanner {
+		return false
+	}
+	if r.Method == http.MethodPost && path == "/api/v1/code/scans" {
+		return false
+	}
+	logging.Warnf("code-scanner gate: denied %s %s for principal=%q", r.Method, truncateForLog(path), pd.ID)
+	emitAuditEventDetail(r, auditProvider, pd.ID, "api.access", "api", truncateForLog(path), AuditOutcomeDenied,
+		"method="+r.Method+" role="+RoleCodeScanner+" may only POST /api/v1/code/scans")
+	writeForbidden(w, "a code-scanner key may only upload scans (POST /api/v1/code/scans)")
+	return true
 }

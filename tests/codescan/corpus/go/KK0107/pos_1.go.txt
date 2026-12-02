@@ -1,0 +1,9 @@
+package store
+
+import (
+	"crypto/cipher"
+)
+
+func enc(b cipher.Block, pt []byte) {
+	cipher.NewCBCEncrypter(b, []byte("0000000000000000")).CryptBlocks(pt, pt)
+}

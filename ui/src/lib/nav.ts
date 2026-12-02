@@ -43,6 +43,7 @@ import {
   ListChecks,
   LockKeyhole,
   Cable,
+  FileCode2,
 } from "lucide-react";
 import {
   canManageUsers,
@@ -204,6 +205,12 @@ export const navSections: NavSection[] = [
         to: "/crypto-sources",
         label: "Sources",
         icon: Cable,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/code",
+        label: "Code",
+        icon: FileCode2,
         permission: canReadKeyInventory,
       },
     ],

@@ -1,0 +1,11 @@
+package store
+
+import (
+	"crypto/ed25519"
+	"crypto/rand"
+)
+
+func newKey() (ed25519.PrivateKey, error) {
+	_, k, err := ed25519.GenerateKey(rand.Reader)
+	return k, err
+}

@@ -1,0 +1,7 @@
+import ssl
+
+def make():
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False  # want KK0259
+    ctx.verify_mode = ssl.CERT_NONE  # want KK0259
+    return ctx

@@ -1,0 +1,78 @@
+# W42-16: Kryptkeeper scans its own code with the scanner built from the same
+# commit. A pull request fails on a new high or critical finding; accepted
+# findings are in .kryptkeeper-scan-baseline.json, each with a reason, and
+# justified uses carry an inline ignore marker with a reason. The the self-hosted forge
+# runner reads this directory too, so this one file covers both CIs.
+name: code-scan
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: go.mod
+          # false: matches the other workflows (persistent runner volumes).
+          cache: false
+      - name: Every baseline entry has a reason
+        run: go test ./tests/codescan/ -run '^TestSelfScanBaseline'
+      - name: Scan
+        id: scan
+        run: |
+          set -euo pipefail
+          go build -trimpath -o "$RUNNER_TEMP/kryptkeeper-scan" ./cmd/kryptkeeper-scan
+          set +e
+          "$RUNNER_TEMP/kryptkeeper-scan" code . --format sarif,cbom,text --output-dir "$RUNNER_TEMP/kk"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/kk/kryptkeeper-scan.txt"
+          echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+      - name: Upload SARIF to code scanning
+        if: always() && github.server_url == 'https://github.com' && steps.scan.outputs.exit-code != ''
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/kk/kryptkeeper-scan.sarif
+          category: kryptkeeper-scan
+      - name: Keep the SARIF and CBOM (GitHub)
+        if: always() && github.server_url == 'https://github.com' && steps.scan.outputs.exit-code != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kryptkeeper-scan
+          path: |
+            ${{ runner.temp }}/kk/kryptkeeper-scan.sarif
+            ${{ runner.temp }}/kk/kryptkeeper-scan.cdx.json
+          if-no-files-found: error
+      - name: Keep the SARIF and CBOM (the self-hosted forge, v3 because the v4 client refuses non-GitHub servers)
+        if: always() && github.server_url != 'https://github.com' && steps.scan.outputs.exit-code != ''
+        uses: actions/upload-artifact@c6a366c94c3e0affe28c06c8df20a878f24da3cf # v3.2.2
+        with:
+          name: kryptkeeper-scan
+          path: |
+            ${{ runner.temp }}/kk/kryptkeeper-scan.sarif
+            ${{ runner.temp }}/kk/kryptkeeper-scan.cdx.json
+          if-no-files-found: error
+      - name: Fail on new high or critical findings
+        if: steps.scan.outputs.exit-code != '0'
+        run: |
+          echo "::error::kryptkeeper-scan exited ${{ steps.scan.outputs.exit-code }} (1 = new high or critical finding, 2 = scan error)"
+          exit 1

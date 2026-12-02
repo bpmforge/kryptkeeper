@@ -1,0 +1,2 @@
+const key = crypto.randomBytes(16);
+const delay = Math.random() * 100;

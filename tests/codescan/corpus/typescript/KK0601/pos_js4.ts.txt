@@ -1,0 +1,3 @@
+async function legacy(buf) {
+  return crypto.subtle.digest('SHA-1', buf); // want KK0601 alg=SHA-1
+}

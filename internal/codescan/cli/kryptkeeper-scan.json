@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "scanner_version": "9.9.9",
+  "ruleset_version": "2026.12.0",
+  "policy_version": "2026-12",
+  "profile": "nist-2030",
+  "findings": [
+    {
+      "rule_id": "KK0101",
+      "code": "code.broken_hash",
+      "severity": "medium",
+      "confidence": "high",
+      "path": "main.go",
+      "line": 8,
+      "column": 27,
+      "language": "go",
+      "function": "main",
+      "algorithm": "MD5",
+      "message": "MD5 is broken for collision resistance and is not approved for security use.",
+      "fingerprint": "459bd9b6536c8481f7919ff7da149b82",
+      "baseline_state": "new",
+      "test": false
+    }
+  ],
+  "usages": [
+    {
+      "kind": "api_call",
+      "path": "main.go",
+      "line": 8,
+      "language": "go",
+      "algorithm": "MD5",
+      "library": "crypto/md5"
+    }
+  ],
+  "summary": {
+    "files_scanned": 1,
+    "skipped": [],
+    "degraded": [],
+    "partial": false,
+    "by_severity": {
+      "medium": 1
+    },
+    "new": 1,
+    "baselined": 0,
+    "suppressed": 0
+  }
+}

@@ -1,0 +1,10 @@
+package p
+
+import (
+	"crypto/pbkdf2"
+	"crypto/sha256"
+)
+
+func f(pw string, salt []byte) {
+	_, _ = pbkdf2.Key(sha256.New, pw, salt, 1000, 32) // want KK0113 alg=PBKDF2
+}

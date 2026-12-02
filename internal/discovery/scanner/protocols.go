@@ -56,6 +56,7 @@ func (p *ProtocolScanner) dial(ctx context.Context, host string, port int) (net.
 
 func (p *ProtocolScanner) tlsCapture(conn net.Conn, host, protocol string, port int) DiscoveredEndpoint {
 	ep := DiscoveredEndpoint{Host: host, Port: port, Protocol: protocol, Reachable: true, ScannedAt: time.Now().UTC()}
+	// kryptkeeper:ignore code.tls_verify_disabled reason="discovery captures the certificate whatever its chain; trust is judged later by ClassifyChain"
 	tconn := tls.Client(conn, &tls.Config{ServerName: host, InsecureSkipVerify: true})
 	if err := tconn.Handshake(); err != nil {
 		ep.Error = "tls handshake: " + err.Error()
@@ -175,6 +176,7 @@ func (p *ProtocolScanner) ScanLDAPStartTLS(ctx context.Context, host string, por
 	}
 	defer conn.Close()
 	conn.SetTimeout(p.timeout)
+	// kryptkeeper:ignore code.tls_verify_disabled reason="discovery captures the certificate whatever its chain; trust is judged later by ClassifyChain"
 	if err := conn.StartTLS(&tls.Config{ServerName: host, InsecureSkipVerify: true}); err != nil {
 		return DiscoveredEndpoint{Host: host, Port: port, Protocol: tag, Reachable: true, Error: "starttls refused: " + err.Error()}
 	}

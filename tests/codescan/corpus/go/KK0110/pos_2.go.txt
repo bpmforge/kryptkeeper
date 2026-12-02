@@ -1,0 +1,11 @@
+package store
+
+import (
+	"crypto/tls"
+)
+
+func cfg() *tls.Config {
+	c := &tls.Config{}
+	c.InsecureSkipVerify = true
+	return c
+}

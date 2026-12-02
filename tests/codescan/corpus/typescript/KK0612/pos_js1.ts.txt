@@ -1,0 +1,4 @@
+function newKey() {
+  const key = Math.random().toString(36).slice(2); // want KK0612
+  return key;
+}

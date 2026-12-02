@@ -1,0 +1,2 @@
+const https = require('https');
+https.get(url, { rejectUnauthorized: false }, cb); // want KK0610

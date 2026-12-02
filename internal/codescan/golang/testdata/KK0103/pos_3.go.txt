@@ -1,0 +1,12 @@
+package p
+
+import (
+	"crypto/x509"
+)
+
+// A slice of plain constants handed on as configuration is a use.
+var allowed = []x509.SignatureAlgorithm{
+	x509.SHA1WithRSA, // want KK0103 alg=SHA-1
+	x509.SHA256WithRSA,
+	x509.MD5WithRSA, // want KK0103 alg=MD5
+}

@@ -1,0 +1,295 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Go rules (W42-03), ids KK0100-KK0199. Matched by internal/codescan/golang.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0101
+    code: code.broken_hash
+    languages: [go]
+    severity: medium
+    confidence: high
+    title: MD5 in use
+    message: MD5 is broken for collision resistance and is not approved for security use.
+    guidance:
+      go: >-
+        Use crypto/sha256 or crypto/sha3 (SHA-256 or stronger). MD5 is acceptable only for non-security checksums, and then the call should carry a kryptkeeper:ignore with a reason.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: crypto/md5.New, algorithm: MD5}
+      - {call: crypto/md5.Sum, algorithm: MD5}
+  - id: KK0102
+    code: code.broken_hash
+    languages: [go]
+    severity: medium
+    confidence: high
+    title: SHA-1 in use
+    message: SHA-1 is broken for collision resistance and is disallowed for signatures.
+    guidance:
+      go: >-
+        Use crypto/sha256, crypto/sha512 or crypto/sha3. SHA-1 remains acceptable only for non-security uses such as legacy protocol identifiers, with a kryptkeeper:ignore and a reason.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: crypto/sha1.New, algorithm: SHA-1}
+      - {call: crypto/sha1.Sum, algorithm: SHA-1}
+  - id: KK0103
+    code: code.broken_hash
+    languages: [go]
+    severity: high
+    confidence: high
+    title: Broken hash used for a MAC or signature
+    message: A broken hash is used inside an HMAC or as a certificate signature algorithm.
+    guidance:
+      go: >-
+        Use sha256.New (or sha512.New) with hmac.New, and x509.SHA256WithRSA, x509.ECDSAWithSHA256
+        or x509.PureEd25519 for signatures. Plan ML-DSA signatures per NIST IR 8547.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: crypto/hmac.New}
+      - {const: crypto/x509.SHA1WithRSA, algorithm: SHA-1}
+      - {const: crypto/x509.MD5WithRSA, algorithm: MD5}
+      - {const: crypto/x509.ECDSAWithSHA1, algorithm: SHA-1}
+  - id: KK0104
+    code: code.broken_cipher
+    languages: [go]
+    severity: high
+    confidence: high
+    title: Broken block or stream cipher
+    message: DES, 3DES, RC4 or Blowfish is in use and none of them is approved.
+    guidance:
+      go: >-
+        Use AES-256-GCM (crypto/aes with cipher.NewGCM) or chacha20poly1305. Re-encrypt stored
+        data under the new cipher rather than switching the code alone.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: crypto/des.NewCipher, algorithm: DES}
+      - {call: crypto/des.NewTripleDESCipher, algorithm: 3DES}
+      - {call: crypto/rc4.NewCipher, algorithm: RC4}
+      - {call: golang.org/x/crypto/blowfish.NewCipher, algorithm: Blowfish}
+  - id: KK0105
+    code: code.insecure_mode
+    languages: [go]
+    severity: high
+    confidence: medium
+    title: ECB mode block encryption
+    message: A block cipher is applied block by block in a loop, which is ECB mode and leaks plaintext structure.
+    guidance:
+      go: >-
+        Use an AEAD: cipher.NewGCM(block) with a fresh random nonce per message, or
+        chacha20poly1305. Never call Encrypt on a bare block in a loop.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: crypto/aes.NewCipher, algorithm: AES, mode: ECB}
+      - {call: crypto/des.NewCipher, algorithm: DES, mode: ECB}
+  - id: KK0106
+    code: code.insecure_mode
+    languages: [go]
+    severity: medium
+    confidence: medium
+    title: CBC mode without a MAC
+    message: CBC encryption is used in a function that never authenticates the ciphertext with HMAC.
+    guidance:
+      go: >-
+        Use cipher.NewGCM (AES-GCM) or chacha20poly1305, which authenticate. If CBC is required
+        for compatibility, apply HMAC-SHA-256 over the IV and ciphertext (encrypt-then-MAC) and
+        verify it first.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: crypto/cipher.NewCBCEncrypter, mode: CBC}
+      - {call: crypto/cipher.NewCBCDecrypter, mode: CBC}
+  - id: KK0107
+    code: code.static_iv
+    languages: [go]
+    severity: high
+    confidence: high
+    title: Constant IV or nonce
+    message: The IV or nonce is a compile-time constant, so it repeats across messages.
+    guidance:
+      go: >-
+        Generate a fresh IV or nonce per message with crypto/rand.Read and store it with the
+        ciphertext. For AES-GCM a repeated nonce under one key breaks confidentiality and
+        authenticity.
+    references: ["NIST SP 800-57 Part 1 Rev. 5", "CWE-329"]
+    patterns:
+      - {call: crypto/cipher.NewCBCEncrypter, mode: CBC, literal_arg: 1}
+      - {call: crypto/cipher.NewCBCDecrypter, mode: CBC, literal_arg: 1}
+      - {call: crypto/cipher.NewCFBEncrypter, mode: CFB, literal_arg: 1}
+      - {call: crypto/cipher.NewCFBDecrypter, mode: CFB, literal_arg: 1}
+      - {call: crypto/cipher.NewCTR, mode: CTR, literal_arg: 1}
+      - {call: crypto/cipher.NewOFB, mode: OFB, literal_arg: 1}
+  - id: KK0108
+    code: code.key_below_policy
+    languages: [go]
+    severity: high
+    confidence: high
+    title: RSA key below the policy floor
+    message: An RSA key is generated with a size under the policy's minimum strength.
+    condition: below_floor
+    guidance:
+      go: >-
+        Generate at least 3072-bit RSA keys with rsa.GenerateKey, and prefer ECDSA P-256 or
+        Ed25519 now. Plan the move to ML-DSA (FIPS 204) for signatures per NIST IR 8547.
+    references: ["NIST SP 800-131A Rev. 2", "NIST SP 800-57 Part 1 Rev. 5", "CWE-326"]
+    patterns:
+      - {call: crypto/rsa.GenerateKey, algorithm: RSA, bits_arg: 1}
+      - {call: crypto/rsa.GenerateMultiPrimeKey, algorithm: RSA, bits_arg: 2}
+  - id: KK0109
+    code: code.key_below_policy
+    languages: [go]
+    severity: high
+    confidence: high
+    title: Curve or group below the policy floor
+    message: A curve or DSA group is used that the policy rates below its minimum strength.
+    condition: below_floor
+    guidance:
+      go: >-
+        Use elliptic.P256 or P384 (or Ed25519) in place of P-224, and move off crypto/dsa entirely
+        (it is deprecated and 1024-bit groups are disallowed). Plan ML-DSA signatures per NIST IR
+        8547.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-326"]
+    patterns:
+      - {call: crypto/elliptic.P224, algorithm: ECDSA, curve: P-224}
+      - {const: crypto/dsa.L1024N160, algorithm: DSA-1024}
+  - id: KK0110
+    code: code.tls_verify_disabled
+    languages: [go]
+    severity: high
+    confidence: high
+    title: TLS certificate verification disabled
+    message: A tls.Config turns off certificate and host name verification.
+    fix: {kind: remove_verify_bypass}
+    guidance:
+      go: >-
+        Remove InsecureSkipVerify. Trust a private CA by loading it into Config.RootCAs
+        (x509.NewCertPool, AppendCertsFromPEM), or set ServerName when connecting by address.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {field: crypto/tls.Config.InsecureSkipVerify, equals: "true"}
+  - id: KK0111
+    code: code.tls_old_version
+    languages: [go]
+    severity: medium
+    confidence: high
+    title: Deprecated TLS minimum version
+    message: A tls.Config permits SSL 3.0, TLS 1.0 or TLS 1.1.
+    fix: {kind: tls_min_version}
+    guidance:
+      go: >-
+        Set MinVersion to tls.VersionTLS12, or tls.VersionTLS13 where peers allow. For key
+        exchange also offer the hybrid tls.X25519MLKEM768 curve (Go 1.24 and later) in
+        CurvePreferences.
+    references: ["NIST SP 800-52 Rev. 2", "CWE-326"]
+    patterns:
+      - {field: crypto/tls.Config.MinVersion, in: [crypto/tls.VersionSSL30, crypto/tls.VersionTLS10, crypto/tls.VersionTLS11, "0x0300", "0x0301", "0x0302"]}
+  - id: KK0112
+    code: code.insecure_random
+    languages: [go]
+    severity: high
+    confidence: medium
+    title: Non-cryptographic random for secret material
+    message: math/rand fills a key, IV, nonce, salt, token or secret, and its output is predictable.
+    guidance:
+      go: >-
+        Use crypto/rand.Read (or rand.Text for tokens) for all secret material. math/rand and
+        math/rand/v2 are for simulation and tests only.
+    references: ["CWE-338", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: math/rand.Read, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: math/rand.Int*, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: math/rand.Uint*, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: math/rand/v2.*, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+  - id: KK0113
+    code: code.weak_kdf
+    languages: [go]
+    severity: medium
+    confidence: high
+    title: PBKDF2 with too few iterations
+    message: PBKDF2 runs fewer iterations than the current minimum for password hashing.
+    fix: {kind: kdf_iterations}
+    guidance:
+      go: >-
+        Use at least 600000 iterations of PBKDF2-HMAC-SHA-256 (OWASP), or prefer crypto/pbkdf2
+        with SHA-256 and a higher count, or argon2id.
+    references: ["NIST SP 800-132", "CWE-916"]
+    patterns:
+      - {call: golang.org/x/crypto/pbkdf2.Key, algorithm: PBKDF2, int_arg: 2, below: 600000}
+      - {call: crypto/pbkdf2.Key, algorithm: PBKDF2, int_arg: 3, below: 600000}
+  - id: KK0114
+    code: code.weak_kdf
+    languages: [go]
+    severity: medium
+    confidence: high
+    title: bcrypt cost too low
+    message: bcrypt is used with a work factor under 10.
+    guidance:
+      go: >-
+        Use a bcrypt cost of at least 12 where latency allows (bcrypt.DefaultCost is 10), or move
+        new passwords to argon2id.
+    references: ["CWE-916"]
+    patterns:
+      - {call: golang.org/x/crypto/bcrypt.GenerateFromPassword, algorithm: bcrypt, int_arg: 1, below: 10}
+  - id: KK0115
+    code: code.weak_kdf
+    languages: [go]
+    severity: medium
+    confidence: high
+    title: scrypt cost too low
+    message: scrypt is used with a CPU and memory cost parameter N under 131072.
+    guidance:
+      go: >-
+        Use N of at least 131072 (2^17) with r=8 and p=1 for interactive logins, or move to
+        argon2id.
+    references: ["CWE-916"]
+    patterns:
+      - {call: golang.org/x/crypto/scrypt.Key, algorithm: scrypt, int_arg: 2, below: 131072}
+  - id: KK0116
+    code: code.hardcoded_key
+    languages: [go]
+    severity: high
+    confidence: high
+    title: Hard-coded key
+    message: A cryptographic key is a compile-time constant in the source.
+    guidance:
+      go: >-
+        Load the key from a secret manager, KMS or HSM at run time, or derive it from a secret
+        with HKDF. A key in source is in every clone and every build, so rotate it once it is
+        found.
+    references: ["CWE-321", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: crypto/aes.NewCipher, algorithm: AES, literal_arg: 0}
+      - {call: crypto/des.NewCipher, algorithm: DES, literal_arg: 0}
+      - {call: crypto/des.NewTripleDESCipher, algorithm: 3DES, literal_arg: 0}
+      - {call: crypto/rc4.NewCipher, algorithm: RC4, literal_arg: 0}
+      - {call: golang.org/x/crypto/blowfish.NewCipher, algorithm: Blowfish, literal_arg: 0}
+      - {call: crypto/hmac.New, algorithm: HMAC, literal_arg: 1}
+      - {call: golang.org/x/crypto/chacha20poly1305.New, algorithm: ChaCha20-Poly1305, literal_arg: 0}
+      - {call: golang.org/x/crypto/chacha20poly1305.NewX, algorithm: ChaCha20-Poly1305, literal_arg: 0}
+  - id: KK0117
+    code: code.quantum_vulnerable
+    languages: [go]
+    severity: info
+    confidence: high
+    title: Quantum-vulnerable public-key algorithm
+    message: RSA, elliptic-curve or Edwards-curve cryptography is used and a quantum computer breaks it.
+    condition: quantum_vulnerable
+    guidance:
+      go: >-
+        Inventory it and plan the move (NIST IR 8547). For key exchange use crypto/mlkem, or the
+        hybrid tls.X25519MLKEM768 curve in tls.Config.CurvePreferences. For signatures plan ML-DSA
+        (FIPS 204) once library support lands.
+    references: ["NIST IR 8547", "FIPS 203", "FIPS 204"]
+    patterns:
+      - {call: crypto/rsa.GenerateKey, algorithm: RSA, bits_arg: 1}
+      - {call: crypto/rsa.GenerateMultiPrimeKey, algorithm: RSA, bits_arg: 2}
+      - {call: crypto/rsa.SignPKCS1v15, algorithm: RSA}
+      - {call: crypto/rsa.SignPSS, algorithm: RSA}
+      - {call: crypto/rsa.EncryptOAEP, algorithm: RSA}
+      - {call: crypto/rsa.EncryptPKCS1v15, algorithm: RSA}
+      - {call: crypto/ecdsa.GenerateKey, algorithm: ECDSA}
+      - {call: crypto/ecdsa.Sign*, algorithm: ECDSA}
+      - {call: crypto/ed25519.GenerateKey, algorithm: Ed25519}
+      - {call: crypto/ecdh.P256, algorithm: ECDH, curve: P-256}
+      - {call: crypto/ecdh.P384, algorithm: ECDH, curve: P-384}
+      - {call: crypto/ecdh.P521, algorithm: ECDH, curve: P-521}
+      - {call: crypto/ecdh.X25519, algorithm: X25519}

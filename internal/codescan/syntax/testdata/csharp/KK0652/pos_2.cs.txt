@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var c = new TripleDESCryptoServiceProvider(); // want KK0652 alg=3DES
+    }
+}

@@ -1,0 +1,3 @@
+import CryptoJS from 'crypto-js';
+
+export const enc = (msg: string, key: string) => CryptoJS.TripleDES.encrypt(msg, key); // want KK0602 alg=3DES

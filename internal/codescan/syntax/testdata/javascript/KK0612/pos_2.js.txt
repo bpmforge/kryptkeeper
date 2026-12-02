@@ -1,0 +1,5 @@
+class Session {
+  constructor() {
+    this.token = Math.random().toString(16); // want KK0612
+  }
+}

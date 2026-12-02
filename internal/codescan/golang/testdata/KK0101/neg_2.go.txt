@@ -1,0 +1,9 @@
+package p
+
+import (
+	"crypto/md5"
+)
+
+const n = md5.Size
+
+func f() int { return n }

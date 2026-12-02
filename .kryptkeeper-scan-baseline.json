@@ -1,0 +1,3534 @@
+{
+  "version": 1,
+  "ruleset_version": "2026.12.0",
+  "fingerprints": [
+    {
+      "fingerprint": "bb5818f6b4598a82c603cfc640b716b2",
+      "rule_id": "KK0258",
+      "path": "ansible/kryptkeeper/pki/tests/unit/helpers.py",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0da93130bbd9abd250761474b6caa158",
+      "rule_id": "KK0117",
+      "path": "cmd/healthcheck/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e001b529ae789c9494aabd3b991fab49",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper-agent/trust_store_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3687251e8a9f610286c48e812540ac11",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper-audit-verify/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "da46b7c70757600d19437908489d370a",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper-audit-verify/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e932473607aa6a126110cc9384388d47",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper-audit-verify/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "37fa5cc9eb5102ae3a5e28d9f0e60228",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/demo.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4788d91c7b0803e704e0a26f5384b9df",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/demo.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9ae3e6ffe634ec5dabdc6e9fcba3e86d",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/demo.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "55514a57ee6047158b6defc5ed24def4",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/est_auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7d36fc200d4acc4f971753615822ada8",
+      "rule_id": "KK0114",
+      "path": "cmd/kryptkeeper/est_auth_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "5dec51b7e65ec645e7f8e505bfabb04b",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/external_ca_revocation_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4ff791ce30ef9da9a41b8e3f7be24c97",
+      "rule_id": "KK0102",
+      "path": "cmd/kryptkeeper/main.go",
+      "reason": "OCSP CertID issuer key hash: RFC 6960 specifies SHA-1 and responders match on it"
+    },
+    {
+      "fingerprint": "7d70b31ba0244f8cd70a81779a502d26",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/ocsp_rotation_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "44783beb9c78728f22e593453a148e82",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/revocation_sync_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bc9a5572f33bef8848e5e920579bf75a",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/revocation_sync_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3163f6d760db80b82312f42f4cdf6cb1",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/tls.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "db7e3ee7e097815b405679b00f9c6282",
+      "rule_id": "KK0117",
+      "path": "cmd/kryptkeeper/tls.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b343d8911262dc59a8b55884fda3ff99",
+      "rule_id": "KK0402",
+      "path": "go.mod",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "2572b8e600d37ba13c4a8f6f496ac503",
+      "rule_id": "KK0117",
+      "path": "internal/acme/ari_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3b9e3da77a27fbb2de0cf1549744153c",
+      "rule_id": "KK0117",
+      "path": "internal/acme/device_attest_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a9be96066bc37611e12992ab67c67ae2",
+      "rule_id": "KK0117",
+      "path": "internal/acme/device_attest_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f6a54d45af21a8f2965be9c0389de68a",
+      "rule_id": "KK0117",
+      "path": "internal/acme/device_attest_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3265136095fcf37696d3ae2c8c72830d",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fg1_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "42692c7f027619590f0f1e1b279c6615",
+      "rule_id": "KK0108",
+      "path": "internal/acme/fg1_test.go",
+      "reason": "test fixture: a deliberately short key to prove the strength check rejects it"
+    },
+    {
+      "fingerprint": "5dac4445f14de6b4ed655da027ed94c4",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fg1_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6994cea66906a9794c1038dd16c1ee4b",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fg1_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8eabf2d7f094eb94904ca7a60296e703",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fg1_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "aea10f4150464600e25fdff04ed70edf",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fg1_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "64873787e01a87d044a9d8c6283dff8e",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "82ca7d5fb7c8ffc3b9b18d2303b2e52d",
+      "rule_id": "KK0117",
+      "path": "internal/acme/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "73cd2515fb8047f7d1a95f38adfee40a",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jwk_ec_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "007757ad02df558a4a67bba6aced8378",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0e6c676418cf5f4335bde9546737a839",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1f91802653c595f1f28aec6686898797",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3881a23c4368b96c5d1553539d97f35c",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3dbe205ce21cb19717ecb390129e5fb5",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "47cfee176b31a40b50fe0458cb319f09",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5774ef1606cea4c555713da9dc852321",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "66939cf0570d14572d62b977bd1fcdbf",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "74428823aca7f5124846c0100feaf51e",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7dd821eb30ed6b30905b7a05716ecffe",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8a051e56576533473eced0a06c88295e",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a9e2b4a16354a025c981ccf8ecd5194e",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "adcf2cd08eb77580028567355908b60a",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b2fba6961e414d12fb36938b5574557f",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bb89064b0543ea899dabc9365f055269",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bf320ea106c392aba27af35a4be1fbb2",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c749b7c1f434013884bfd4176e04ce08",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cccb0ace1622fb905b329f7a0ec84c7a",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d1ec21bda16fb7f7aeda0ca9a5a4a040",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d67183483c94e050484330549e2bd2f7",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e37da3e0c8ba716c4b734dc02504c341",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e3bf0e882518fd5bc045b87892abed6b",
+      "rule_id": "KK0117",
+      "path": "internal/acme/jws_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1a5559fb9181ce6d5fb92c912e327151",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "68444d600b833783ca09bf001f8929eb",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "927b709f1cea09d1fbd776324f369b00",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "99f23dacb099beb02cf93f4e2c710818",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ad358511118b6d15c3db0ba0228ad96e",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b569809d7e619a323b78671bf4c7269f",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b5b8c22e99e073da67dc79609a3237c4",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "eba0de1ab15b3f0a0c532ef3862ee113",
+      "rule_id": "KK0117",
+      "path": "internal/acme/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "247faff1c342489d13ba9a85e6d58c39",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4fb2141ef2446fd0910bae2287fd944f",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "67ff87cdcde5cedf5c83387b905d6f04",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7931bb4bd3c3bc35fa7aa2103fe5a9c5",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8e03d41dd18f796f8074f59113ff03ab",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d4165c5add0f633333977ce0592cf329",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dc89cf5353f984e4721886235adfd398",
+      "rule_id": "KK0117",
+      "path": "internal/acme/store_sqlite_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "593f978cea43fce404e4688327c6114b",
+      "rule_id": "KK0117",
+      "path": "internal/agentclient/acme_renewer.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d4c52094844fb9f74c9bafdd7a3360bd",
+      "rule_id": "KK0117",
+      "path": "internal/agentclient/acme_renewer.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cc3d697d97bb6ddf99ace07205e8b6f6",
+      "rule_id": "KK0117",
+      "path": "internal/agentclient/acme_renewer_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e785a9e5a9f4d8c087dc2cda8cbf463c",
+      "rule_id": "KK0117",
+      "path": "internal/agentclient/acme_renewer_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f2e0c58d65eb1aeefab9c47992bb4b69",
+      "rule_id": "KK0117",
+      "path": "internal/agentclient/client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f8a96b5644b0360cd980d18897786998",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/agentless_ssh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "53f90a7dc1d027d96a3ab9bb2d7fa950",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/agentless_winrm_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3f2c6f18372761117b6f173359c5649b",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/configparser_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6b4e8c689347ca665e5222f3c322f0fb",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/keystores_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9ff4b1e619badcd5c12d60a3d89914fe",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/keystores_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c8e6f7726a44d68ea4452a227fe0f2ad",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/keystores_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "086c18b7f99325396ec4aa90b2fd6822",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/linux_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3790fe898fdd0b7b5fa7a98002e8443c",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/linux_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ad749b3f6f3866d16fd30506809ac7cd",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/linux_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d24d73dff8c92258d6887aa05cc23068",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/linux_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "015903a961fa17c662cf6227a8d8ce54",
+      "rule_id": "KK0117",
+      "path": "internal/agentdiscovery/live_winrm_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "be2dbcdb7ab28175cc0c362581954725",
+      "rule_id": "KK0102",
+      "path": "internal/agentdiscovery/live_winrm_test.go",
+      "reason": "test fixture: SHA-1 thumbprints and digests the code under test computes"
+    },
+    {
+      "fingerprint": "c6f8ad37e8a321dd8550bdd0a1652248",
+      "rule_id": "KK0110",
+      "path": "internal/agentdiscovery/live_winrm_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "b2d5e6b16b0dd39b3e2d7f2711db09e5",
+      "rule_id": "KK0101",
+      "path": "internal/agentdiscovery/ntlm_session.go",
+      "reason": "MS-NLMP 3.4.5.2 derives NTLM signing and sealing keys with MD5; WinRM discovery cannot speak NTLM without it"
+    },
+    {
+      "fingerprint": "ddfa42d81bed62d63e9f925f288f863a",
+      "rule_id": "KK0102",
+      "path": "internal/agentdiscovery/winrm_posture.go",
+      "reason": "Windows certificate thumbprint: an identifier Windows keys its stores by, not a security hash"
+    },
+    {
+      "fingerprint": "12f101477dc032c1dd0b7a30162a16fb",
+      "rule_id": "KK0104",
+      "path": "internal/agentdiscovery/winrm_sealed_test.go",
+      "reason": "test fixture: MS-NLMP RC4 sealing test vectors"
+    },
+    {
+      "fingerprint": "5f269d0716089d5a959e58264c150a7e",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/exchange_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d1954b56f25b87e0996f4b0bd57af988",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/executor_ssh_egress_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "22487a6e80e4310de6d16b9a3d27fadd",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/executor_ssh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7a4ccd052d1d2024fac21d6e97094408",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/executor_ssh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "88340ec4e4eb7d1ed50ef89a8209f10d",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/executor_ssh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9f60a06e4073ecabeaed19c52310051d",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/executor_ssh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fd0a4821b92819acd865d81c68f08eb8",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/executor_ssh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "845f5c3ca0eed7a1ea84f52234b54378",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/hostkey_pin_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ddf07e95229c818acc4719990ae9c786",
+      "rule_id": "KK0102",
+      "path": "internal/agentinstall/iis.go",
+      "reason": "Windows certificate thumbprint for netsh certhash=; an identifier, not a security hash"
+    },
+    {
+      "fingerprint": "017b129a456c9fefba0b66e283fdfe36",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/iis_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "578d27238d0311200f6af835f31b3540",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/iis_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9901686689068499204179baa8b3a3f1",
+      "rule_id": "KK0102",
+      "path": "internal/agentinstall/iis_test.go",
+      "reason": "test fixture: SHA-1 thumbprints and digests the code under test computes"
+    },
+    {
+      "fingerprint": "9c42c73e4c0fd0b17ef11981e8f1902c",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/iis_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c803da7a8cb98b278af379a8b35231c1",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/iis_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2787ce5f430d89ddb33ff5a0f9a21266",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/k8s_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0e6fff4d8e2b654f95bfbf92546dea82",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/keychain_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8b3d9908f317385c88b1a97c7c713724",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/keychain_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a7aab7786d5f21ba8d108687961925d4",
+      "rule_id": "KK0117",
+      "path": "internal/agentinstall/tomcat_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a67569a06480063c4c529e41167ba71e",
+      "rule_id": "KK0117",
+      "path": "internal/attestation/yubikey_piv_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "016018b63bfd682fed0e570c67b76f0a",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "149678f1fe1013ff8b1e024690fd705b",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1f5bb2f4950a766ed63a17ac2baaeccf",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "76c35db22109a9fd315c2c3dae1ceeab",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c1bebcf13641e00c33fe7d2b3cd81ae7",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ef908a9426cefd7b786125730e88993a",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f66dac782b48c170d07f1ed8c68ec032",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/archive_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0e77c2c058727b25725587969680ed31",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/log_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a8e766d9b14ffa03a74e127bda5871e9",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/log_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bd06a2fa683da1f5a20018bc1187ced9",
+      "rule_id": "KK0117",
+      "path": "internal/audittrust/verify_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "69093eb2ec3b8cade335a4a793ad875c",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/auth_jwks_table_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bc56412d11d8a367e870087b5f68ce29",
+      "rule_id": "KK0108",
+      "path": "internal/bootstrap/auth_jwks_table_test.go",
+      "reason": "test fixture: a deliberately short key to prove the strength check rejects it"
+    },
+    {
+      "fingerprint": "6004048852362293f0e5376b709e3095",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/auth_oidc_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "90271e9779302c92b2b19009376cb63a",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/auth_oidc_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "40c7b1b21d148a14fe438026a63a9d4f",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/auth_saml_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1740523e912feb5a0a17d883876fdda7",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/authz_write_gate_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cd1bf1d1c6af59bcf3cdc25c36b2ddf0",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/ca_create_algorithm_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "26b39bf96c55ceda14091f9156ddecf0",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/ca_store_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5bedb32b1fc5bcf7df7c120e88b06690",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ab59cc435b3a6fb316f74c47e0a5c0df",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "59459e9273838aeedff23e6b1685089a",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_persist_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5961542eca64361b48db807c549c91b7",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_persist_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "87887243ef88a39856adcca64ee6a97d",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_persist_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "88b9b4a9c6e50c275a7c55bbad408969",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_persist_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "572a81c7ed17a38516b67a6a4af139b8",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5eabd75c7b15483d0294a315e415a162",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6ab6466cd8582658be873be74047d85b",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6f950a8f4751baace91f9a6a21ddbda8",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a47aee273bcfc1196753cd8a925be57b",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c566caf193e4f82c60c135a4b98f4bd9",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "effe72209bd0e639df941b4d6d927f2a",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_ca_provider_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "188a4ab080b58ecc0626ff06ef4af1e9",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_reuse_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "31614104ff9d9604050ce760e2c725bc",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_reuse_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "35105adb4035df05f0ec5902f7ca1070",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_revoke_imported_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "59a07f067da17494523528c3cd9dba79",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/certificate_spki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "97b03c8097a34f5c479c22688ac43219",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/code_scan_api_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "02b5bcfe16246c4ef494a927b7ef8cb2",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/codesign_attestation_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2652c7a56d93f7b2db1a8b7abcabdfbe",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/codesign_oidc_issue_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "629cd5a5ba285665e81f398704636055",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/codesign_oidc_issue_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d4e0f0b3937a50a8401680665cadec5b",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/codesign_oidc_issue_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f8ed0da8dc1bc31cb5c43d55941b97ba",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/codesign_oidc_issue_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "30fdb02095dd6637554460469ef5c1a0",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "22a835b07aa1a289953efd233591ed4c",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme_ari.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5e8c2d22cdd9c6f8f96cb60119e7d977",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme_ari_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f3c7106fab052bccab0b8e5f37940813",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme_dns01_gcp.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "53448c9f9b37d57c46cc31d44c1f6844",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme_dns01_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7ecb6dede3adaa343e8bae2fea35dcd5",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme_massrevoke_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "97d2777e52ecb150b1adc1eeb622fe07",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_acme_massrevoke_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "59539796b4ab9b66443bf6158d25058e",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_upstream_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7478e4816550331ad079a5dd242a60c8",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_upstream_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b209a79777a656700d958c1939d8fa3a",
+      "rule_id": "KK0114",
+      "path": "internal/bootstrap/connector_upstream_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "d7f9443a96d98992952f7792b9196321",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/connector_upstream_vendor_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b989a4b1fa951502ffc70c77cc8dcc27",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/credential_external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1a4fec35802a11828f2afc304969cb04",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/db_stores2_postgres_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "14919fb41234c63a2a001c8587ca46ba",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/dcv_tracker_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "78d5ef33a6cd5c3b4ea2005386c50535",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/delivery_plugin_signing_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8e457e4a6481f7c5ef55014f791d57ed",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/delivery_plugin_signing_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c7d00f64ee6615bee4a79f9eca4ae4b8",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/delivery_plugin_signing_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "388c6be580a53af29931ec74573fdaf2",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/discovery_certificate_inventory_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2a2f4fe773d3c4574d5d8ecee0cea603",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/discovery_scan_diff_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b1b259425e9e9902418db307359fd200",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/discovery_scan_diff_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e940b373c5e54f60cd0a721013b79993",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/discovery_trust_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "58ba88b626edbf73355ad7dca3113e8e",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/estate_model_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fbd4cadf00896e0a281620f25f0e4809",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/estate_model_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "10c70358dc881234b7efd22f4c23bade",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_bulk_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "23de008579b5e6406c0cc3f5ddcbbe7c",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_bulk_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "56c7dcaeb737f79ac6c24df896d4fe3d",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_bulk_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8fdeebd7bf531d60799a14d87b5d4f8b",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_bulk_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "adec5061a04686c1080460a458309e95",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_bulk_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9179c0116c27c194356555a0cf711112",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_cas_csr_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dd93971c5da0a27c94f95a150611efce",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_cas_csr_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9db13d50da9ad4fb0c7939cc51214066",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_cas_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ccfb29dc11a36a3fa3684dc87464df85",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_cas_import_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a2db589a250c01033bcadc550761030e",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_chatops_teams_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c0f4399fcefc50b1cd828ae45c26dd0b",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_chatops_teams_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f34580809b391e973b2a04c949e6d30d",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_cmp_credentials_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b0ba828282afa60f616f96387fdbe824",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_est_users_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ec3f6ff681f19d1cad1b956971e38372",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_policies_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fbd2b77e621d15c96102abcc49aa819a",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_policies_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8050597d2608878b6b27f6d23ea683a5",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_spiffe.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5d7250f98f9de9ca3a81931aa04e916e",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_ssh_certs_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f88fd9eca54e1427a31876392857b2d5",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_ssh_certs_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7063f7efb554c2996edeb4a907811ef7",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_targets_hostkey_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5909eb1188cd0ef3080d275370a4b584",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_tsa_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9538c75d10e10376029172a716c7c9d5",
+      "rule_id": "KK0102",
+      "path": "internal/bootstrap/handlers_tsa_test.go",
+      "reason": "test fixture: SHA-1 thumbprints and digests the code under test computes"
+    },
+    {
+      "fingerprint": "e0d66c721c4428b754da2b223deb6a23",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/handlers_tsa_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "36e44becf9c5972ec00c73ceb4e7a578",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/inventory_iteration_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "75de7fef1f385a0850fbd815ee3c1767",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/inventory_iteration_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9fcf8b02f634b7ef34d6681f0bc1c3de",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/inventory_source_adcs_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7d0367f572d0edbeb42ee62abbd7c271",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/inventory_source_ejbca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b2702b911a927424d178a4b0a5a88bd4",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/inventory_source_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a24f47310162aecb31c9c6b5e26fa9e1",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/inventory_source_vault_pki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8507605163980511eeec5e3321815670",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/mesh_discovery_wiring_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0a06e23431252c3d1d55036e935bc51c",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/nhi_identity_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "44f3cbca529bc7642e7d6b7b26dcbfce",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pending_action_exec_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "99d7161ea65ed500f658d5207cb53ead",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pending_action_exec_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0989e25c87d41c518cec00cd6bead8ea",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_readiness_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "17ce60b41d12071c623ad9a664a777dd",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_readiness_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6f5e6a009bde80677937fba571aac21e",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_readiness_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c708f898b63c0faba76c73becf29c2e0",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_readiness_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cafc9aeb7e38f6ac6e3093cd9000e0fe",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_readiness_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dfe36e75a47ab98653bd4988453cf83a",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_wave_scale_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "049f7a69ed2548d2091516e18714362b",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/pqc_wave_transition_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2f7c35991d1a1b2313587de87d6d5061",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/profile_lint_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3c7a3df26f4995d4b08b7c296d4fdd22",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/profile_lint_corpus_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5233550c5ceb27a1291155c93ffa3310",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b5c614dd15c530e4b28f874cc1d0b082",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "887fa3e54a828e2bec2d246b6833ed10",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9a004eefd04dc558e632e5a042036957",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d9d3adc85254704c0dcd496887ff1c13",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e6b66c7d913b7d2f78784ab89931c1d7",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fbf37809bb658051e8cc4859a3402690",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/renewal_executor_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d78bc4803ccd4b48146392c2c1e777d1",
+      "rule_id": "KK0103",
+      "path": "internal/bootstrap/risk_corpus_accuracy_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "e0ab5d5392d6a93efc7750b4cbddc70f",
+      "rule_id": "KK0103",
+      "path": "internal/bootstrap/risk_corpus_accuracy_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "f748e3266cb9f127b6c2439ae9440ad3",
+      "rule_id": "KK0103",
+      "path": "internal/bootstrap/risk_corpus_accuracy_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "453f8d57f03a36373418509de92e8c94",
+      "rule_id": "KK0103",
+      "path": "internal/bootstrap/risk_formula_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "9c746bc84ae8c5959a595aa9df0afda2",
+      "rule_id": "KK0103",
+      "path": "internal/bootstrap/risk_formula_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "2f5a83e2be9f0d1e19cd362a4626a1d6",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6181821dd13f954c27a7750a048bc85c",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7a9d44338bfea2967549bf31c6769dbe",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a933abef02adc56451b57a0d3faf91b6",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c83fad8acbcfe8159488fca96480da85",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ccd2f8e3cc31e573062b6c0d538c9bb6",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e6e81dae8144b637cffa44336e97d89c",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "eb0a6c58b7622a0e25ace652e7c83846",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/risk_rules_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4d3a0a6094c800220d15c203bc8484ef",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/spiffe_workload.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3ce5ad67776019a7315da047fc3cea59",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/ssh_discovery_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "57700ddb62ca1c174665201973e32a43",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/ssh_discovery_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e6ad2728b3b09a8d1d47761585f1850d",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/team_policy_enforce_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1bb571400cb89099d3c4c1c4312ce279",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/template_parity_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8bff36d1c3439bd6478bdf368c989e80",
+      "rule_id": "KK0114",
+      "path": "internal/bootstrap/template_parity_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "b06556e53170f699200ae778c7a76e0f",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/template_parity_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cb320680fbf83b8ded05b5d53cd2ec82",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/template_parity_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ccbd20a29ee780b613488d9ead3a4a12",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/template_parity_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "eb866892720490224eb46ed9019dd638",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/template_parity_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0f2ac1fa89ec8470d8420be1f712f2c6",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/trust_bundle_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5921203990710e3dcaa9d60a889c438d",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/trust_bundle_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ee2c92b20b0894b785011d089887e358",
+      "rule_id": "KK0117",
+      "path": "internal/bootstrap/winrm_discovery_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "62ec09a8b9ea102b148ce6feffa7e4ae",
+      "rule_id": "KK0117",
+      "path": "internal/ca/backup_dr_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "018115e8e26e7ed5455a71283f8e5732",
+      "rule_id": "KK0117",
+      "path": "internal/ca/csr_algorithm_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "403a84ab6ce5fa20bded04055430af2a",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "49effbf8aa5de239a69404d9cb2fa17a",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "98c2f3267639b48554058b9209767c38",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "98f2f11abba75787d1f1ab4655c4f388",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "abefc7a1df722f8998a3219d2a30406c",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dec3c9db4da78c70b725686b616efdc4",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e50d18bc0d4e51f4b0b91fd66ced7814",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e673cabf1a330ef7c1bd3b8ecea51f38",
+      "rule_id": "KK0117",
+      "path": "internal/ca/engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "340bde8c63f43c88df94624db844c28b",
+      "rule_id": "KK0117",
+      "path": "internal/ca/external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "569edb71e722adaace95ef78fa3df936",
+      "rule_id": "KK0117",
+      "path": "internal/ca/external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b81aa5999dd2786157c9ef1221c5a57a",
+      "rule_id": "KK0117",
+      "path": "internal/ca/external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ce6d24f87cefbc1d3c3c9206a7f51b61",
+      "rule_id": "KK0117",
+      "path": "internal/ca/external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d2d78d1151e63323873ab689ebdf7588",
+      "rule_id": "KK0117",
+      "path": "internal/ca/external_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a928453ea2c6abbdd580013fd3de13f0",
+      "rule_id": "KK0117",
+      "path": "internal/ca/hybrid_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "223d3a7f0b64d120cfe4d00d512e7146",
+      "rule_id": "KK0117",
+      "path": "internal/ca/identity_bound_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1bc9bc06f95dd6cb0da53c9ce27ed958",
+      "rule_id": "KK0117",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "216bf7580fcc16454e5353e03a1b8d06",
+      "rule_id": "KK0117",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2afe955c347ae4d82187a07b632051a8",
+      "rule_id": "KK0108",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "test fixture: a deliberately short key to prove the strength check rejects it"
+    },
+    {
+      "fingerprint": "749ae4388cf88cb8df6347d8b4adf74c",
+      "rule_id": "KK0117",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8671dcfec3095dcebc91f0361c6d7328",
+      "rule_id": "KK0117",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c56e8e768697b01494dac33c9d264b6c",
+      "rule_id": "KK0117",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d93b9bbf1a802cf0f5a1bd2379b3255a",
+      "rule_id": "KK0117",
+      "path": "internal/ca/key_strength_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3943d0c526a5794608e52e7c89eb3129",
+      "rule_id": "KK0117",
+      "path": "internal/ca/leaf_profile_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d56a73583a83b05185dd93f81deed33e",
+      "rule_id": "KK0117",
+      "path": "internal/ca/leaf_profile_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d7af95dda0ae3d47dd7a6826c9ae03c3",
+      "rule_id": "KK0117",
+      "path": "internal/ca/leaf_profile_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "36aada6a44eafbc7cb53c9d7444cf699",
+      "rule_id": "KK0117",
+      "path": "internal/ca/mixed_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7068c298494d1b343fff833350c8d18c",
+      "rule_id": "KK0117",
+      "path": "internal/ca/mixed_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b60ff8bf4010a57e15b26308beff00cb",
+      "rule_id": "KK0117",
+      "path": "internal/ca/mixed_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e62280d72bc36069594f4f793b9e7944",
+      "rule_id": "KK0117",
+      "path": "internal/ca/mixed_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e8659002cc4211c45e32f46679e50634",
+      "rule_id": "KK0117",
+      "path": "internal/ca/mldsa_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "82252d4a029c735eddc644132d17104f",
+      "rule_id": "KK0117",
+      "path": "internal/ca/name_constraints_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "893dd528f684752ff21def21ca39f500",
+      "rule_id": "KK0117",
+      "path": "internal/ca/name_constraints_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e1c97922d79a3801fef5869630c5d69d",
+      "rule_id": "KK0117",
+      "path": "internal/ca/name_constraints_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e6a50f04312b95580e5a1ec7ddf60f74",
+      "rule_id": "KK0117",
+      "path": "internal/ca/name_policy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "706fe208c02d8ce090f364703995461c",
+      "rule_id": "KK0117",
+      "path": "internal/ca/permanent_identifier_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9e904f0bfdf617cbbbd91dddcf6a3176",
+      "rule_id": "KK0117",
+      "path": "internal/ca/policy_engine_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ac411fcc6bf0786437556cc4d79220e3",
+      "rule_id": "KK0117",
+      "path": "internal/ca/policy_matrix_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0c723bce69aa61078e366e6943e41860",
+      "rule_id": "KK0117",
+      "path": "internal/ca/public_key_algorithm_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4c2da60e783bf1319af73989932f4574",
+      "rule_id": "KK0117",
+      "path": "internal/ca/public_key_algorithm_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b1a2dcc020f9d01737a80dfedc946810",
+      "rule_id": "KK0117",
+      "path": "internal/ca/revocation_spki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "472cd4edeae0d70c0e25e9f31a6303be",
+      "rule_id": "KK0117",
+      "path": "internal/ca/rotation_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "02ceb2bb45fa71c8621aae2419629248",
+      "rule_id": "KK0117",
+      "path": "internal/ca/san_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7b9bcce8eb7b0e11d2e952cc7414383d",
+      "rule_id": "KK0117",
+      "path": "internal/ca/subject_policy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3c2560132d5ff0b9bdad4ad40af06c5b",
+      "rule_id": "KK0117",
+      "path": "internal/ca/template_policy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ba812c911c65ace3699c470450fed4d2",
+      "rule_id": "KK0117",
+      "path": "internal/ca/template_policy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "37de0834b484b243255c0ceb4b69f860",
+      "rule_id": "KK0117",
+      "path": "internal/certmanagerissuer/controller_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "85a8fac4c23f87c639e8c5d3ac2f06f8",
+      "rule_id": "KK0117",
+      "path": "internal/certmanagerissuer/controller_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "91be5bec039d548550c794f56159e657",
+      "rule_id": "KK0117",
+      "path": "internal/cloudinventory/pem_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "06a46271a6e06d461727ba80a83f5bf6",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/binding_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4e6862dab177d6babf568a664c8012a1",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/binding_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7db339c52ef3eb2b82aa0441dfe328cb",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/binding_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "902314252a7214b9dfd1d64a279c752e",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/binding_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "03a42e094c0fe4db1070b83620df4005",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "090fe984e8ebbab34a422ff27810fedb",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3831984ead88f2eb0b6b1d38955becbb",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3bcb14e0815507334b577593109730c8",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4fdff7df2992d672e0c0ad15c9a1491d",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "76d78cb9dff2d0213b32031156efcd18",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7ec2e60d080c9e8b0c0279a739a4ff46",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9926953364f2e1eaa727c474c571b9ce",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c373dda1b0196d6ba473b89bfb514dc5",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d5b56103a1ab4da2ba2a4013cef14824",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ecc0cecf1fbc4fccf14683b05147904c",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "edac45e708d8b21caba525e7c8280089",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/cmp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "76f5ba2aab3533e1581c102ceb54a54a",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/credentials_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "aaf013ad2d5f7f00ba353cfbbd38cd76",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/credentials_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c6ce88113aa4afb1db3eca41f7d9f743",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/credentials_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d0ea783fb4ae6aeb910b97738ba2c9c4",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/credentials_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "83ec2ca5949b2e19cfecccc477b3baf3",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b4b40ba5abe4f317ea9977a25848b0b5",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b9b403608c2565a5d6dfadd686a54923",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0fb52a3268dc75753b4254d8ec848afd",
+      "rule_id": "KK0117",
+      "path": "internal/cmp/revoke_poll_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b0c3b19630f2f557cb46a70fba5c3cd4",
+      "rule_id": "KK0117",
+      "path": "internal/codeinventory/store_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4cff50f0b070ca1342273e720ea4ae36",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/cbom_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6d5e886a7fc3676209eb80d7c5b3e06a",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/cbom_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f2d1b27e39162dea2faad4d2bb01d177",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/cargo/Cargo.lock",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "22d048cd9b4691d24e6ec2a7fa8f266c",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/csproj/app.csproj",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "4f873757b53de78247ebbc0028b087bc",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/csproj/app.csproj",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "62fc6d6e81d70f2a8960f28af0d062c3",
+      "rule_id": "KK0401",
+      "path": "internal/codescan/deps/testdata/csproj/app.csproj",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "9ce7fd5bddf013b8d7da44d937f8ead1",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/gomod/go.mod",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "fc3e2a5df03dcc339afa62a7aad02abe",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/gradle/gradle.lockfile",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "8b1d876e687968f80748a62f05fcc8cd",
+      "rule_id": "KK0401",
+      "path": "internal/codescan/deps/testdata/nugetlock/packages.lock.json",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "dc86bd80fe59ee1ca926fc7be4bcdb0a",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/nugetlock/packages.lock.json",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "16be77853ea9a2a5176495889ee95502",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/pipfile/Pipfile.lock",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "52971fc41161e577dd5d42307b74775e",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/pipfile/Pipfile.lock",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "94db8d13ecaa89c209bae786dbac42bd",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/pipfile/Pipfile.lock",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "eeb6ef3527abb8130952d22ca6a90ff7",
+      "rule_id": "KK0401",
+      "path": "internal/codescan/deps/testdata/pipfile/Pipfile.lock",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "beb9400fbb7926e2e5a76650faa3ba10",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/poetry/poetry.lock",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "1cf05a02f9de08a6853ef13c1cdcde3e",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/pom/pom.xml",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "20e53fef6b427b468289424f1d1cddb6",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/pom/pom.xml",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "2dbf5dc54f1b141d1b3b91f82b40f3b5",
+      "rule_id": "KK0401",
+      "path": "internal/codescan/deps/testdata/pom/pom.xml",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "ffdae85c558c952c818a2e5a9fb6bd15",
+      "rule_id": "KK0401",
+      "path": "internal/codescan/deps/testdata/pom/pom.xml",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "3ed62dc4f11fb5583e6cafff565cc4aa",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/requirements/requirements.txt",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "d6606c43e6d3b174cb120c4a7358d51f",
+      "rule_id": "KK0401",
+      "path": "internal/codescan/deps/testdata/requirements/requirements.txt",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "f1f647d191bf21e6721912dc3e993a89",
+      "rule_id": "KK0402",
+      "path": "internal/codescan/deps/testdata/requirements/requirements.txt",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "b89fd5bc59ef8416f304c1bc35685574",
+      "rule_id": "KK0000",
+      "path": "internal/codescan/engine_test.go",
+      "reason": "test fixture: a reasonless marker to prove KK0000 is raised"
+    },
+    {
+      "fingerprint": "123019d4881867031c15455bb5d83d3b",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "19c01368ff5d0ddc2e84d0c3b3b91c7a",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1cb8d7c0acee319c462e2555deb327fb",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1ded7ce189d8717e8183d7f627f2eec6",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2d034b26ffd6417b9a5d177f8b449b98",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a3d0eab00a8322179f957b92147c155b",
+      "rule_id": "KK0103",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "f6fd555bf4c249453e391c8fb913c1d5",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/fixtures_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "38770700cf0c8fc814b27d0e1cca2c47",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/sshkeys.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3d0fd2f02d0f6d7584c88807c107ea98",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/sshkeys.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a39969fedd6a62c171790bb1a3f3857a",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/keymaterial/sshkeys.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "45ee2d79a6a43a6fa8011863bcb4ba84",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/sarif/sarif_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6ba1fefe294e8402e40eb813c2de0a2c",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/sarif/sarif_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a921ce1de2f84674eabd218492c88e52",
+      "rule_id": "KK0117",
+      "path": "internal/codescan/sarif/sarif_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b8e2f18c35f757baa0eadf1e8a8cfc2a",
+      "rule_id": "KK0108",
+      "path": "internal/codescan/sarif/sarif_test.go",
+      "reason": "test fixture: a deliberately short key to prove the strength check rejects it"
+    },
+    {
+      "fingerprint": "242f261c5d39a7fcfd799681b4a85876",
+      "rule_id": "KK0000",
+      "path": "internal/codescan/wrappers_test.go",
+      "reason": "test fixture: a reasonless marker to prove KK0000 is raised"
+    },
+    {
+      "fingerprint": "9ffafaf4175bbf8fcf2be663d8824593",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/aws_pca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0c1d977ff93ac77929c8bcd7f45d6c03",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/digicert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3ef6b255049ff2ea0c8bab51f3faf62e",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/ejbca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "90f36a1c7e16d3077a7ac352358a8e5f",
+      "rule_id": "KK0114",
+      "path": "internal/connectors/est_client_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "c577c2b660bc71979aa2f0c89ee35e59",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/gcp_cas.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1738313ef2c038e8eb5ca1d2ecf58d6a",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/gcp_cas_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4b9ecad5909a8509ddffac28f1ac5695",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/gcp_cas_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "21e2cc8980c7a809afd3eac3a98f7e05",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/globalsign_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "197b36cfc9ec379aba4c87708c1d1611",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/scep_client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6f91627017cf816110972bca17511b12",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/scep_client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "edee984e66d6fa01e785957527a3c800",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/scep_client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "abf404ab89d26cb650859674b2c2c5a3",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/sectigo_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cf6b2a7b3ee60737b1aca884aa4c55b6",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/sectigo_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4d4295a31d2bca1329a6342597fbad57",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/vault_pki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c3e132001d8bf02260375c2aa1ed62cd",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/vault_pki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3cba17704ac9da8b8a8e31119e1d7099",
+      "rule_id": "KK0117",
+      "path": "internal/connectors/wstep_client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "16adbd21cb709fbdeb63f73ce4b2a671",
+      "rule_id": "KK0117",
+      "path": "internal/crl/generator_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3a2f03c8d7ebcd3a31d7b4c5f2c96726",
+      "rule_id": "KK0117",
+      "path": "internal/crl/shard_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "520a7ab803a04bc59b36094e79d7adb2",
+      "rule_id": "KK0117",
+      "path": "internal/crl/shard_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "574d608629f62d9bb5c699d9199e2a5d",
+      "rule_id": "KK0117",
+      "path": "internal/cryptoinventory/gcp/token.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1645b2558a600270ea974acee90dc5ec",
+      "rule_id": "KK0117",
+      "path": "internal/cryptoinventory/gcp/wire_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5f1ec6f0830471415f566b2e4016a9aa",
+      "rule_id": "KK0117",
+      "path": "internal/ctmonitor/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a78eeec149f6419dab92f4efe6909e09",
+      "rule_id": "KK0117",
+      "path": "internal/ctmonitor/source_certspotter_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "082ca07b018b9c9566cd71f9ceb7ca6d",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/capture_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "13503a4221385d6aa039a76d55800c6f",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/capture_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "720f7272307853f463c369ad6e85cb3c",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/capture_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "854d6d2c2344934bccb2099d83bdcea8",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/capture_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c7930703ac7c8391910cd4266f349c80",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/capture_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dd13e3caeee9e6441df55d4ba76f3d81",
+      "rule_id": "KK0111",
+      "path": "internal/discovery/scanner/capture_test.go",
+      "reason": "test fixture: an old TLS version offered to prove the posture probe reports it"
+    },
+    {
+      "fingerprint": "9e12fb46c2b0fc7f244363b522c04409",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/chain_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5dc417d3e76709dc13bb84d92653c9cd",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/fingerprint_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bd64421dc7a6a21b4c8b8621e27cb4c0",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/fingerprint_cert_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d467e1b5771ee9ed00e54c58804f401a",
+      "rule_id": "KK0110",
+      "path": "internal/discovery/scanner/fingerprint_http_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "1ce9cbcd33fc4c885ee6dab5851accdc",
+      "rule_id": "KK0111",
+      "path": "internal/discovery/scanner/posture_test.go",
+      "reason": "test fixture: an old TLS version offered to prove the posture probe reports it"
+    },
+    {
+      "fingerprint": "d2dd8208667f40f28e810bd11bdda18d",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/posture_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ad0a11de4209ad2842efeac3795c6da2",
+      "rule_id": "KK0110",
+      "path": "internal/discovery/scanner/probe_http_identity_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "071c3c1d825ec7ab2691b52294299920",
+      "rule_id": "KK0110",
+      "path": "internal/discovery/scanner/probe_ldap_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "6be46bfa4c242037f47a8398434755fc",
+      "rule_id": "KK0110",
+      "path": "internal/discovery/scanner/protocols_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "c026b3731f1c4fe2e79dcec455b88104",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/protocols_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "01f3ee98abf7d096b6d1408b6da7167f",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/risk_selfsigned_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0f6b83c7a80ada04ae427e7fd2382c2a",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/risk_selfsigned_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "840980dc382216ef09c0827076ea6308",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/risk_selfsigned_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "940b0cb9df8294b21ab835cf21bf75d5",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/risk_selfsigned_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dafa833cf642168eff45096d9fa27853",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/risk_selfsigned_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "09dd5efebb07a54aabd8bcdef5be0af2",
+      "rule_id": "KK0111",
+      "path": "internal/discovery/scanner/scanner.go",
+      "reason": "the legacy-TLS probe offers TLS 1.0-1.1 only to report whether a server still accepts them"
+    },
+    {
+      "fingerprint": "1e9d9b5dc669c871c4f5dc8529527680",
+      "rule_id": "KK0103",
+      "path": "internal/discovery/scanner/scanner_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "664f5cb874cf0d4cc695fb4ffd7cafcb",
+      "rule_id": "KK0103",
+      "path": "internal/discovery/scanner/scanner_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "664f5cb874cf0d4cc695fb4ffd7cafcb:2",
+      "rule_id": "KK0103",
+      "path": "internal/discovery/scanner/scanner_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "664f5cb874cf0d4cc695fb4ffd7cafcb:3",
+      "rule_id": "KK0103",
+      "path": "internal/discovery/scanner/scanner_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "d22e6b6f2a421f13fe5945fbbd8c894a",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/scanner/scanner_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "df8610a67bbddec87f6bb76be31fb322",
+      "rule_id": "KK0117",
+      "path": "internal/discovery/servicemesh_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "677cdd0f88f1f5210e4a340ce02e5cc8",
+      "rule_id": "KK0117",
+      "path": "internal/egress/mtls_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "068088a21bf01021947aefd4b26bccac",
+      "rule_id": "KK0114",
+      "path": "internal/est/auth_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "21e3d6363e6b736dfde850b8d2c3268a",
+      "rule_id": "KK0114",
+      "path": "internal/est/auth_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "24e4474b4def6e277fe0cfcd45d42356",
+      "rule_id": "KK0117",
+      "path": "internal/est/auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "42b17ba2153480f80410a5d6e0139de1",
+      "rule_id": "KK0117",
+      "path": "internal/est/auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8000ff78f3cc97a61819a284c231a552",
+      "rule_id": "KK0114",
+      "path": "internal/est/auth_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "addb3f01cefe17170917518863c5381f",
+      "rule_id": "KK0117",
+      "path": "internal/est/auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bf532b1737fcaa962ac8219360d4375d",
+      "rule_id": "KK0117",
+      "path": "internal/est/auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "901bac6ddc0dc53d13214fe245acb6b8",
+      "rule_id": "KK0117",
+      "path": "internal/est/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2e8eb98f9d69f12705fc148011cd45ab",
+      "rule_id": "KK0117",
+      "path": "internal/est/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "83a5ca3f6117d9d0a35e91e1f239982f",
+      "rule_id": "KK0114",
+      "path": "internal/est/server_test.go",
+      "reason": "test fixture: a low bcrypt cost keeps the test fast; production cost is set by config"
+    },
+    {
+      "fingerprint": "8ba0efc5a5f8fa74b05ffbe0e604b5d0",
+      "rule_id": "KK0117",
+      "path": "internal/est/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "433505efe1a34c2e774f2cfab00308a8",
+      "rule_id": "KK0102",
+      "path": "internal/intune/client.go",
+      "reason": "Intune keys certificates by their SHA-1 thumbprint; an identifier, not a security hash"
+    },
+    {
+      "fingerprint": "5a55e458fcf97cd19361dd377d146da8",
+      "rule_id": "KK0117",
+      "path": "internal/intune/client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ea31553d19003260b04d77ad77f557e9",
+      "rule_id": "KK0117",
+      "path": "internal/intune/client_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1d6120f40f510d7b81c58e9e9b23f551",
+      "rule_id": "KK0117",
+      "path": "internal/intune/credential.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2415c402ba3d9e1302617c9770e44f69",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/byok.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3568e19a384997b49eba2b605f7da888",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/byok_targets_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "75b9f0b9e869de5ee1b4ba88d5520702",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/byok_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "17814e3e3f7d99cb66676910c976557e",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_azure_authority_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "183878f1b300c6b3ae9ccead139a89a7",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_azure_authority_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4ab3045b3715d38d25b26d1cae2bde34",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_gcp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5beb839a677d6ece5c571e546231166f",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_gcp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "65131e07d0096f6124a2a01e2935dc5b",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_gcp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8875b937273834b252bc81f475e4dd1d",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_gcp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b8e0af4cb146400f1354c83521be41fc",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_gcp_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "73eab5ef509d72a712dc66f98741b466",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/cloudkms_persist_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0acd9ae2fe5c9bb76613288b9f9dbe5d",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/destroy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3a4dd0cd4ef0dff93275b904bd3e914e",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/destroy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "59bb57b0455b4c55cd04a65671fe9277",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/destroy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "89c3a4daa337b1aa5d16f468f599fc5c",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/destroy_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "161772dde97b69f8c28bd98e12b121ae",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/fips_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1f7afbc06c57e7fd760f5985ec84d3ea",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/fips_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "54a796ee3044555bf5647ae30a958751",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/fips_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cf9f7de90ad6bd511dd85450b22138eb",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/fips_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4083aa225aba33f1f3901cd15dd76d15",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "483cd3b431efa242ad92b4bda780536e",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9df00ac88dc6749bfb196811914dc9a4",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a44a4aa4dd5c37fe2a2b46bb49204681",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a58c4238a588cdce083ae09e094dad17",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dce71bc797bf76e294139d986f076b93",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e72bbafa80a32498ad79ae4ba16f69f8",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fdc63189af5f2acfbb2cc036a80f62d8",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2a1148b700d7f9fc4101f404f76808d4",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/software.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5f1bb1861442fc40e2c49398d8503013",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/software.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b37a8214b26d38a6ee8d7f7134f3fe03",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/software.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d8de4bab1615039528f0d4217c19faf4",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/software.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ddf31a92143e83ee800edb9674067e38",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/software.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e4a7151e5f020834db44941cb1e71b4a",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/software.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "30504360d7cc7307b3eda02c65a8d39b",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/vault_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4c78157776414b05b463c6a9b5ed4c5f",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/vault_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "54b96d229c63dadc271444ee04b2d546",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/vault_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7211b89da71083e3467c4ee1269183a0",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/vault_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9d80327657fbd9c69c205b40f3efd2f7",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/vault_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9f2807614621a95f599a363cb254753d",
+      "rule_id": "KK0117",
+      "path": "internal/keystore/vault_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "080e205deab175845b7a41ac755567d3",
+      "rule_id": "KK0108",
+      "path": "internal/notifications/chatops/teams/teams_test.go",
+      "reason": "test fixture: a deliberately short key to prove the strength check rejects it"
+    },
+    {
+      "fingerprint": "2e7fffa95a78eac11cd6ebe0430c3822",
+      "rule_id": "KK0117",
+      "path": "internal/notifications/chatops/teams/teams_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b040f092741556bd1f91760ea7a6e6b9",
+      "rule_id": "KK0117",
+      "path": "internal/notifications/chatops/teams/teams_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b82257242f2baef93e992431c79b548d",
+      "rule_id": "KK0117",
+      "path": "internal/notifications/chatops/teams/teams_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fb1b4394d3975a2262c3cda3fbbe1179",
+      "rule_id": "KK0117",
+      "path": "internal/ocsp/responder_mldsa_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "35ebc54ae72a95d13127a6487703971d",
+      "rule_id": "KK0117",
+      "path": "internal/ocsp/responder_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6e84655ba02621c94b2d37e27444eb9f",
+      "rule_id": "KK0117",
+      "path": "internal/ocsp/responder_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ae82674a5ff11e510946cf3e29057cc7",
+      "rule_id": "KK0117",
+      "path": "internal/plugins/delivery/deliver_readback_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d2a2015b4ce8ef345cc3b0d83bca9552",
+      "rule_id": "KK0102",
+      "path": "internal/revsign/revsign.go",
+      "reason": "OCSP ResponderID byKey: RFC 6960 defines the key hash as SHA-1"
+    },
+    {
+      "fingerprint": "63aafc887c16c3aa0db9adee70cb488a",
+      "rule_id": "KK0117",
+      "path": "internal/revsign/revsign_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "697e79fd80aa4fa80e410bd057e30aeb",
+      "rule_id": "KK0102",
+      "path": "internal/revsign/revsign_test.go",
+      "reason": "test fixture: SHA-1 thumbprints and digests the code under test computes"
+    },
+    {
+      "fingerprint": "e3d066ef5c501131810446e2439cb30d",
+      "rule_id": "KK0117",
+      "path": "internal/revsign/revsign_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ed7ea9f58f938509b0ff9717d910189f",
+      "rule_id": "KK0117",
+      "path": "internal/scep/enrollment_gate_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "beeebdd8d3120e022576f73b5f5f2fa7",
+      "rule_id": "KK0117",
+      "path": "internal/scep/fuzz_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "195b728e6658fe82b8d5b00803e5883c",
+      "rule_id": "KK0117",
+      "path": "internal/scep/intune_flow_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7703611460f7a05a375c494cbc1224af",
+      "rule_id": "KK0117",
+      "path": "internal/scep/intune_flow_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8268f475c2c8982457712297dc1dc7bc",
+      "rule_id": "KK0117",
+      "path": "internal/scep/intune_flow_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f982c0590923c4257a42d4e335fefce8",
+      "rule_id": "KK0117",
+      "path": "internal/scep/intune_flow_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "0a1599bae2add6e8c90a27847f2d708e",
+      "rule_id": "KK0117",
+      "path": "internal/scep/renewal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "474a502921300755ad42b87342838940",
+      "rule_id": "KK0117",
+      "path": "internal/scep/renewal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4f8ff4e43d150b57bbdd1564bb03dd4e",
+      "rule_id": "KK0117",
+      "path": "internal/scep/renewal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "86e590ce136c82402cc82a44c6220821",
+      "rule_id": "KK0117",
+      "path": "internal/scep/renewal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a5c1f14908c6dcb6d66bf9099a4df6ff",
+      "rule_id": "KK0117",
+      "path": "internal/scep/renewal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e432232b44eb9ed0ab243760746932ca",
+      "rule_id": "KK0117",
+      "path": "internal/scep/renewal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1bb01e917231ae4e7c819aae4bfe1ad8",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "221c8e3f3882dd471273777142d0043d",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2aa6772c8daa919a88adf59d1a7816dc",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "70ed27e4cd4f2d2337150abe670eb2e8",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7b29c7d6ddc56501c5766c44cacc4927",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7c55468640a8caa87afa7af170435d9b",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a967d76b50d4188cb44397b25dafa4cc",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d5433ed10c41ddef7a03ac6a6024a85a",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ff27ba1e58f9f5ba8e7a87b555bda226",
+      "rule_id": "KK0117",
+      "path": "internal/scep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "004852959cd244c98ec33a669e28361b",
+      "rule_id": "KK0117",
+      "path": "internal/spki/spki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "90e23f3ff3ee45b65f29b287f86bcc16",
+      "rule_id": "KK0117",
+      "path": "internal/spki/spki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f26e549c513d79ffe132ba9b92b56835",
+      "rule_id": "KK0117",
+      "path": "internal/spki/spki_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ae2f85d873996eba5fa2c598b21e4796",
+      "rule_id": "KK0117",
+      "path": "internal/sshkeys/ca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "af3895ec54329dead04f0ac77efa0bb7",
+      "rule_id": "KK0117",
+      "path": "internal/sshkeys/ca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7242f6193b84e0b05888f034beaab32d",
+      "rule_id": "KK0117",
+      "path": "internal/trustpush/apply_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3faff194a32845b0ab76de97c1b4e40f",
+      "rule_id": "KK0102",
+      "path": "internal/trustpush/parse.go",
+      "reason": "SHA-1 thumbprint shown and matched by Windows and macOS trust stores; SHA-256 is computed alongside"
+    },
+    {
+      "fingerprint": "23c25f26e776d61c213be685a61cc368",
+      "rule_id": "KK0117",
+      "path": "internal/tsa/tsa_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "57ccbe374ec0ebd8257f6835ab10d1de",
+      "rule_id": "KK0102",
+      "path": "internal/tsa/tsa_test.go",
+      "reason": "test fixture: SHA-1 thumbprints and digests the code under test computes"
+    },
+    {
+      "fingerprint": "7d58b832313f8a9ed6c8e76e2986a82e",
+      "rule_id": "KK0117",
+      "path": "internal/tsa/tsa_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e2c4acc8fb0aff06b261267dc4c0fa6e",
+      "rule_id": "KK0117",
+      "path": "internal/tsa/tsa_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9c4eec119ffa5aa7ba1f44a88d70c3b2",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b598376f24a5cb22b61b445ae53e6720",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/auth_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3ad9d155105e59ffe08d2608b2786bb6",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/policy_refusal_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2a7d045253a23f226f00841e37379910",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/renewal_signer_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "327a45926a08048e82c3492fb99523f4",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "57d2a0c45ffc63fb909b81ec2fd2d7d8",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "c410503a9bd338e7550db282e31f0246",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/server_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "636be735cb35f320d96b4b2671418b38",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/windows_format_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a2075d89e9568931f78f6eb0a76a52ba",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/windows_format_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d966595b3a9b5be27df60c138a72dcbc",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/windows_format_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d966595b3a9b5be27df60c138a72dcbc:2",
+      "rule_id": "KK0117",
+      "path": "internal/wstep/windows_format_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "681683d923d525e6d16deb975e278e33",
+      "rule_id": "KK0117",
+      "path": "internal/xcep/schema_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "96001c3a4325e5deaa2de7c2e3083b7d",
+      "rule_id": "KK0117",
+      "path": "plugins/aws-secretsmanager/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e8a3e939c908fc1003a1cf675bc6c29b",
+      "rule_id": "KK0117",
+      "path": "plugins/aws/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "dc104f1313b8479be71df3f645b5ec65",
+      "rule_id": "KK0117",
+      "path": "plugins/azure-keyvault/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cbbbccffbb185995c47e5f996d69581b",
+      "rule_id": "KK0117",
+      "path": "plugins/azure/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f735dc03e6e83f06c8a0092b970b4b0b",
+      "rule_id": "KK0117",
+      "path": "plugins/cloudflare/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a2d591ff677a9deab1186793fe5a7b5e",
+      "rule_id": "KK0117",
+      "path": "plugins/gcp-secretmanager/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b1fc8ddda9e7e7d9daeea77ba88b7ef3",
+      "rule_id": "KK0117",
+      "path": "plugins/gcp-secretmanager/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bc5a5e5d0e027e63cf1ac3fb263d0ef7",
+      "rule_id": "KK0117",
+      "path": "plugins/gcp-secretmanager/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "24c8ae5c952643a7edff4baac6043d4b",
+      "rule_id": "KK0117",
+      "path": "plugins/vault/main_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "14a003d19fa3fd6c9845bd126b664e52",
+      "rule_id": "KK0117",
+      "path": "terraform-provider-kryptkeeper/internal/provider/acceptance_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "90a3da312ea564cabfb3a49ef0c42dd3",
+      "rule_id": "KK0117",
+      "path": "terraform-provider-kryptkeeper/internal/provider/acceptance_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "b5bb97d0d1253e2fcc6dc4d44effb881",
+      "rule_id": "KK0117",
+      "path": "terraform-provider-kryptkeeper/internal/provider/acceptance_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d021ce5131eed9b9997b21c4a3db93c3",
+      "rule_id": "KK0117",
+      "path": "terraform-provider-kryptkeeper/internal/provider/acceptance_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e1a061cbf1ced5fbd74ff95550c4a796",
+      "rule_id": "KK0108",
+      "path": "terraform-provider-kryptkeeper/internal/provider/acceptance_test.go",
+      "reason": "test fixture: a deliberately short key to prove the strength check rejects it"
+    },
+    {
+      "fingerprint": "e811754b61774fefa635d8e09ef319e1",
+      "rule_id": "KK0117",
+      "path": "terraform-provider-kryptkeeper/internal/provider/acceptance_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d3cda61400f35c8b56815e6799eea506",
+      "rule_id": "KK0117",
+      "path": "terraform-provider-kryptkeeper/internal/provider/data_source_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "92606cedabcab30a246cf571432d516d",
+      "rule_id": "KK0401",
+      "path": "tests/codescan/corpus/deps/KK0401/pos_1/package-lock.json",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "3ab916caf57f122240617ea579a700c6",
+      "rule_id": "KK0402",
+      "path": "tests/codescan/corpus/deps/KK0401/pos_2/requirements.txt",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "49ad1a9855382ac8f65fae707e21c742",
+      "rule_id": "KK0401",
+      "path": "tests/codescan/corpus/deps/KK0401/pos_2/requirements.txt",
+      "reason": "test fixture: a deprecated library named in a sample manifest for the dependency rules"
+    },
+    {
+      "fingerprint": "0a1860a6383e0408bfea0311eba005cf",
+      "rule_id": "KK0402",
+      "path": "tests/codescan/corpus/deps/KK0402/pos_1/go.mod",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "f2c770db291c32cbd3ebd43be32234ce",
+      "rule_id": "KK0402",
+      "path": "tests/codescan/corpus/deps/KK0402/pos_2/package-lock.json",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    },
+    {
+      "fingerprint": "79a268b3bf75a0f0d790998ec1acbef2",
+      "rule_id": "KK0117",
+      "path": "tests/codescan/coverage_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cdfb0c472eecce7a6c6ccd33cd951cd2",
+      "rule_id": "KK0117",
+      "path": "tests/codescan/coverage_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d30de8dd92b3a961298256cb372305da",
+      "rule_id": "KK0117",
+      "path": "tests/codescan/coverage_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f6d386573e072a3958d7acfaacdb4edd",
+      "rule_id": "KK0103",
+      "path": "tests/codescan/coverage_test.go",
+      "reason": "test fixture: a weak-hash certificate or MAC built to prove it is detected and graded"
+    },
+    {
+      "fingerprint": "217b416fd9f189ad41a746c4e45ac60f",
+      "rule_id": "KK0117",
+      "path": "tests/integration/tenant_idor/fixture.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "550a3e0c361e126f0e6aee7e712024a3",
+      "rule_id": "KK0117",
+      "path": "tests/integration/tenant_idor/fixture.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9b442c86f93da9b93b2e308d28291f39",
+      "rule_id": "KK0117",
+      "path": "tests/live/cloud-inventory/import_certs_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "39b910309a8efe06b068c7b3722ac87c",
+      "rule_id": "KK0117",
+      "path": "tests/live/codesign-oidc/fakeidp/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "66a869d0dfa4c4aa6f23c12753124c5e",
+      "rule_id": "KK0117",
+      "path": "tests/live/codesign-oidc/fakeidp/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "1ebf7365f72f92cbbf4b1a99905a0eb8",
+      "rule_id": "KK0117",
+      "path": "tests/live/discovery/corpusd/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "6aee0a75666e2eb4560f9fd4ba2b4476",
+      "rule_id": "KK0117",
+      "path": "tests/live/discovery/corpusd/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "94ffdf364ad8422a1e667c89ac9d2544",
+      "rule_id": "KK0117",
+      "path": "tests/live/discovery/corpusd/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7b3330fbe4fdb646b5a0e04079185a98",
+      "rule_id": "KK0117",
+      "path": "tests/live/ha/helpers_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "14ddf37c06929f4aaf1404ae058f22fb",
+      "rule_id": "KK0117",
+      "path": "tests/live/keychain/keychain_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "4d6f259c91b73ccaa9b3db55a335248f",
+      "rule_id": "KK0117",
+      "path": "tests/live/keychain/keychain_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "7529ae82706e2db517a4111c95035e80",
+      "rule_id": "KK0102",
+      "path": "tests/live/keychain/keychain_live_test.go",
+      "reason": "test fixture: SHA-1 thumbprints and digests the code under test computes"
+    },
+    {
+      "fingerprint": "3fd076a29b081a9f729539d707b497f2",
+      "rule_id": "KK0117",
+      "path": "tests/live/kms-gcp/emulator/emulator.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "5d86ffe7181c17fdc6be9e9c8d5680d5",
+      "rule_id": "KK0117",
+      "path": "tests/live/kms-gcp/emulator/emulator.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "654fe046eda6b4db5f02d001c3e660e4",
+      "rule_id": "KK0117",
+      "path": "tests/live/kms-gcp/emulator/emulator.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9b08da30b198ff3bb5abac37cb769b2f",
+      "rule_id": "KK0117",
+      "path": "tests/live/kms-gcp/emulator/emulator.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "af67b9be596958fbfc73be8c16b544cd",
+      "rule_id": "KK0117",
+      "path": "tests/live/kms-gcp/emulator/emulator.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "f859c5ddd1d2b3a9a5f5b964a9ff801e",
+      "rule_id": "KK0117",
+      "path": "tests/live/kms-gcp/emulator/emulator.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d0a491b4727f0b36a216ada91bb4c770",
+      "rule_id": "KK0117",
+      "path": "tests/live/mcp/mcp_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "966014b58629dfd4cb4641b4b6419ee3",
+      "rule_id": "KK0117",
+      "path": "tests/live/plugins/mockdevice/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3a6c11eb492616c0d6a09433267f764a",
+      "rule_id": "KK0117",
+      "path": "tests/live/protocols/estcheck/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d5a60142b41a12561096db09014d9c46",
+      "rule_id": "KK0117",
+      "path": "tests/live/protocols/estcheck/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "3e7981b2f811b340435d4832a5ec1635",
+      "rule_id": "KK0117",
+      "path": "tests/live/revocation-bench/bench_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "e7b14f40e16da268dcd1417da70b729a",
+      "rule_id": "KK0117",
+      "path": "tests/live/revocation-bench/bench_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "9ba2a6c3c787d4fbd920214b9468987b",
+      "rule_id": "KK0117",
+      "path": "tests/live/storm/fixture/k8sfake.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fb09bd94718018104e76148e03378a09",
+      "rule_id": "KK0110",
+      "path": "tests/live/storm/fixture/k8sfake_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "f17b88fb3c08992ec3cd15c10eb40176",
+      "rule_id": "KK0117",
+      "path": "tests/live/storm/fixture/main.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "77965efea66a16582edb207813baa7f0",
+      "rule_id": "KK0117",
+      "path": "tests/live/storm/fixture/stubca.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d536e0c919e5e3b43ceb45ed7da65849",
+      "rule_id": "KK0117",
+      "path": "tests/live/storm/fixture/stubca.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "bfdac91e810fb43119442ac77e09a4a3",
+      "rule_id": "KK0117",
+      "path": "tests/live/storm/fixture/stubca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "d54fe3fcf14c35f917ba4ec759ec0a7c",
+      "rule_id": "KK0117",
+      "path": "tests/live/storm/fixture/stubca_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "2baab636c63f2f0129ef309039e9e8db",
+      "rule_id": "KK0117",
+      "path": "tests/live/upstream-renew/upstream_renew_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "302e02388b4cfacf43809624ae6bf28f",
+      "rule_id": "KK0117",
+      "path": "tests/live/upstream-renew/upstream_renew_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "36be770077fad25c0a8f6151157db5e6",
+      "rule_id": "KK0117",
+      "path": "tests/live/upstream-renew/upstream_renew_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "a2ce83fad63b534120d18ba46bcd7bc6",
+      "rule_id": "KK0110",
+      "path": "tests/live/upstream-renew/upstream_renew_live_test.go",
+      "reason": "test fixture: a local test server with a self-signed certificate"
+    },
+    {
+      "fingerprint": "b74cef1a81e5287ca9c6f7b3ef7e9401",
+      "rule_id": "KK0117",
+      "path": "tests/live/upstream-renew/upstream_renew_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cf58c05115d3e42ab3243281207f660d",
+      "rule_id": "KK0117",
+      "path": "tests/live/upstream-renew/upstream_renew_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "cfbe9d03b3bc2a8cb32cf6095ae80f29",
+      "rule_id": "KK0117",
+      "path": "tests/live/wstep/wstep_live_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "ac6692d1ef5a40ad77fa4545b3cae953",
+      "rule_id": "KK0117",
+      "path": "tests/plugins/conformance/gcp_secretmanager_test.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "fe3052c4dd17b0bc9a359de4b5de9236",
+      "rule_id": "KK0117",
+      "path": "tests/plugins/conformance/kit.go",
+      "reason": "quantum-vulnerable usage: inventoried, never fails a build (D-347); migration is tracked in the PQC roadmap"
+    },
+    {
+      "fingerprint": "8cc624ee310bbbff52a6320db3efbf5a",
+      "rule_id": "KK0402",
+      "path": "ui/package-lock.json",
+      "reason": "no post-quantum path in the library catalogue: informational until the library ships one"
+    }
+  ]
+}

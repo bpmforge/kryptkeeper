@@ -1,0 +1,2 @@
+const hasher = makeHasher();
+const h = hasher.createHash('md5');

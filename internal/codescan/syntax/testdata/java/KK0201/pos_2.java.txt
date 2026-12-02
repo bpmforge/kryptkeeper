@@ -1,0 +1,9 @@
+package demo;
+import org.bouncycastle.crypto.digests.SHA1Digest;
+
+public class Demo {
+    void run() throws Exception {
+        Object a = java.security.MessageDigest.getInstance("SHA1"); // want KK0201 alg=SHA-1
+        Object d = new SHA1Digest(); // want KK0201 alg=SHA-1
+    }
+}

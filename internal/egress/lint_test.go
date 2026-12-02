@@ -26,6 +26,10 @@ import (
 // egress.NewClient; they are allowlisted here because W22-40 scopes the guard,
 // not the migration.
 var rawHTTPAllowlist = map[string]string{
+	// W42-12: the standalone scanner's upload client. internal/codescan may import only the
+	// standard library (D-350), the destination is the operator's own --hub URL, TLS
+	// verification is always on and plain http is refused except to loopback.
+	"internal/codescan/upload/upload.go": "scanner upload client: posts only to the operator-given hub URL with TLS verification always on; codescan cannot import egress (D-350)",
 	// Discovery scanners / inventory: intentionally internal.
 	"internal/discovery/servicemesh.go":          "discovery scanner: dials in-cluster mesh control planes by design, not a user-supplied URL",
 	"internal/agentdiscovery/agentless_winrm.go": "discovery scanner: dials operator-registered Windows hosts by design, not a user-supplied URL",

@@ -1,0 +1,12 @@
+# pinned
+pycrypto==2.6.1
+PyCryptodome>=3.20 ; python_version > "3.8"
+cryptography[ssh]~=42.0  # inline comment
+-r other.txt
+--index-url https://index.example.test/simple
+-e .
+./local/pkg
+git+https://example.test/x.git#egg=x
+bcrypt==4.1.2 \
+    --hash=sha256:abc
+flask

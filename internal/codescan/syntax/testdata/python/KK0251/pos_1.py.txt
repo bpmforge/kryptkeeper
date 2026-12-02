@@ -1,0 +1,4 @@
+import hashlib
+
+def digest(data):
+    return hashlib.md5(data)  # want KK0251 alg=MD5

@@ -1,0 +1,10 @@
+package store
+
+import (
+	"crypto/aes"
+)
+
+func block() error {
+	_, err := aes.NewCipher([]byte("0123456789abcdef"))
+	return err
+}

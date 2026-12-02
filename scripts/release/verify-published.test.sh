@@ -16,8 +16,9 @@ make_dir() {
   mkdir -p "$d"
   printf 'hub-binary\n' > "$d/kryptkeeper_1.2.3_linux_amd64.tar.gz"
   printf 'agent-binary\n' > "$d/kryptkeeper-agent_1.2.3_linux_arm64.tar.gz"
+  printf 'scan-binary\n' > "$d/kryptkeeper-scan_1.2.3_linux_amd64.tar.gz"
   : > "$d/checksums.txt"
-  for f in kryptkeeper_1.2.3_linux_amd64.tar.gz kryptkeeper-agent_1.2.3_linux_arm64.tar.gz; do
+  for f in kryptkeeper_1.2.3_linux_amd64.tar.gz kryptkeeper-agent_1.2.3_linux_arm64.tar.gz kryptkeeper-scan_1.2.3_linux_amd64.tar.gz; do
     printf '%s  %s\n' "$(sha "$d/$f")" "$f" >> "$d/checksums.txt"
   done
 }

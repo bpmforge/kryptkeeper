@@ -1,0 +1,1 @@
+{"_meta": {}, "default": {"pycrypto": {"version": "==2.6.1"}, "rsa": {"version": "==4.9"}}, "develop": {"ecdsa": {"version": "==0.19.0"}, "gitdep": {"git": "https://example.test/g.git"}}}

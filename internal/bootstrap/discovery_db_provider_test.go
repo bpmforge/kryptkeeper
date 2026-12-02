@@ -103,6 +103,7 @@ func setupDiscoveryTestDB(t *testing.T) *sql.DB {
 			chain_trusted        INTEGER NOT NULL DEFAULT 0,
 			trust_class          TEXT,
 			issuer_class         TEXT,
+			spki_sha256          TEXT,
 			is_ca                INTEGER NOT NULL DEFAULT 0,
 			updated_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 		)`,

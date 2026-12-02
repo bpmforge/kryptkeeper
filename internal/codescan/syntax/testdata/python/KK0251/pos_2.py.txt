@@ -1,0 +1,4 @@
+import hashlib
+from hashlib import sha1
+
+h = hashlib.new("sha1")  # want KK0251 alg=SHA-1

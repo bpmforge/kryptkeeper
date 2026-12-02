@@ -1,0 +1,2 @@
+const tls = require('tls');
+const s = tls.connect({ host, port, minVersion: 'TLSv1' }); // want KK0611

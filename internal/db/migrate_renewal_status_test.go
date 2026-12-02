@@ -20,7 +20,7 @@ func TestMigration000073_RenewalStatusReissueRequired(t *testing.T) {
 	// preserve.
 	var colsAfterUp []string
 	for _, c := range tableColumnNames(t, db, "certificates") {
-		if c != "trust_class" && c != "is_ca" && c != "ownership_source" && c != "template_revision" && c != "issuer_class" {
+		if c != "trust_class" && c != "is_ca" && c != "ownership_source" && c != "template_revision" && c != "issuer_class" && c != "spki_sha256" {
 			colsAfterUp = append(colsAfterUp, c)
 		}
 	}

@@ -1,0 +1,2 @@
+import { createHmac } from 'crypto';
+export const sig = (key, m) => createHmac('sha256', key).update(m).digest('hex');

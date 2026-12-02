@@ -1,0 +1,2 @@
+const { generateKeyPairSync } = require('crypto');
+const pair = generateKeyPairSync('ml-kem-768');

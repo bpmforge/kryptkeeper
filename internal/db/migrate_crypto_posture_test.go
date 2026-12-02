@@ -37,7 +37,7 @@ func TestMigrations000389To000392_CryptoPosture(t *testing.T) {
 		if err := execQ(db, engine, asset, "a3", "acme", "key", "arn:1"); err == nil {
 			t.Fatal("a duplicate (tenant, source, kind, native id) was accepted")
 		}
-		if err := execQ(db, engine, asset, "a4", "acme", "code_usage", "x"); err == nil {
+		if err := execQ(db, engine, asset, "a4", "acme", "firmware", "x"); err == nil {
 			t.Fatal("an unknown kind was accepted")
 		}
 		const rel = `INSERT INTO crypto_asset_relations (tenant, from_type, from_id, relation, to_type, to_id, source_id, first_seen_at, last_seen_at)

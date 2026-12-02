@@ -1,0 +1,7 @@
+using System.Net.Security;
+
+public class Demo {
+    public void Run(System.IO.Stream stream) {
+        var ssl = new SslStream(stream, false, (s, c, ch, e) => e == SslPolicyErrors.None);
+    }
+}

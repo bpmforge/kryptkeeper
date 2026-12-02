@@ -1,0 +1,5 @@
+public class Demo {
+    public void Run() {
+        var h = HttpClientHandler.DangerousAcceptAnyServerCertificateValidator;
+    }
+}

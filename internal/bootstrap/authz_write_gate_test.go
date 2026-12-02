@@ -217,7 +217,9 @@ func TestWriteRoutesUseTheVocabulary(t *testing.T) {
 		case permSelf, permQuery, permAdmin, permPropose:
 			continue
 		}
-		if !permissionVocabulary[rt.perm] {
+		// permCodeScanUpload is deliberately outside the vocabulary: no custom
+		// role may hold it, only the code-scan:upload scope on a code-scanner key.
+		if !permissionVocabulary[rt.perm] && rt.perm != permCodeScanUpload {
 			t.Errorf("%s: %q is not in the permission vocabulary", rt.pattern, rt.perm)
 		}
 		if strings.HasSuffix(rt.perm, ".read") {
@@ -230,7 +232,7 @@ func TestWriteRoutesUseTheVocabulary(t *testing.T) {
 // each handler), so they need no rule. A route on neither list fails the
 // coverage test below: decide it, then put it on one.
 var readOnlyAPIRoutes = map[string]bool{
-	"/api/v1/agents": true, "/api/v1/crypto/assets": true, "/api/v1/crypto/assets/x": true, "/api/v1/crypto/findings": true, "/api/v1/crypto/summary": true, "/api/v1/audit": true, "/api/v1/trust-bundles/x": true,
+	"/api/v1/agents": true, "/api/v1/code/repositories": true, "/api/v1/code/repositories/x": true, "/api/v1/crypto/assets": true, "/api/v1/crypto/assets/x": true, "/api/v1/crypto/findings": true, "/api/v1/crypto/summary": true, "/api/v1/audit": true, "/api/v1/trust-bundles/x": true,
 	"/api/v1/audit/export":                  true,
 	"/api/v1/audit/transparency/checkpoint": true, "/api/v1/audit/transparency/consistency": true,
 	"/api/v1/audit/transparency/inclusion": true, "/api/v1/authz-check": true, "/api/v1/blast-radius": true,

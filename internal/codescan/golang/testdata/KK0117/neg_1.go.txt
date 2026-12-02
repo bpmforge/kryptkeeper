@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/aes"
+)
+
+func f(k []byte) { _, _ = aes.NewCipher(k) }

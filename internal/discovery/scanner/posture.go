@@ -115,6 +115,7 @@ func (p *PostureProber) ProbeEndpoint(ctx context.Context, host string, port int
 	target := net.JoinHostPort(host, fmt.Sprint(port))
 
 	// Default handshake for the negotiated facts.
+	// kryptkeeper:ignore code.tls_verify_disabled reason="posture probe records what the server offers, valid chain or not; no data is exchanged"
 	state, err := p.handshake(ctx, target, &tls.Config{ServerName: host, InsecureSkipVerify: true})
 	if err != nil {
 		cp.Error = err.Error()
@@ -131,6 +132,7 @@ func (p *PostureProber) ProbeEndpoint(ctx context.Context, host string, port int
 	// Offered versions: one handshake per version, pinned Min=Max.
 	for _, ver := range probeVersions {
 		st, err := p.handshake(ctx, target, &tls.Config{
+			// kryptkeeper:ignore code.tls_verify_disabled reason="posture probe records what the server offers, valid chain or not; no data is exchanged"
 			ServerName: host, InsecureSkipVerify: true,
 			MinVersion: ver, MaxVersion: ver,
 		})
@@ -146,6 +148,7 @@ func (p *PostureProber) ProbeEndpoint(ctx context.Context, host string, port int
 
 	// PQC offer probe: offer ONLY the ML-KEM hybrid group.
 	if st, err := p.handshake(ctx, target, &tls.Config{
+		// kryptkeeper:ignore code.tls_verify_disabled reason="posture probe records what the server offers, valid chain or not; no data is exchanged"
 		ServerName: host, InsecureSkipVerify: true,
 		MinVersion:       tls.VersionTLS13,
 		CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},

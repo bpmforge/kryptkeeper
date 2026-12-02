@@ -1,0 +1,7 @@
+using System;
+
+public class Demo {
+    public void Run() {
+        var key = new Random().Next(); // want KK0663
+    }
+}

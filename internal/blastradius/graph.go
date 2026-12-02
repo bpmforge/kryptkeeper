@@ -183,9 +183,11 @@ func (g *Graph) SimulateDeprecateAlgorithm(algorithm string) Impact {
 // SimulateDisableKey reports what stops working if a key is disabled or
 // deleted: the resources it protects and the keys it wraps, and what depends
 // on those. Severity counts the protected resources, the consequence an
-// approver of a key change cares about.
+// approver of a key change cares about. A key a certificate was issued for
+// (a private key committed to a repository, W42-14) reaches the services behind
+// that certificate, so those count too.
 func (g *Graph) SimulateDisableKey(keyID string) Impact {
 	impact := g.simulate(nodeID(KindKey, keyID))
-	impact.Severity = severityFromServices(len(impact.AffectedByKind[KindResource]))
+	impact.Severity = severityFromServices(len(impact.AffectedByKind[KindResource]) + len(impact.AffectedByKind[KindService]))
 	return impact
 }

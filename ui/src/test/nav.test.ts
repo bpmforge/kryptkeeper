@@ -60,6 +60,7 @@ describe("navigation", () => {
       "/reports/revocation-activity",
       "/inventory/keys",
       "/data-encryption",
+      "/code",
       "/crypto-sources",
       "/inventory-sources",
       "/acme",
@@ -105,6 +106,7 @@ describe("navigation", () => {
       "/acme",
       "/audit",
       "/ceremonies",
+      "/code",
       "/crypto-sources",
       "/ct-findings",
       "/data-encryption",
@@ -149,6 +151,7 @@ describe("navigation", () => {
       "/inventory/keys",
       "/data-encryption",
       "/crypto-sources",
+      "/code",
     ]);
     const analysis = navSections.find((s) => s.label === "Analysis");
     expect(analysis?.items.map((i) => i.to)).not.toContain("/inventory/keys");

@@ -1,0 +1,9 @@
+package p
+
+import (
+	. "crypto/sha1"
+)
+
+func f(b []byte) [20]byte {
+	return Sum(b) // want KK0102 alg=SHA-1
+}

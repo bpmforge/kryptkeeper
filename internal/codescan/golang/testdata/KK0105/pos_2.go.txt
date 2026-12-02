@@ -1,0 +1,12 @@
+package p
+
+import (
+	"crypto/des"
+)
+
+func f(k, in, out []byte) {
+	block, _ := des.NewCipher(k)
+	for range in {
+		block.Decrypt(out, in) // want KK0105 alg=DES
+	}
+}

@@ -83,6 +83,7 @@ var fixedRoles = map[string]bool{
 	"approver":        true,
 	RoleMCPAgent:      true,
 	RoleRequester:     true,
+	RoleCodeScanner:   true,
 	"bootstrap":       true,
 }
 
@@ -369,6 +370,8 @@ func fixedRolePermissions(role string) []string {
 		return []string{"certificate.read", "action.propose"}
 	case "service-account":
 		return []string{"certificate.read", "certificate.issue", "certificate.renew"}
+	case RoleCodeScanner:
+		return []string{} // non-nil: the role is known and holds nothing
 	}
 	return nil
 }

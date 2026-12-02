@@ -1,0 +1,4 @@
+import requests
+
+s = requests.Session()
+s.get(url, verify=False)  # want KK0259

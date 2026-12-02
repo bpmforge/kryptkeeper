@@ -1,0 +1,11 @@
+package store
+
+import (
+	"math/rand"
+)
+
+func newToken() []byte {
+	token := make([]byte, 32)
+	rand.Read(token)
+	return token
+}

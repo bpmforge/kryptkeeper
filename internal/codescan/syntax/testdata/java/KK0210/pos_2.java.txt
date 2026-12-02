@@ -1,0 +1,8 @@
+package demo;
+import javax.net.ssl.HttpsURLConnection;
+
+public class Demo {
+    void run() throws Exception {
+        HttpsURLConnection.setDefaultHostnameVerifier((h, s) -> true); // want KK0210
+    }
+}

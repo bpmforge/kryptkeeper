@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var mac = new HMACSHA256(key);
+    }
+}

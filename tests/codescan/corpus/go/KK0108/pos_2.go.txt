@@ -1,0 +1,12 @@
+package store
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+)
+
+const legacyBits = 512
+
+func newKey() (*rsa.PrivateKey, error) {
+	return rsa.GenerateKey(rand.Reader, legacyBits)
+}

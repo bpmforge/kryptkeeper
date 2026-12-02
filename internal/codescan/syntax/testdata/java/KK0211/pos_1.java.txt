@@ -1,0 +1,10 @@
+package demo;
+import java.util.Random;
+
+public class Demo {
+    void run() throws Exception {
+        Random rnd = new Random();
+        byte[] key = new byte[16];
+        rnd.nextBytes(key); // want KK0211
+    }
+}

@@ -384,6 +384,11 @@ func registerAuthHandlersWithUsers(mux *http.ServeMux, auth *Authenticator, user
 			if !decodeJSONBodyOrReject(w, r, &req, maxAuthBodyBytes, "invalid request body") {
 				return
 			}
+			if err := checkCodeScannerKey(req.Role, req.Scopes); err != nil {
+				emitAuditEvent(r, auditProvider, principal.ID, "api-key.create", "api-key", "api-keys", AuditOutcomeDenied)
+				writeBadRequest(w, err.Error())
+				return
+			}
 			if ref := checkRoleGrant(principal, auth.roleStore, firstNonEmpty(strings.TrimSpace(req.Role), "service-account")); ref != nil {
 				refuseGrant(w, r, auditProvider, principal, "api-key.create", "api-key", "api-keys", ref)
 				return

@@ -81,6 +81,7 @@ func utf16le(s string) []byte {
 }
 
 func hmacMD5(key []byte, parts ...[]byte) []byte {
+	// kryptkeeper:ignore code.broken_hash reason="NTLMv2 (MS-NLMP) defines HMAC-MD5; the protocol cannot be spoken without it"
 	h := hmac.New(md5.New, key) //nolint:gosec // see import note
 	for _, p := range parts {
 		h.Write(p)
@@ -225,6 +226,7 @@ func (c *ntlmClient) authenticateMessage(challenge []byte) ([]byte, error) {
 	lmResp := make([]byte, 24) // all-zero when the server sent a timestamp (MS-NLMP 3.1.5.1.2)
 	sessionBase := hmacMD5(respKey, proof)
 
+	// kryptkeeper:ignore code.broken_cipher reason="MS-NLMP KEY_EXCH wraps the exported session key with RC4 by definition"
 	rc, err := rc4.NewCipher(sessionBase) //nolint:gosec // KEY_EXCH wraps the exported key with RC4 by definition.
 	if err != nil {
 		return nil, err
@@ -265,7 +267,9 @@ func (c *ntlmClient) deriveKeys(exported []byte) {
 	}
 	c.signC = k("session key to client-to-server signing key magic constant")
 	c.signS = k("session key to server-to-client signing key magic constant")
+	// kryptkeeper:ignore code.broken_cipher reason="MS-NLMP sealing is RC4 by definition; used only for WinRM discovery over NTLM"
 	c.sealC, _ = rc4.NewCipher(k("session key to client-to-server sealing key magic constant")) //nolint:gosec // 16-byte key: cannot fail
+	// kryptkeeper:ignore code.broken_cipher reason="MS-NLMP sealing is RC4 by definition; used only for WinRM discovery over NTLM"
 	c.sealS, _ = rc4.NewCipher(k("session key to server-to-client sealing key magic constant")) //nolint:gosec // 16-byte key: cannot fail
 }
 

@@ -1,0 +1,7 @@
+package demo;
+
+public class Demo {
+    void run() throws Exception {
+        double token = Math.random(); // want KK0211
+    }
+}

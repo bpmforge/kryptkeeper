@@ -1,0 +1,5 @@
+const crypto = require('crypto');
+
+function fingerprint(data) {
+  return crypto.createHash('md5').update(data).digest('hex'); // want KK0601 alg=MD5
+}

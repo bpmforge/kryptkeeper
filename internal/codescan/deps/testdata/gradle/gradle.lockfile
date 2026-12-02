@@ -1,0 +1,4 @@
+# This is a Gradle generated file for dependency locking.
+org.bouncycastle:bcprov-jdk18on:1.87=compileClasspath,runtimeClasspath
+com.google.crypto.tink:tink:1.24.0=runtimeClasspath
+empty=annotationProcessor

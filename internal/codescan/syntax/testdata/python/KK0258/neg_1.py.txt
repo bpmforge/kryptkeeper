@@ -1,0 +1,3 @@
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+k = AESGCM.generate_key(256)

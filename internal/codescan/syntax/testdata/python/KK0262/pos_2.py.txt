@@ -1,0 +1,5 @@
+import random
+from random import randint
+
+token = random.getrandbits(128)  # want KK0262
+nonce = randint(0, 2**64)  # want KK0262

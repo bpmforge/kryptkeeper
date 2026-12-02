@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var h = HashAlgorithm.Create("MD5"); // want KK0651 alg=MD5
+    }
+}

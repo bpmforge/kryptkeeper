@@ -1,0 +1,13 @@
+package scrypt
+
+import (
+	"crypto/sha256"
+
+	"golang.org/x/crypto/pbkdf2"
+)
+
+// RFC 7914 defines both PBKDF2 steps of scrypt with one iteration.
+func Key(password, salt []byte, p, r, keyLen int) []byte {
+	b := pbkdf2.Key(password, salt, 1, p*128*r, sha256.New)
+	return pbkdf2.Key(password, b, 1, keyLen, sha256.New)
+}

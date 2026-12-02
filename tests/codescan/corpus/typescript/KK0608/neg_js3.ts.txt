@@ -1,0 +1,2 @@
+import crypto from 'crypto';
+const dh = crypto.createDiffieHellman(primeBuffer);

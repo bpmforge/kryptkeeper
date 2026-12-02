@@ -1,0 +1,9 @@
+package store
+
+import (
+	"crypto/tls"
+)
+
+func cfg(pool interface{}) *tls.Config {
+	return &tls.Config{InsecureSkipVerify: false, ServerName: "api.example.com"}
+}

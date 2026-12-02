@@ -1,0 +1,8 @@
+package p
+
+import (
+	"crypto/sha256"
+	"golang.org/x/crypto/pbkdf2"
+)
+
+func f(pw, salt []byte, n int) []byte { return pbkdf2.Key(pw, salt, n, 32, sha256.New) }

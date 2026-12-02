@@ -1,0 +1,20 @@
+package p
+
+import (
+	"crypto"
+	"crypto/x509"
+)
+
+// A lookup table of signature algorithms names them without using them.
+var details = []struct {
+	algo x509.SignatureAlgorithm
+	hash crypto.Hash
+}{
+	{x509.MD5WithRSA, crypto.MD5},
+	{x509.SHA1WithRSA, crypto.SHA1},
+	{algo: x509.ECDSAWithSHA1, hash: crypto.SHA1},
+}
+
+var byName = map[string][]x509.SignatureAlgorithm{
+	"legacy": {x509.SHA1WithRSA},
+}

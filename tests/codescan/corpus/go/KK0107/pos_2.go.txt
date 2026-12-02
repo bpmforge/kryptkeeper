@@ -1,0 +1,9 @@
+package store
+
+import (
+	"crypto/cipher"
+)
+
+func ctr(b cipher.Block, pt []byte) {
+	cipher.NewCTR(b, []byte{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1}).XORKeyStream(pt, pt)
+}

@@ -1,0 +1,8 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var aes = Aes.Create();
+        aes.IV = Encoding.UTF8.GetBytes("1234567890123456"); // want KK0655
+    }
+}

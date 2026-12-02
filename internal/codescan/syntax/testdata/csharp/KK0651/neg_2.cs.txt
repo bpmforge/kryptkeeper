@@ -1,0 +1,5 @@
+public class Other {
+    public void Run() {
+        var h = MD5.Create();
+    }
+}

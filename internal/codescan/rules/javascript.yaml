@@ -1,0 +1,358 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# JavaScript and TypeScript rules (W42-04), ids KK0600-KK0649. Matched by internal/codescan/syntax.
+# crypto is spelled node:crypto here whether the file wrote require('crypto'), 'crypto' or 'node:crypto'.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0601
+    code: code.broken_hash
+    languages: [javascript, typescript]
+    severity: medium
+    confidence: high
+    title: MD5 or SHA-1 digest
+    message: MD5 or SHA-1 is used as a digest, and both are broken for collision resistance.
+    guidance:
+      javascript: >-
+        Use crypto.createHash('sha256') or 'sha3-256' (WebCrypto: subtle.digest('SHA-256')). MD5 and SHA-1
+        are acceptable only for non-security checksums, and then the call should carry a kryptkeeper:ignore
+        with a reason.
+      typescript: >-
+        Use crypto.createHash('sha256') or 'sha3-256' (WebCrypto: subtle.digest('SHA-256')). MD5 and SHA-1
+        are acceptable only for non-security checksums, and then the call should carry a kryptkeeper:ignore
+        with a reason.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: "node:crypto.createHash", transform: "openssl", algorithm_arg: 0, algorithm: "MD5"}
+      - {call: "node:crypto.createHash", transform: "openssl", algorithm_arg: 0, algorithm: "SHA-1"}
+      - {call: "node:crypto.hash", transform: "openssl", algorithm_arg: 0, algorithm: "MD5"}
+      - {call: "node:crypto.hash", transform: "openssl", algorithm_arg: 0, algorithm: "SHA-1"}
+      - {call: "webcrypto.subtle.digest", transform: "openssl", algorithm_arg: 0, algorithm: "MD5"}
+      - {call: "webcrypto.subtle.digest", transform: "openssl", algorithm_arg: 0, algorithm: "SHA-1"}
+      - {call: "node:crypto.webcrypto.subtle.digest", transform: "openssl", algorithm_arg: 0, algorithm: "MD5"}
+      - {call: "node:crypto.webcrypto.subtle.digest", transform: "openssl", algorithm_arg: 0, algorithm: "SHA-1"}
+      - {call: "crypto-js.MD5", algorithm: "MD5"}
+      - {call: "crypto-js/md5", algorithm: "MD5"}
+      - {call: "crypto-js.SHA1", algorithm: "SHA-1"}
+      - {call: "crypto-js/sha1", algorithm: "SHA-1"}
+      - {call: "node-forge.md.md5.create", algorithm: "MD5"}
+      - {call: "node-forge.md5.create", algorithm: "MD5"}
+      - {call: "node-forge.md.sha1.create", algorithm: "SHA-1"}
+      - {call: "node-forge.sha1.create", algorithm: "SHA-1"}
+  - id: KK0602
+    code: code.broken_cipher
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: Broken block or stream cipher
+    message: DES, 3DES, RC2, RC4 or Blowfish is in use and none of them is approved.
+    guidance:
+      javascript: >-
+        Use crypto.createCipheriv('aes-256-gcm', key, iv) with a fresh 96-bit IV per message and check the
+        auth tag, or 'chacha20-poly1305'. Re-encrypt stored data under the new cipher rather than switching
+        the code alone.
+      typescript: >-
+        Use crypto.createCipheriv('aes-256-gcm', key, iv) with a fresh 96-bit IV per message and check the
+        auth tag, or 'chacha20-poly1305'. Re-encrypt stored data under the new cipher rather than switching
+        the code alone.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "DES"}
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "3DES"}
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "RC4"}
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "Blowfish"}
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "RC2"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "DES"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "3DES"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "RC4"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "Blowfish"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, algorithm: "RC2"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, algorithm: "DES"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, algorithm: "3DES"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, algorithm: "RC4"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, algorithm: "Blowfish"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, algorithm: "RC2"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, algorithm: "DES"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, algorithm: "3DES"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, algorithm: "RC4"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, algorithm: "Blowfish"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, algorithm: "RC2"}
+      - {call: "crypto-js.DES.*", algorithm: "DES"}
+      - {call: "crypto-js/des.*", algorithm: "DES"}
+      - {call: "crypto-js.TripleDES.*", algorithm: "3DES"}
+      - {call: "crypto-js/tripledes.*", algorithm: "3DES"}
+      - {call: "crypto-js.RC4.*", algorithm: "RC4"}
+      - {call: "crypto-js/rc4.*", algorithm: "RC4"}
+      - {call: "crypto-js.RC4Drop.*", algorithm: "RC4"}
+      - {call: "crypto-js/rc4drop.*", algorithm: "RC4"}
+      - {call: "node-forge.des.*", algorithm: "DES"}
+      - {call: "node-forge.rc2.*", algorithm: "RC2"}
+  - id: KK0603
+    code: code.insecure_mode
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: ECB mode block encryption
+    message: A block cipher is used in ECB mode, which leaks plaintext structure.
+    guidance:
+      javascript: >-
+        Use crypto.createCipheriv('aes-256-gcm', key, iv) with a fresh IV per message. ECB has no IV, so
+        every equal plaintext block gives an equal ciphertext block.
+      typescript: >-
+        Use crypto.createCipheriv('aes-256-gcm', key, iv) with a fresh IV per message. ECB has no IV, so
+        every equal plaintext block gives an equal ciphertext block.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, mode: "ECB"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, mode: "ECB"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, mode: "ECB"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, mode: "ECB"}
+      - {const: "crypto-js.mode.ECB", mode: "ECB", algorithm: "AES"}
+  - id: KK0604
+    code: code.insecure_mode
+    languages: [javascript, typescript]
+    severity: medium
+    confidence: medium
+    title: CBC mode without authentication
+    message: CBC encrypts without authenticating the ciphertext, so tampering goes unnoticed and padding oracles are possible.
+    guidance:
+      javascript: >-
+        Use crypto.createCipheriv('aes-256-gcm', key, iv) and verify the auth tag, which authenticates. If
+        CBC is required for compatibility, apply HMAC-SHA-256 over the IV and ciphertext (encrypt-then-MAC)
+        and verify it first.
+      typescript: >-
+        Use crypto.createCipheriv('aes-256-gcm', key, iv) and verify the auth tag, which authenticates. If
+        CBC is required for compatibility, apply HMAC-SHA-256 over the IV and ciphertext (encrypt-then-MAC)
+        and verify it first.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, mode: "CBC"}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, mode: "CBC"}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, mode: "CBC"}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, mode: "CBC"}
+      - {const: "crypto-js.mode.CBC", mode: "CBC", algorithm: "AES"}
+  - id: KK0605
+    code: code.static_iv
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: Constant IV or nonce
+    message: The IV or nonce is a compile-time constant, so it repeats across messages.
+    guidance:
+      javascript: >-
+        Generate a fresh IV per message with crypto.randomBytes(12) for GCM (16 for CBC) and store it with
+        the ciphertext. For AES-GCM a repeated IV under one key breaks confidentiality and authenticity.
+      typescript: >-
+        Generate a fresh IV per message with crypto.randomBytes(12) for GCM (16 for CBC) and store it with
+        the ciphertext. For AES-GCM a repeated IV under one key breaks confidentiality and authenticity.
+    references: ["NIST SP 800-57 Part 1 Rev. 5", "CWE-329"]
+    patterns:
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, literal_arg: 2}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, literal_arg: 2}
+  - id: KK0606
+    code: code.hardcoded_key
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: Hard-coded key or secret
+    message: A cryptographic key or signing secret is a compile-time constant in the source.
+    guidance:
+      javascript: >-
+        Load the key from a secret manager, KMS or HSM at run time, or derive it from a secret with
+        crypto.hkdfSync. A key in source is in every clone and every build, so rotate it once it is found.
+      typescript: >-
+        Load the key from a secret manager, KMS or HSM at run time, or derive it from a secret with
+        crypto.hkdfSync. A key in source is in every clone and every build, so rotate it once it is found.
+    references: ["CWE-321", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: "node:crypto.createCipheriv", transform: "openssl", algorithm_arg: 0, literal_arg: 1}
+      - {call: "node:crypto.createDecipheriv", transform: "openssl", algorithm_arg: 0, literal_arg: 1}
+      - {call: "node:crypto.createCipher", transform: "openssl", algorithm_arg: 0, literal_arg: 1}
+      - {call: "node:crypto.createDecipher", transform: "openssl", algorithm_arg: 0, literal_arg: 1}
+      - {call: "node:crypto.createHmac", algorithm: "HMAC", literal_arg: 1}
+      - {call: "node:crypto.createSecretKey", literal_arg: 0}
+      - {call: "crypto-js.AES.encrypt", algorithm: "AES", literal_arg: 1}
+      - {call: "crypto-js/aes.encrypt", algorithm: "AES", literal_arg: 1}
+      - {call: "crypto-js.AES.decrypt", algorithm: "AES", literal_arg: 1}
+      - {call: "crypto-js/aes.decrypt", algorithm: "AES", literal_arg: 1}
+      - {call: "crypto-js.DES.encrypt", algorithm: "DES", literal_arg: 1}
+      - {call: "crypto-js/des.encrypt", algorithm: "DES", literal_arg: 1}
+      - {call: "crypto-js.DES.decrypt", algorithm: "DES", literal_arg: 1}
+      - {call: "crypto-js/des.decrypt", algorithm: "DES", literal_arg: 1}
+      - {call: "crypto-js.TripleDES.encrypt", algorithm: "3DES", literal_arg: 1}
+      - {call: "crypto-js/tripledes.encrypt", algorithm: "3DES", literal_arg: 1}
+      - {call: "crypto-js.TripleDES.decrypt", algorithm: "3DES", literal_arg: 1}
+      - {call: "crypto-js/tripledes.decrypt", algorithm: "3DES", literal_arg: 1}
+      - {call: "jsonwebtoken.sign", algorithm: "HMAC", literal_arg: 1}
+      - {call: "jsonwebtoken.verify", algorithm: "HMAC", literal_arg: 1}
+  - id: KK0607
+    code: code.insecure_mode
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: crypto.createCipher without an IV
+    message: createCipher and createDecipher derive the key and IV from a password with one unsalted MD5 pass, so equal inputs give equal ciphertext.
+    guidance:
+      javascript: >-
+        Use crypto.createCipheriv with a random IV and a key made by crypto.scryptSync (or a KMS data key),
+        and prefer an authenticated mode such as 'aes-256-gcm'.
+      typescript: >-
+        Use crypto.createCipheriv with a random IV and a key made by crypto.scryptSync (or a KMS data key),
+        and prefer an authenticated mode such as 'aes-256-gcm'.
+    references: ["CWE-327", "CWE-329"]
+    patterns:
+      - {call: "node:crypto.createCipher", algorithm_arg: 0, transform: "openssl"}
+      - {call: "node:crypto.createDecipher", algorithm_arg: 0, transform: "openssl"}
+  - id: KK0608
+    code: code.key_below_policy
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: Key size below the policy floor
+    message: A public-key pair is generated with a size under the policy's minimum strength.
+    condition: below_floor
+    guidance:
+      javascript: >-
+        Generate at least 3072-bit RSA keys (modulusLength: 3072), and prefer 'ec' with namedCurve 'P-256'
+        or 'ed25519' now. Plan the move to ML-DSA signatures per NIST IR 8547: the Node.js crypto docs list
+        the ml-dsa-44, ml-dsa-65 and ml-dsa-87 key types, so check the Asymmetric key types table for the
+        Node version you run.
+      typescript: >-
+        Generate at least 3072-bit RSA keys (modulusLength: 3072), and prefer 'ec' with namedCurve 'P-256'
+        or 'ed25519' now. Plan the move to ML-DSA signatures per NIST IR 8547: the Node.js crypto docs list
+        the ml-dsa-44, ml-dsa-65 and ml-dsa-87 key types, so check the Asymmetric key types table for the
+        Node version you run.
+    references: ["NIST SP 800-131A Rev. 2", "NIST SP 800-57 Part 1 Rev. 5", "CWE-326"]
+    patterns:
+      - {object_key: "modulusLength", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {call: "node:crypto.createDiffieHellman", algorithm: "DH", bits_arg: 0, int_arg: 0, below: 100000}
+      - {call: "node-forge.pki.rsa.generateKeyPair", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+  - id: KK0609
+    code: code.quantum_vulnerable
+    languages: [javascript, typescript]
+    severity: info
+    confidence: high
+    title: Quantum-vulnerable public-key algorithm
+    message: RSA, elliptic-curve, DSA, DH or Edwards-curve cryptography is used and a quantum computer breaks it.
+    condition: quantum_vulnerable
+    guidance:
+      javascript: >-
+        Inventory it and plan the move (NIST IR 8547). The Node.js crypto docs list the key types ml-
+        kem-512, ml-kem-768 and ml-kem-1024 (with crypto.encapsulate and crypto.decapsulate) and ml-dsa-44,
+        ml-dsa-65 and ml-dsa-87 for generateKeyPair; check the Asymmetric key types table for the Node
+        version you run before relying on them. Until then prefer X25519 and Ed25519 over RSA for new keys.
+      typescript: >-
+        Inventory it and plan the move (NIST IR 8547). The Node.js crypto docs list the key types ml-
+        kem-512, ml-kem-768 and ml-kem-1024 (with crypto.encapsulate and crypto.decapsulate) and ml-dsa-44,
+        ml-dsa-65 and ml-dsa-87 for generateKeyPair; check the Asymmetric key types table for the Node
+        version you run before relying on them. Until then prefer X25519 and Ed25519 over RSA for new keys.
+    references: ["NIST IR 8547", "FIPS 203", "FIPS 204"]
+    patterns:
+      - {call: "node:crypto.generateKeyPairSync", algorithm_arg: 0}
+      - {call: "node:crypto.generateKeyPair", algorithm_arg: 0}
+      - {call: "node:crypto.createECDH", algorithm: "ECDH"}
+      - {call: "node:crypto.createDiffieHellman", algorithm: "DH"}
+      - {call: "node:crypto.createDiffieHellmanGroup", algorithm: "DH"}
+      - {call: "node:crypto.getDiffieHellman", algorithm: "DH"}
+      - {object_key: "name", equals: "RSASSA-PKCS1-v1_5", algorithm: "RSASSA-PKCS1-v1_5"}
+      - {object_key: "name", equals: "RSA-PSS", algorithm: "RSA-PSS"}
+      - {object_key: "name", equals: "RSA-OAEP", algorithm: "RSA-OAEP"}
+      - {object_key: "name", equals: "ECDSA", algorithm: "ECDSA"}
+      - {object_key: "name", equals: "ECDH", algorithm: "ECDH"}
+      - {object_key: "name", equals: "Ed25519", algorithm: "Ed25519"}
+      - {object_key: "name", equals: "X25519", algorithm: "X25519"}
+      - {call: "node-forge.pki.rsa.generateKeyPair", algorithm: "RSA"}
+      - {call: "node-forge.pki.ed25519.generateKeyPair", algorithm: "Ed25519"}
+      - {new: "elliptic.ec", algorithm: "ECDSA"}
+  - id: KK0610
+    code: code.tls_verify_disabled
+    languages: [javascript, typescript]
+    severity: high
+    confidence: high
+    title: TLS certificate verification disabled
+    message: TLS certificate verification is turned off, so any certificate is accepted.
+    guidance:
+      javascript: >-
+        Remove rejectUnauthorized: false, strictSSL: false and NODE_TLS_REJECT_UNAUTHORIZED=0. Trust a
+        private CA by passing ca: fs.readFileSync('ca.pem') to https.Agent or tls.connect, or set
+        NODE_EXTRA_CA_CERTS.
+      typescript: >-
+        Remove rejectUnauthorized: false, strictSSL: false and NODE_TLS_REJECT_UNAUTHORIZED=0. Trust a
+        private CA by passing ca: fs.readFileSync('ca.pem') to https.Agent or tls.connect, or set
+        NODE_EXTRA_CA_CERTS.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {object_key: "rejectUnauthorized", equals: "false"}
+      - {object_key: "rejectUnauthorized", equals: "0"}
+      - {object_key: "strictSSL", equals: "false"}
+      - {call: "$synthetic.js.node_tls_reject_unauthorized_off"}
+  - id: KK0611
+    code: code.tls_old_version
+    languages: [javascript, typescript]
+    severity: medium
+    confidence: high
+    title: Deprecated SSL or TLS protocol
+    message: SSL 3.0, TLS 1.0 or TLS 1.1 is selected, and all three are deprecated.
+    guidance:
+      javascript: >-
+        Set minVersion: 'TLSv1.2' (or 'TLSv1.3') and drop secureProtocol, which selects one fixed version.
+        Node.js negotiates TLS 1.2 and 1.3 by default.
+      typescript: >-
+        Set minVersion: 'TLSv1.2' (or 'TLSv1.3') and drop secureProtocol, which selects one fixed version.
+        Node.js negotiates TLS 1.2 and 1.3 by default.
+    references: ["NIST SP 800-52 Rev. 2", "CWE-326"]
+    patterns:
+      - {object_key: "minVersion", equals: "SSLv3"}
+      - {object_key: "minVersion", equals: "TLSv1"}
+      - {object_key: "minVersion", equals: "TLSv1.1"}
+      - {object_key: "maxVersion", equals: "SSLv3"}
+      - {object_key: "maxVersion", equals: "TLSv1"}
+      - {object_key: "maxVersion", equals: "TLSv1.1"}
+      - {object_key: "secureProtocol", equals: "SSLv3_method"}
+      - {object_key: "secureProtocol", equals: "TLSv1_method"}
+      - {object_key: "secureProtocol", equals: "TLSv1_1_method"}
+      - {field: "node:tls.tls.DEFAULT_MIN_VERSION", in: [TLSv1, "TLSv1.1"]}
+  - id: KK0612
+    code: code.insecure_random
+    languages: [javascript, typescript]
+    severity: high
+    confidence: medium
+    title: Non-cryptographic random for secret material
+    message: Math.random fills a key, IV, nonce, salt, token or secret, and its output is predictable.
+    guidance:
+      javascript: >-
+        Use crypto.randomBytes, crypto.randomUUID or crypto.getRandomValues (WebCrypto) for all secret
+        material. Math.random is for animation and tests only.
+      typescript: >-
+        Use crypto.randomBytes, crypto.randomUUID or crypto.getRandomValues (WebCrypto) for all secret
+        material. Math.random is for animation and tests only.
+    references: ["CWE-338", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: "Math.random", assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+  - id: KK0613
+    code: code.weak_kdf
+    languages: [javascript, typescript]
+    severity: medium
+    confidence: high
+    title: Password hash work factor too low
+    message: A password-based key derivation or bcrypt runs fewer iterations than the current minimum.
+    guidance:
+      javascript: >-
+        Use at least 600000 iterations of PBKDF2-HMAC-SHA-256 (OWASP), a bcrypt cost of at least 12, or move
+        to crypto.scrypt or argon2id.
+      typescript: >-
+        Use at least 600000 iterations of PBKDF2-HMAC-SHA-256 (OWASP), a bcrypt cost of at least 12, or move
+        to crypto.scrypt or argon2id.
+    references: ["NIST SP 800-132", "CWE-916"]
+    patterns:
+      - {call: "node:crypto.pbkdf2Sync", algorithm: "PBKDF2", int_arg: 2, below: 600000}
+      - {call: "node:crypto.pbkdf2", algorithm: "PBKDF2", int_arg: 2, below: 600000}
+      - {call: "bcrypt.hashSync", algorithm: "bcrypt", int_arg: 1, below: 10}
+      - {call: "bcrypt.hash", algorithm: "bcrypt", int_arg: 1, below: 10}
+      - {call: "bcrypt.genSaltSync", algorithm: "bcrypt", int_arg: 0, below: 10}
+      - {call: "bcrypt.genSalt", algorithm: "bcrypt", int_arg: 0, below: 10}
+      - {call: "bcryptjs.hashSync", algorithm: "bcrypt", int_arg: 1, below: 10}
+      - {call: "bcryptjs.hash", algorithm: "bcrypt", int_arg: 1, below: 10}
+      - {call: "bcryptjs.genSaltSync", algorithm: "bcrypt", int_arg: 0, below: 10}
+      - {call: "bcryptjs.genSalt", algorithm: "bcrypt", int_arg: 0, below: 10}

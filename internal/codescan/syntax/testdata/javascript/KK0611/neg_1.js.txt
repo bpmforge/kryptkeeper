@@ -1,0 +1,1 @@
+const s = tls.connect({ host, port, minVersion: 'TLSv1.2' });

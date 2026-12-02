@@ -1,0 +1,12 @@
+package store
+
+import (
+	"crypto/hmac"
+	"crypto/sha1"
+)
+
+func sign(key, msg []byte) []byte {
+	m := hmac.New(sha1.New, key)
+	m.Write(msg)
+	return m.Sum(nil)
+}

@@ -1,0 +1,4 @@
+import crypto from 'crypto';
+export function make(algorithm: string) {
+  return crypto.createCipheriv(algorithm, key, iv);
+}

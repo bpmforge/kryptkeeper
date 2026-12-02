@@ -1,0 +1,8 @@
+package demo;
+import javax.crypto.spec.IvParameterSpec;
+
+public class Demo {
+    void run() throws Exception {
+        IvParameterSpec iv = new IvParameterSpec("0123456789abcdef".getBytes()); // want KK0205
+    }
+}

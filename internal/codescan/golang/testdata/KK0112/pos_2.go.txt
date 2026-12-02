@@ -1,0 +1,9 @@
+package p
+
+import (
+	"math/rand"
+)
+
+func f(iv []byte) {
+	_, _ = rand.Read(iv) // want KK0112
+}

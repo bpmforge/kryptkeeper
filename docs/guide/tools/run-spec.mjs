@@ -10,7 +10,7 @@
 //               api(setup, no capture) eval(setup, no capture) upload viewport scroll
 // Target: {role,name,exact} | {label} | {text} | {placeholder} | {css} | {testid}; optional nth, within(css)
 // Step extras: expect:{...target} (must be visible before capture), allow:[regex strings] (Gate-B allowlist),
-//   expectError:true (documented error state, recorded not failed), redact:[css] (mask secrets; spec-level finalsRedact masks the --finals shots),
+//   expectError:true (documented error state, recorded not failed), redact:[css] (mask secrets; spec-level finalsRedact masks the --finals shots and finalsAllow is their Gate-B allowlist),
 //   fullPage:true, capture:false (action only), noAnnotate:true, settle:ms
 import { chromium } from "../../../ui/node_modules/playwright-core/index.mjs";
 import fs from "node:fs";
@@ -160,7 +160,7 @@ async function main() {
     let lastBox = null;
     const finalOnly = opt.finalOnly || opt.finals;
     let steps = spec.steps;
-    if (opt.finals) { const fu = spec.lastRun?.finalUrl || "/"; steps = [{ action: "goTo", target: { url: fu }, caption: "Final state", slug: "final", n: 1, redact: spec.finalsRedact || [] }]; }
+    if (opt.finals) { const fu = spec.lastRun?.finalUrl || "/"; steps = [{ action: "goTo", target: { url: fu }, caption: "Final state", slug: "final", n: 1, redact: spec.finalsRedact || [], allow: spec.finalsAllow || [] }]; }
     let reached = -1;
     for (let si = 0; si < steps.length; si++) {
       reached = si;

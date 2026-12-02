@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var k = new Rfc2898DeriveBytes(password, salt, 600000, HashAlgorithmName.SHA256);
+    }
+}

@@ -1,0 +1,9 @@
+package store
+
+import (
+	"golang.org/x/crypto/argon2"
+)
+
+func derive(pw, salt []byte) []byte {
+	return argon2.IDKey(pw, salt, 3, 64*1024, 4, 32)
+}

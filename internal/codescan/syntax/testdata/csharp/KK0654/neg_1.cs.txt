@@ -1,0 +1,8 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        using var aes = Aes.Create();
+        aes.Mode = CipherMode.CFB;
+    }
+}

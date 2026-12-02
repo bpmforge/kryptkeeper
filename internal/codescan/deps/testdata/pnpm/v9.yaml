@@ -1,0 +1,8 @@
+lockfileVersion: '9.0'
+packages:
+  crypto-js@4.2.0:
+    resolution: {integrity: sha512-x}
+  '@noble/curves@2.4.0':
+    resolution: {integrity: sha512-y}
+snapshots:
+  crypto-js@4.2.0: {}

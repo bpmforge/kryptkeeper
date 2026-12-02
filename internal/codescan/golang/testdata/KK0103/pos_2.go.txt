@@ -1,0 +1,9 @@
+package p
+
+import (
+	"crypto/x509"
+)
+
+var t = x509.Certificate{
+	SignatureAlgorithm: x509.SHA1WithRSA, // want KK0103 alg=SHA-1
+}

@@ -1,0 +1,9 @@
+package p
+
+import (
+	"crypto/tls"
+)
+
+func f(c *tls.Config) {
+	c.MinVersion = 0x0302 // want KK0111
+}

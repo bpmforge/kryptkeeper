@@ -1,0 +1,17 @@
+package store
+
+import (
+	"crypto/aes"
+)
+
+func encryptAll(key, src []byte) ([]byte, error) {
+	b, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]byte, len(src))
+	for i := 0; i+b.BlockSize() <= len(src); i += b.BlockSize() {
+		b.Encrypt(out[i:], src[i:])
+	}
+	return out, nil
+}

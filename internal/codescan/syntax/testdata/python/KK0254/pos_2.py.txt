@@ -1,0 +1,3 @@
+from cryptography.hazmat.primitives.ciphers import modes
+
+m = modes.CBC(iv)  # want KK0254 mode=CBC

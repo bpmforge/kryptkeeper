@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/tls"
+)
+
+var c = &tls.Config{InsecureSkipVerify: false}

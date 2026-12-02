@@ -1,0 +1,56 @@
+# Kryptkeeper code scan for GitLab CI. Include it and extend the job:
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/bpmforge/kryptkeeper/<tag>/integrations/ci/gitlab/kryptkeeper-scan.gitlab-ci.yml
+#
+# To upload to a hub, add KRYPTKEEPER_SCAN_API_KEY as a masked (and protected) CI/CD variable and
+# KRYPTKEEPER_SCAN_HUB_URL as a normal one. The key is passed to the container by name only.
+#
+# The scanner image is distroless (no shell), which GitLab's docker executor cannot run a script
+# in, even with the entrypoint cleared. The job therefore runs the image with `docker run` from the
+# docker CLI image. It needs a Docker daemon: the dind service below (privileged runner) or a mounted
+# socket on a runner you trust. Pin both images by digest in your own copy.
+#
+# Reports are kept as plain artifacts. GitLab's `reports: cyclonedx` key is Ultimate-only and
+# ingests dependency SBOMs (CycloneDX 1.4), which a CBOM is not.
+
+variables:
+  KRYPTKEEPER_SCAN_IMAGE: ghcr.io/bpmforge/kryptkeeper-scan:REPLACED_AT_RELEASE
+  KRYPTKEEPER_FAIL_ON: high
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+
+kryptkeeper-scan:
+  stage: test
+  image: docker:27-cli
+  services:
+    - docker:27-dind
+  variables:
+    GIT_DEPTH: "1"
+  script:
+    - |
+      out="$CI_PROJECT_DIR/kk-out"
+      mkdir -p "$out"
+      chmod 0777 "$out"   # the scanner runs as a non-root user
+      set -- code /src --format sarif,cbom,text --output-dir /out --fail-on "$KRYPTKEEPER_FAIL_ON"
+      env_args="-e CI_PROJECT_URL -e CI_COMMIT_SHA -e CI_COMMIT_REF_NAME -e CI_DEFAULT_BRANCH"
+      if [ -n "${KRYPTKEEPER_SCAN_API_KEY:-}" ] && [ -n "${KRYPTKEEPER_SCAN_HUB_URL:-}" ]; then
+        env_args="$env_args -e KRYPTKEEPER_SCAN_API_KEY"
+        set -- "$@" --upload --hub "$KRYPTKEEPER_SCAN_HUB_URL"
+      fi
+      set +e
+      # shellcheck disable=SC2086
+      docker run --rm --read-only --tmpfs /tmp \
+        -v "$CI_PROJECT_DIR:/src:ro" -v "$out:/out" $env_args \
+        "$KRYPTKEEPER_SCAN_IMAGE" "$@"
+      code=$?
+      set -e
+      [ -f "$out/kryptkeeper-scan.txt" ] && cat "$out/kryptkeeper-scan.txt"
+      mv -f "$out"/kryptkeeper-scan.sarif "$out"/kryptkeeper-scan.cdx.json "$CI_PROJECT_DIR"/ 2>/dev/null || true
+      exit "$code"
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - kryptkeeper-scan.sarif
+      - kryptkeeper-scan.cdx.json

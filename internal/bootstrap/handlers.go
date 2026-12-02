@@ -225,6 +225,8 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	registerKeyInventoryHandler(mux, auth, roleStore, auditProvider, discoveryProvider, cfg.crypto)
 	// W41-08: the stored crypto inventory behind it (D-340: preview).
 	registerCryptoHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
+	// W42-12 (D-346): code scan upload and the repository read API.
+	registerCodeScanHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
 	// W17-04: RFC 6962 transparency surface over the audit trail — a plain
 	// log proves nothing to anyone who can edit the rows.
 	registerAuditTrustHandlers(mux, auth, roleStore, auditProvider)

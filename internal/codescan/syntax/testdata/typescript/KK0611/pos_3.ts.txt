@@ -1,0 +1,1 @@
+export const opts = { maxVersion: 'TLSv1.1', cert }; // want KK0611

@@ -213,6 +213,7 @@ func (s *ReportScheduler) renderScheduledReport(ctx context.Context, sched Repor
 		ks := summarizeKeyPQC(collectKeyInventory(ctx))
 		summary.KeyPQC = &ks
 		summary.CryptoEstate = estateCountsIfWired(ctx, cryptoinventory.Scope{All: true}, now)
+		summary.Code = codeSummaryIfWired(ctx, cryptoinventory.Scope{All: true})
 		trend, terr := loadExecutiveTrend(ctx, s.postureStore, now)
 		if terr != nil {
 			// The trend is a chart on the page, not the report: degrade like

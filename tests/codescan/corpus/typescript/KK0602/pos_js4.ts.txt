@@ -1,0 +1,2 @@
+import * as crypto from 'crypto';
+const c = crypto.createCipheriv('bf-cbc', key, iv); // want KK0602 alg=Blowfish

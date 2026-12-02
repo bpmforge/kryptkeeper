@@ -1,0 +1,6 @@
+# The constants are named in a comment only: 0x428a2f98 0x71374491 0xb5c0fbcf 0xe9b5dba5
+import hashlib
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()

@@ -1,0 +1,10 @@
+package store
+
+import (
+	"crypto/des"
+)
+
+func legacy(k []byte) error {
+	_, err := des.NewTripleDESCipher(k)
+	return err
+}

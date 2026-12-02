@@ -1,0 +1,6 @@
+# Generated into a temp tree at test time; no key is ever committed.
+# <file> <kind> [arg]
+pos_1.pem rsa-pkcs8 3072
+pos_2.pem ec-pkcs8 p256
+neg_1.pem rsa-public 3072
+neg_2.pem cert-rsa 2048 sha256

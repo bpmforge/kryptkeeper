@@ -433,6 +433,7 @@ func smtpStartTLSFingerprint(conn net.Conn, hostPort string) (string, error) {
 // returns the served leaf's SHA-256. The chain is not validated: the caller
 // compares the fingerprint, which is the actual check (same as the verifier).
 func tlsLeafFingerprint(conn net.Conn, serverName string) (string, error) {
+	// kryptkeeper:ignore code.tls_verify_disabled reason="reads the leaf only; the caller compares its pinned fingerprint, which is the trust check"
 	tc := tls.Client(conn, &tls.Config{ServerName: serverName, InsecureSkipVerify: true}) //nolint:gosec // fingerprint compared by caller
 	if err := tc.Handshake(); err != nil {
 		return "", errors.New("tls handshake after starttls failed")

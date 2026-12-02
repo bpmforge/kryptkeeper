@@ -1,0 +1,8 @@
+package demo;
+import org.apache.http.conn.ssl.NoopHostnameVerifier;
+
+public class Demo {
+    void run() throws Exception {
+        Object v = NoopHostnameVerifier.INSTANCE; // want KK0210
+    }
+}

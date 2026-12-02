@@ -1,0 +1,9 @@
+package store
+
+import (
+	"crypto/tls"
+)
+
+func cfg() *tls.Config {
+	return &tls.Config{MinVersion: tls.VersionTLS13, MaxVersion: tls.VersionTLS13}
+}

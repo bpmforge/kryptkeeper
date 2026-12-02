@@ -1,0 +1,9 @@
+__metadata:
+  version: 6
+
+"crypto-js@npm:^4.0.0, crypto-js@npm:^4.1.0":
+  version: 4.2.0
+  resolution: "crypto-js@npm:4.2.0"
+
+"@noble/curves@npm:^2.4.0":
+  version: 2.4.0

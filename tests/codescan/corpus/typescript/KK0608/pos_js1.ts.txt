@@ -1,0 +1,2 @@
+const { generateKeyPairSync } = require('crypto');
+const pair = generateKeyPairSync('rsa', { modulusLength: 1024 }); // want KK0608 alg=RSA bits=1024

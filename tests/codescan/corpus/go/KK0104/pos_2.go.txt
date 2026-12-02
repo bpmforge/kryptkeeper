@@ -1,0 +1,10 @@
+package store
+
+import (
+	"crypto/rc4"
+)
+
+func stream(k []byte) error {
+	_, err := rc4.NewCipher(k)
+	return err
+}

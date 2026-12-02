@@ -1,0 +1,2 @@
+const crypto = require('crypto');
+const k = crypto.pbkdf2Sync(password, salt, 1000, 32, 'sha256'); // want KK0613

@@ -189,17 +189,18 @@ func cloudRowArgs(c cloudinventory.CloudCertificate, fp string, cert *x509.Certi
 		nil,
 		boolArg(false, postgres),
 		nil,
+		nil, // spki_sha256: a metadata-only row has no key to hash
 	}, "synthetic"
 }
 
 const cloudCertInsertSQLite = `
 INSERT INTO certificates ` + discoveredCertUpsertColumns + `
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'discovery_cloud', 'discovered', 'unmanaged')
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'discovery_cloud', 'discovered', 'unmanaged')
 ON CONFLICT (fingerprint_sha256) DO UPDATE SET` + discoveredCertConflictUpdateSQLite
 
 const cloudCertInsertPostgres = `
 INSERT INTO certificates ` + discoveredCertUpsertColumns + `
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, 'discovery_cloud', 'discovered', 'unmanaged')
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, 'discovery_cloud', 'discovered', 'unmanaged')
 ON CONFLICT (fingerprint_sha256) DO UPDATE SET` + discoveredCertConflictUpdatePostgres
 
 // importCloudCertificates writes certs for one scan and retires the links of
@@ -250,8 +251,13 @@ func importCloudCertificates(ctx context.Context, db *sql.DB, postgres bool, ten
 		if postgres {
 			insert = cloudCertInsertPostgres
 		}
-		if _, err := db.ExecContext(ctx, insert, args...); err != nil {
+		res, err := db.ExecContext(ctx, insert, args...)
+		if err != nil {
 			fail(c, fmt.Errorf("upsert certificate: %w", err))
+			continue
+		}
+		if err := fillSPKIWhenGated(ctx, db, postgres, res, fp, args); err != nil {
+			fail(c, err)
 			continue
 		}
 		if kind == "synthetic" {

@@ -38,6 +38,33 @@ jobs:
           - { pkg: acme, name: FuzzParseAndVerifyJWS }
           - { pkg: acme, name: FuzzJWKPublicKey }
           - { pkg: ctmonitor, name: FuzzCertSpotterIssuance }
+          - { pkg: codescan, name: FuzzSARIFWrite }
+          - { pkg: codescan, name: FuzzBaseline }
+          - { pkg: codescan, name: FuzzMarkers }
+          - { pkg: codescan, name: FuzzGitignore }
+          - { pkg: codescan/golang, name: FuzzGoDetector }
+          - { pkg: codescan/keymaterial, name: FuzzSniff }
+          - { pkg: codescan/config, name: FuzzConfig }
+          - { pkg: codescan/syntax, name: FuzzLex }
+          - { pkg: codescan/syntax, name: FuzzDetectorJava }
+          - { pkg: codescan/syntax, name: FuzzDetectorPython }
+          - { pkg: codescan/syntax, name: FuzzDetectorJavaScript }
+          - { pkg: codescan/syntax, name: FuzzDetectorTypeScript }
+          - { pkg: codescan/syntax, name: FuzzDetectorCSharp }
+          - { pkg: codescan/deps, name: FuzzGoMod }
+          - { pkg: codescan/deps, name: FuzzPackageLock }
+          - { pkg: codescan/deps, name: FuzzPnpmLock }
+          - { pkg: codescan/deps, name: FuzzYarnLock }
+          - { pkg: codescan/deps, name: FuzzYarnBerry }
+          - { pkg: codescan/deps, name: FuzzRequirements }
+          - { pkg: codescan/deps, name: FuzzPoetryLock }
+          - { pkg: codescan/deps, name: FuzzPipfileLock }
+          - { pkg: codescan/deps, name: FuzzPom }
+          - { pkg: codescan/deps, name: FuzzGradleLock }
+          - { pkg: codescan/deps, name: FuzzCsproj }
+          - { pkg: codescan/deps, name: FuzzNugetLock }
+          - { pkg: codescan/deps, name: FuzzCargoLock }
+          - { pkg: bootstrap, name: FuzzCodeScanUploadDecode }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup Go
@@ -54,6 +81,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: fuzz-crashers-${{ matrix.target.pkg }}-${{ matrix.target.name }}
+          name: fuzz-crashers-${{ strategy.job-index }}-${{ matrix.target.name }}
           path: internal/${{ matrix.target.pkg }}/testdata/fuzz
           if-no-files-found: ignore

@@ -1,0 +1,1 @@
+const k = crypto.pbkdf2Sync(password, salt, iterations, 32, 'sha256');

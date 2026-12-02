@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        using var rsa = RSA.Create(4096); // want KK0658 alg=RSA
+    }
+}

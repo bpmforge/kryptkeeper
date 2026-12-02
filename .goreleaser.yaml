@@ -103,6 +103,19 @@ builds:
       - goos: darwin
         goarch: amd64
 
+  - id: kryptkeeper-scan
+    main: ./cmd/kryptkeeper-scan
+    binary: kryptkeeper-scan
+    mod_timestamp: "{{ .CommitTimestamp }}"
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.CommitDate}}
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+
 archives:
   - id: kryptkeeper
     ids: [kryptkeeper]
@@ -124,6 +137,13 @@ archives:
     ids: [kryptkeeper-mcp]
     name_template: "kryptkeeper-mcp_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     formats: [tar.gz]
+  - id: kryptkeeper-scan
+    ids: [kryptkeeper-scan]
+    name_template: "kryptkeeper-scan_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
 
 # extra_files folds the MSI (built by the kryptkeeper-agent-windows post hook)
 # and packaging/install.sh into checksums.txt, so cosign signs them too (the
@@ -348,6 +368,42 @@ dockers:
       - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
     image_templates:
       - "ghcr.io/bpmforge/kryptkeeper-mcp:{{ .Version }}-arm64"
+  - id: kryptkeeper-scan-linux-amd64
+    ids: [kryptkeeper-scan]
+    goos: linux
+    goarch: amd64
+    dockerfile: Dockerfile.scan
+    use: buildx
+    extra_files: [go.mod, go.sum, cmd, internal, sdk, docs/embed.go, docs/openapi.yaml]
+    build_flag_templates:
+      - "--platform=linux/amd64"
+      - "--build-arg=TARGETOS=linux"
+      - "--build-arg=VERSION={{ .Version }}"
+      - "--build-arg=COMMIT={{ .FullCommit }}"
+      - "--build-arg=DATE={{ .Date }}"
+      - "--build-arg=TARGETARCH=amd64"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
+    image_templates:
+      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-amd64"
+  - id: kryptkeeper-scan-linux-arm64
+    ids: [kryptkeeper-scan]
+    goos: linux
+    goarch: arm64
+    dockerfile: Dockerfile.scan
+    use: buildx
+    extra_files: [go.mod, go.sum, cmd, internal, sdk, docs/embed.go, docs/openapi.yaml]
+    build_flag_templates:
+      - "--platform=linux/arm64"
+      - "--build-arg=TARGETOS=linux"
+      - "--build-arg=VERSION={{ .Version }}"
+      - "--build-arg=COMMIT={{ .FullCommit }}"
+      - "--build-arg=DATE={{ .Date }}"
+      - "--build-arg=TARGETARCH=arm64"
+      - "--label=org.opencontainers.image.version={{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
+    image_templates:
+      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-arm64"
 
 docker_manifests:
   - name_template: "ghcr.io/bpmforge/kryptkeeper:{{ .Version }}"
@@ -385,6 +441,15 @@ docker_manifests:
     image_templates:
       - "ghcr.io/bpmforge/kryptkeeper-mcp:{{ .Version }}-amd64"
       - "ghcr.io/bpmforge/kryptkeeper-mcp:{{ .Version }}-arm64"
+
+  - name_template: "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}"
+    image_templates:
+      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-amd64"
+      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-arm64"
+  - name_template: "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Major }}.{{ .Minor }}"
+    image_templates:
+      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-amd64"
+      - "ghcr.io/bpmforge/kryptkeeper-scan:{{ .Version }}-arm64"
 
 # Keyless (Sigstore) cosign signing of archives + checksums. CI-only: it
 # needs the GitHub Actions OIDC token (id-token: write in release.yml), which

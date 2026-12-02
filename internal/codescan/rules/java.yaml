@@ -1,0 +1,249 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Java rules (W42-04), ids KK0200-KK0249. Matched by internal/codescan/syntax.
+# A pattern with a transform and a static algorithm or mode fires only when the
+# parsed argument equals it: one pattern per algorithm, as in go.yaml.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0201
+    code: code.broken_hash
+    languages: [java]
+    severity: medium
+    confidence: high
+    title: MD5 or SHA-1 digest
+    message: MD5 or SHA-1 is used as a digest, and both are broken for collision resistance.
+    guidance:
+      java: >-
+        Use MessageDigest.getInstance("SHA-256") or SHA3-256. MD5 and SHA-1 are acceptable only for
+        non-security checksums, and then the call should carry a kryptkeeper:ignore with a reason.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: java.security.MessageDigest.getInstance, transform: jca, algorithm_arg: 0, algorithm: MD5}
+      - {call: java.security.MessageDigest.getInstance, transform: jca, algorithm_arg: 0, algorithm: SHA-1}
+      - {new: org.bouncycastle.crypto.digests.MD5Digest, algorithm: MD5}
+      - {new: org.bouncycastle.crypto.digests.SHA1Digest, algorithm: SHA-1}
+      - {call: org.apache.commons.codec.digest.DigestUtils.md5Hex, algorithm: MD5}
+      - {call: org.apache.commons.codec.digest.DigestUtils.md5, algorithm: MD5}
+      - {call: org.apache.commons.codec.digest.DigestUtils.sha1Hex, algorithm: SHA-1}
+      - {call: org.apache.commons.codec.digest.DigestUtils.sha1, algorithm: SHA-1}
+      - {call: com.google.common.hash.Hashing.md5, algorithm: MD5}
+      - {call: com.google.common.hash.Hashing.sha1, algorithm: SHA-1}
+  - id: KK0202
+    code: code.broken_cipher
+    languages: [java]
+    severity: high
+    confidence: high
+    title: Broken block or stream cipher
+    message: DES, 3DES, RC2, RC4 or Blowfish is in use and none of them is approved.
+    guidance:
+      java: >-
+        Use Cipher.getInstance("AES/GCM/NoPadding") with a fresh 96-bit IV per message, or
+        ChaCha20-Poly1305. Re-encrypt stored data under the new cipher rather than switching the code alone.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: DES}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: 3DES}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: RC4}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: RC2}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: Blowfish}
+      - {call: javax.crypto.KeyGenerator.getInstance, transform: jca, algorithm_arg: 0, algorithm: DES}
+      - {call: javax.crypto.KeyGenerator.getInstance, transform: jca, algorithm_arg: 0, algorithm: 3DES}
+      - {call: javax.crypto.KeyGenerator.getInstance, transform: jca, algorithm_arg: 0, algorithm: RC4}
+      - {call: javax.crypto.KeyGenerator.getInstance, transform: jca, algorithm_arg: 0, algorithm: Blowfish}
+      - {new: org.bouncycastle.crypto.engines.DESEngine, algorithm: DES}
+      - {new: org.bouncycastle.crypto.engines.DESedeEngine, algorithm: 3DES}
+      - {new: org.bouncycastle.crypto.engines.RC4Engine, algorithm: RC4}
+      - {new: org.bouncycastle.crypto.engines.RC2Engine, algorithm: RC2}
+      - {new: org.bouncycastle.crypto.engines.BlowfishEngine, algorithm: Blowfish}
+  - id: KK0203
+    code: code.insecure_mode
+    languages: [java]
+    severity: high
+    confidence: high
+    title: ECB mode block encryption
+    message: A block cipher is requested in ECB mode, or with no mode (which the JCA defaults to ECB), and ECB leaks plaintext structure.
+    guidance:
+      java: >-
+        Use Cipher.getInstance("AES/GCM/NoPadding"). A transformation of just "AES" means AES/ECB/PKCS5Padding
+        in the default providers, so always name the mode. RSA/ECB/OAEPPadding is not block-cipher ECB and is not flagged.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: AES, mode: ECB}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: DES, mode: ECB}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: 3DES, mode: ECB}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: Blowfish, mode: ECB}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: RC2, mode: ECB}
+  - id: KK0204
+    code: code.insecure_mode
+    languages: [java]
+    severity: medium
+    confidence: medium
+    title: CBC mode without authentication
+    message: AES-CBC encrypts without authenticating the ciphertext, so tampering goes unnoticed and padding oracles are possible.
+    guidance:
+      java: >-
+        Use Cipher.getInstance("AES/GCM/NoPadding"), which authenticates. If CBC is required for compatibility,
+        apply HMAC-SHA-256 over the IV and ciphertext (encrypt-then-MAC) and verify it before decrypting.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: AES, mode: CBC}
+  - id: KK0205
+    code: code.static_iv
+    languages: [java]
+    severity: high
+    confidence: high
+    title: Constant IV or nonce
+    message: The IV or nonce is a compile-time constant, so it repeats across messages.
+    guidance:
+      java: >-
+        Generate a fresh IV per message with SecureRandom.nextBytes and store it with the ciphertext. For
+        AES-GCM a repeated nonce under one key breaks confidentiality and authenticity.
+    references: ["NIST SP 800-57 Part 1 Rev. 5", "CWE-329"]
+    patterns:
+      - {new: javax.crypto.spec.IvParameterSpec, literal_arg: 0}
+      - {new: javax.crypto.spec.GCMParameterSpec, literal_arg: 1}
+      - {new: org.bouncycastle.crypto.params.ParametersWithIV, literal_arg: 1}
+  - id: KK0206
+    code: code.hardcoded_key
+    languages: [java]
+    severity: high
+    confidence: high
+    title: Hard-coded key
+    message: A cryptographic key is a compile-time constant in the source.
+    guidance:
+      java: >-
+        Load the key from a KMS, HSM or KeyStore at run time, or derive it from a secret with HKDF. A key in
+        source is in every clone and every build, so rotate it once it is found.
+    references: ["CWE-321", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {new: javax.crypto.spec.SecretKeySpec, literal_arg: 0, algorithm_arg: 1, transform: jca}
+      - {new: javax.crypto.spec.DESKeySpec, algorithm: DES, literal_arg: 0}
+      - {new: javax.crypto.spec.DESedeKeySpec, algorithm: 3DES, literal_arg: 0}
+  - id: KK0207
+    code: code.key_below_policy
+    languages: [java]
+    severity: high
+    confidence: high
+    title: Key below the policy floor
+    message: A public-key pair is generated with a size under the policy's minimum strength.
+    condition: below_floor
+    guidance:
+      java: >-
+        Generate at least 3072-bit RSA keys, and prefer EC P-256 or Ed25519 now. Plan the move to
+        KeyPairGenerator.getInstance("ML-DSA") (JDK 24 and later) for signatures per NIST IR 8547.
+    references: ["NIST SP 800-131A Rev. 2", "NIST SP 800-57 Part 1 Rev. 5", "CWE-326"]
+    patterns:
+      - {method: "java.security.KeyPairGenerator#initialize", bits_arg: 0}
+      - {new: java.security.spec.RSAKeyGenParameterSpec, algorithm: RSA, bits_arg: 0}
+      - {new: org.bouncycastle.crypto.params.RSAKeyGenerationParameters, algorithm: RSA, bits_arg: 2}
+  - id: KK0208
+    code: code.quantum_vulnerable
+    languages: [java]
+    severity: info
+    confidence: high
+    title: Quantum-vulnerable public-key algorithm
+    message: RSA, elliptic-curve, DSA, DH or Edwards-curve cryptography is used and a quantum computer breaks it.
+    condition: quantum_vulnerable
+    guidance:
+      java: >-
+        Inventory it and plan the move (NIST IR 8547). For key exchange use KEM.getInstance("ML-KEM") (JDK 24
+        and later); for signatures use KeyPairGenerator.getInstance("ML-DSA") and Signature.getInstance("ML-DSA").
+        Bouncy Castle 1.79 and later also ships both.
+    references: ["NIST IR 8547", "FIPS 203", "FIPS 204"]
+    patterns:
+      - {call: java.security.KeyPairGenerator.getInstance, transform: jca, algorithm_arg: 0}
+      - {call: javax.crypto.KeyAgreement.getInstance, transform: jca, algorithm_arg: 0}
+      - {call: java.security.Signature.getInstance, transform: jca, algorithm_arg: 0}
+      - {call: javax.crypto.Cipher.getInstance, transform: jca, algorithm_arg: 0, algorithm: RSA}
+      - {new: org.bouncycastle.crypto.generators.RSAKeyPairGenerator, algorithm: RSA}
+      - {new: org.bouncycastle.crypto.generators.ECKeyPairGenerator, algorithm: ECDSA}
+  - id: KK0209
+    code: code.tls_old_version
+    languages: [java]
+    severity: medium
+    confidence: high
+    title: Deprecated SSL or TLS protocol
+    message: An SSLContext is created for SSL 3.0, TLS 1.0 or TLS 1.1, which are deprecated.
+    guidance:
+      java: >-
+        Use SSLContext.getInstance("TLSv1.3") (or "TLSv1.2" where peers need it). For key exchange also offer
+        a hybrid post-quantum group where the JDK supports it (X25519MLKEM768, JDK 24 and later).
+    references: ["NIST SP 800-52 Rev. 2", "CWE-326"]
+    patterns:
+      - {call: javax.net.ssl.SSLContext.getInstance, transform: jca, algorithm_arg: 0, algorithm: SSL}
+      - {call: javax.net.ssl.SSLContext.getInstance, transform: jca, algorithm_arg: 0, algorithm: SSLv2}
+      - {call: javax.net.ssl.SSLContext.getInstance, transform: jca, algorithm_arg: 0, algorithm: SSLv3}
+      - {call: javax.net.ssl.SSLContext.getInstance, transform: jca, algorithm_arg: 0, algorithm: TLSv1}
+      - {call: javax.net.ssl.SSLContext.getInstance, transform: jca, algorithm_arg: 0, algorithm: TLSv1.1}
+  - id: KK0210
+    code: code.tls_verify_disabled
+    languages: [java]
+    severity: high
+    confidence: medium
+    title: TLS certificate or host name verification disabled
+    message: A trust manager that checks nothing, or a host name verifier that accepts every name, turns off TLS verification.
+    guidance:
+      java: >-
+        Remove the custom trust manager or verifier. Trust a private CA by loading it into a KeyStore and
+        initialising the TrustManagerFactory with it, and keep the default HostnameVerifier.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {call: "$synthetic.java.trust_all_manager"}
+      - {call: "$synthetic.java.hostname_verifier_all"}
+      - {const: org.apache.http.conn.ssl.NoopHostnameVerifier.INSTANCE}
+      - {const: org.apache.hc.client5.http.ssl.NoopHostnameVerifier.INSTANCE}
+      - {const: org.apache.http.conn.ssl.SSLConnectionSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER}
+      - {const: org.apache.http.conn.ssl.SSLSocketFactory.ALLOW_ALL_HOSTNAME_VERIFIER}
+  - id: KK0211
+    code: code.insecure_random
+    languages: [java]
+    severity: high
+    confidence: medium
+    title: Non-cryptographic random for secret material
+    message: java.util.Random or Math.random fills a key, IV, nonce, salt, token or secret, and its output is predictable.
+    guidance:
+      java: >-
+        Use java.security.SecureRandom for all secret material. java.util.Random and Math.random are for
+        simulation and tests only.
+    references: ["CWE-338", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {call: java.lang.Math.random, assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {method: "java.util.Random#next*", assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+  - id: KK0212
+    code: code.weak_kdf
+    languages: [java]
+    severity: medium
+    confidence: high
+    title: Password hash work factor too low
+    message: A password-based key derivation or bcrypt runs fewer iterations than the current minimum.
+    guidance:
+      java: >-
+        Use at least 600000 iterations of PBKDF2-HMAC-SHA-256 (OWASP) via SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256"),
+        a bcrypt cost of at least 12, or move to argon2id.
+    references: ["NIST SP 800-132", "CWE-916"]
+    patterns:
+      - {new: javax.crypto.spec.PBEKeySpec, algorithm: PBKDF2, int_arg: 2, below: 600000}
+      - {new: javax.crypto.spec.PBEParameterSpec, algorithm: PBKDF2, int_arg: 1, below: 600000}
+      - {method: "org.bouncycastle.crypto.generators.PKCS5S2ParametersGenerator#init", algorithm: PBKDF2, int_arg: 2, below: 600000}
+      - {call: org.mindrot.jbcrypt.BCrypt.gensalt, algorithm: bcrypt, int_arg: 0, below: 10}
+  - id: KK0213
+    code: code.broken_hash
+    languages: [java]
+    severity: high
+    confidence: high
+    title: Broken hash used for a signature or MAC
+    message: A signature or MAC algorithm is built on MD5, MD2 or SHA-1, which are broken for collision resistance.
+    guidance:
+      java: >-
+        Use Signature.getInstance("SHA256withRSA"), "SHA256withECDSA" or "Ed25519", and Mac.getInstance("HmacSHA256").
+        Plan "ML-DSA" signatures (JDK 24 and later) per NIST IR 8547.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: java.security.Signature.getInstance, transform: jca, algorithm_arg: 0, algorithm: SHA1withRSA}
+      - {call: java.security.Signature.getInstance, transform: jca, algorithm_arg: 0, algorithm: MD5withRSA}
+      - {call: java.security.Signature.getInstance, transform: jca, algorithm_arg: 0, algorithm: MD2withRSA}
+      - {call: java.security.Signature.getInstance, transform: jca, algorithm_arg: 0, algorithm: SHA1withECDSA}
+      - {call: java.security.Signature.getInstance, transform: jca, algorithm_arg: 0, algorithm: SHA1withDSA}
+      - {call: javax.crypto.Mac.getInstance, transform: jca, algorithm_arg: 0, algorithm: HmacMD5}

@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/dsa"
+)
+
+var size = dsa.L1024N160 // want KK0109 alg=DSA-1024

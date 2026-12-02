@@ -1,0 +1,21 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Core rules every scan needs. Detectors add their own files next to this one;
+# every file must carry the same ruleset_version.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0000
+    code: code.suppression_without_reason
+    languages: [any]
+    severity: medium
+    confidence: high
+    title: Suppression without a reason
+    message: A kryptkeeper:ignore comment has no reason, so it suppresses nothing.
+    guidance:
+      default: >-
+        Add reason="why this use is acceptable" to the comment, for example
+        kryptkeeper:ignore code.broken_hash reason="cache key, not security".
+    references: []
+    patterns: []

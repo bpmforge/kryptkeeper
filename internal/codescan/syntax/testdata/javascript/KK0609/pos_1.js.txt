@@ -1,0 +1,2 @@
+const { generateKeyPairSync } = require('crypto');
+const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' }); // want KK0609 alg=ec

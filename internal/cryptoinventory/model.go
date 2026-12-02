@@ -20,6 +20,17 @@ const (
 	KindKey      = "key"
 	KindSecret   = "secret"
 	KindResource = "protected_resource"
+	// KindCodeUsage is a cryptographic use, dependency or key found in source
+	// code by a scan (W42-11, D-346); its native id is the finding fingerprint.
+	KindCodeUsage = "code_usage"
+)
+
+// key_match values of a committed private key (W42-11). A key is only ever
+// "not matched": certificates whose SPKI hash is not filled yet are not
+// compared, so absence of a match is never reported as proof of none.
+const (
+	KeyMatched    = "matched"
+	KeyNotMatched = "not_matched"
 )
 
 const (
@@ -27,6 +38,9 @@ const (
 	RelWraps    = "wraps"
 	RelStoredIn = "stored_in"
 	RelUsedBy   = "used_by"
+	// RelationSameKeyAs links a private key committed to a repository to a
+	// certificate that carries the same public key.
+	RelationSameKeyAs = "same_key_as"
 )
 
 // Relation end types.
@@ -169,10 +183,12 @@ func checkText(field, v string, max int) error {
 	return nil
 }
 
-func validKind(k string) bool { return k == KindKey || k == KindSecret || k == KindResource }
+func validKind(k string) bool {
+	return k == KindKey || k == KindSecret || k == KindResource || k == KindCodeUsage
+}
 
 func validRelation(r string) bool {
-	return r == RelProtects || r == RelWraps || r == RelStoredIn || r == RelUsedBy
+	return r == RelProtects || r == RelWraps || r == RelStoredIn || r == RelUsedBy || r == RelationSameKeyAs
 }
 
 // validate is the store's gate: a collector bug must fail the refresh rather

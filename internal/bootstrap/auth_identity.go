@@ -396,6 +396,9 @@ func (a *Authenticator) CreateAPIKeyAs(createdBy, name string, principalID strin
 	if strings.TrimSpace(principalID) == "" {
 		return apiKeyRecord{}, "", fmt.Errorf("invalid api key principal")
 	}
+	if err := checkCodeScannerKey(role, scopes); err != nil {
+		return apiKeyRecord{}, "", err
+	}
 	if expiresAt != "" {
 		if _, err := time.Parse(time.RFC3339, expiresAt); err != nil {
 			return apiKeyRecord{}, "", fmt.Errorf("invalid api key expiry")

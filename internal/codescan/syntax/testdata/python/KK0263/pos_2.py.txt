@@ -1,0 +1,3 @@
+import bcrypt
+
+s = bcrypt.gensalt(rounds=4)  # want KK0263 alg=bcrypt

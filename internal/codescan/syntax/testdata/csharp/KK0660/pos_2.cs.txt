@@ -1,0 +1,7 @@
+using System.Net.Http;
+
+public class Demo {
+    public void Run(HttpClientHandler h) {
+        h.ServerCertificateCustomValidationCallback = (m, c, ch, e) => { return true; }; // want KK0660
+    }
+}

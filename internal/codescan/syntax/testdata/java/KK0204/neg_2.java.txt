@@ -1,0 +1,8 @@
+package demo;
+import javax.crypto.Cipher;
+
+public class Demo {
+    void run() throws Exception {
+        Cipher c = Cipher.getInstance("AES/CTR/NoPadding");
+    }
+}

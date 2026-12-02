@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS crypto_policies (
     max_rotation_days            INTEGER NOT NULL DEFAULT 365,
     secret_max_age_days          INTEGER NOT NULL DEFAULT 365,
     import_expiry_window_days    INTEGER NOT NULL DEFAULT 30,
+    min_kdf_iterations           INTEGER NOT NULL DEFAULT 600000,
+    min_tls_version              TEXT NOT NULL DEFAULT '1.2',
     updated_by                   TEXT NOT NULL DEFAULT '',
     updated_at                   TEXT NOT NULL
 );`

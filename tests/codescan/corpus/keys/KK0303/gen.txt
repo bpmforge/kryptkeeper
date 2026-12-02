@@ -1,0 +1,4 @@
+pos_1.pem rsa-pkcs1 1024
+pos_2.pem rsa-pkcs8 1024
+neg_1.pem rsa-pkcs8 3072
+neg_2.pem ec-pkcs8 p256

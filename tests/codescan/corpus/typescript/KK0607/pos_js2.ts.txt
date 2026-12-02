@@ -1,0 +1,2 @@
+import { createDecipher } from 'crypto';
+const d = createDecipher('aes-256-cbc', password); // want KK0607

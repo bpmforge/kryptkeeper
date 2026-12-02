@@ -1,0 +1,9 @@
+using System;
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run() {
+        var key = new byte[32];
+        RandomNumberGenerator.Fill(key);
+    }
+}

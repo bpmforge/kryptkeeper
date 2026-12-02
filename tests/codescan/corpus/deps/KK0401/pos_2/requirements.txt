@@ -1,0 +1,2 @@
+flask==3.0.0
+pycrypto==2.6.1

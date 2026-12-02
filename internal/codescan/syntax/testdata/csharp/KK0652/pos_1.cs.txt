@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        using var c = DES.Create(); // want KK0652 alg=DES
+    }
+}

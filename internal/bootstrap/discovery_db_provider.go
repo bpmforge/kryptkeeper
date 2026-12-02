@@ -27,6 +27,7 @@ import (
 	"kryptkeeper/internal/ca"
 	"kryptkeeper/internal/cipheraudit"
 	"kryptkeeper/internal/discovery/scanner"
+	"kryptkeeper/internal/spki"
 )
 
 // discoveredCertRow flattens a scanner.DiscoveredCert into the argument
@@ -52,7 +53,9 @@ func discoveredCertRow(cert scanner.DiscoveredCert, now string, postgres bool) (
 	keyAlg := cert.PublicKeyAlgorithm
 	var issuerCN any
 	var keyBits any
+	var spkiHash string
 	if parsed, err := x509.ParseCertificate(cert.Raw); err == nil {
+		spkiHash = spki.FromCertificate(parsed)
 		keyAlg = ca.StoredPublicKeyAlgorithm(parsed)
 		if cn := parsed.Issuer.CommonName; cn != "" {
 			issuerCN = cn
@@ -110,7 +113,39 @@ func discoveredCertRow(cert scanner.DiscoveredCert, now string, postgres bool) (
 		nullString(cert.TrustClass),
 		boolArg(cert.ChainCA, postgres),
 		nullString(cert.IssuerClass),
+		nullString(spkiHash),
 	}, true
+}
+
+// spkiArgIndex is where discoveredCertRow and cloudRowArgs put the
+// spki_sha256 value: last, before the constant columns of the upsert.
+const spkiArgIndex = 21
+
+// sqlExecer is what a transaction and a database handle share.
+type sqlExecer interface {
+	ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error)
+}
+
+// fillSPKIWhenGated fills spki_sha256 on a row the discovery upsert left
+// alone. The conflict update is gated off for managed certificates, so a scan
+// that sees one again would never fill the hash; the hash is derived from the
+// same DER the row already holds, so filling it rewrites no fact (W42-11).
+func fillSPKIWhenGated(ctx context.Context, db sqlExecer, postgres bool, res sql.Result, fingerprint string, args []any) error {
+	if n, err := res.RowsAffected(); err != nil || n > 0 || len(args) <= spkiArgIndex {
+		return nil
+	}
+	h, _ := args[spkiArgIndex].(sql.NullString)
+	if !h.Valid {
+		return nil
+	}
+	q := `UPDATE certificates SET spki_sha256 = ? WHERE fingerprint_sha256 = ? AND spki_sha256 IS NULL`
+	if postgres {
+		q = rebindPostgres(q)
+	}
+	if _, err := db.ExecContext(ctx, q, h.String, fingerprint); err != nil {
+		return fmt.Errorf("fill spki_sha256 %s: %w", fingerprint, err)
+	}
+	return nil
 }
 
 // boolArg renders a flag for the certificates column: native BOOLEAN on
@@ -197,7 +232,7 @@ func scanScopePorts(scope string) []int {
 const discoveredCertUpsertColumns = `(fingerprint_sha256, serial_number, subject_dn, common_name,
  subject_alt_names, issuer_dn, valid_from, valid_until,
  public_key_algorithm, signature_algorithm, risk_score, risk_flags, raw_cert_b64, updated_at,
- issuer_cn, key_size_bits, chain_complete, chain_trusted, trust_class, is_ca, issuer_class, source, origin, management_state)`
+ issuer_cn, key_size_bits, chain_complete, chain_trusted, trust_class, is_ca, issuer_class, spki_sha256, source, origin, management_state)`
 
 // discoveredCertConflictUpdate{SQLite,Postgres} are the ON CONFLICT bodies. It refreshes
 // only discovery-owned facts and is gated off for managed certificates: the
@@ -220,6 +255,7 @@ const discoveredCertConflictUpdateSQLite = `
     trust_class = COALESCE(excluded.trust_class, certificates.trust_class),
     issuer_class = COALESCE(excluded.issuer_class, certificates.issuer_class),
     is_ca = MIN(excluded.is_ca, certificates.is_ca),
+    spki_sha256 = COALESCE(certificates.spki_sha256, excluded.spki_sha256),
     updated_at = excluded.updated_at
 WHERE certificates.management_state <> 'managed'
 `
@@ -232,6 +268,7 @@ const discoveredCertConflictUpdatePostgres = `
     trust_class = COALESCE(excluded.trust_class, certificates.trust_class),
     issuer_class = COALESCE(excluded.issuer_class, certificates.issuer_class),
     is_ca = (excluded.is_ca AND certificates.is_ca),
+    spki_sha256 = COALESCE(certificates.spki_sha256, excluded.spki_sha256),
     updated_at = excluded.updated_at
 WHERE certificates.management_state <> 'managed'
 `
@@ -439,6 +476,7 @@ CREATE TABLE IF NOT EXISTS certificates (
     chain_trusted INTEGER NOT NULL DEFAULT 0,
     trust_class TEXT,
     issuer_class TEXT,
+    spki_sha256 TEXT,
     is_ca INTEGER NOT NULL DEFAULT 0
 );`
 
@@ -507,6 +545,7 @@ CREATE TABLE IF NOT EXISTS certificates (
     chain_trusted BOOLEAN NOT NULL DEFAULT FALSE,
     trust_class TEXT,
     issuer_class TEXT,
+    spki_sha256 TEXT,
     is_ca BOOLEAN NOT NULL DEFAULT FALSE
 );`
 
@@ -945,6 +984,7 @@ var discoveryCertMirrorUpgrades = []string{
 	"ALTER TABLE certificates ADD COLUMN key_size_bits INTEGER",
 	"ALTER TABLE certificates ADD COLUMN trust_class TEXT",
 	"ALTER TABLE certificates ADD COLUMN issuer_class TEXT",
+	"ALTER TABLE certificates ADD COLUMN spki_sha256 TEXT",
 }
 
 // Trust-verdict columns differ in type by dialect (sqlite has no BOOLEAN).
@@ -1124,11 +1164,15 @@ RETURNING id
 				if !ok {
 					continue
 				}
-				if _, err := tx.ExecContext(ctx, `
+				res, err := tx.ExecContext(ctx, `
 INSERT INTO certificates `+discoveredCertUpsertColumns+`
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'discovery_network', 'discovered', 'unmanaged')
-ON CONFLICT (fingerprint_sha256) DO UPDATE SET`+discoveredCertConflictUpdateSQLite, args...); err != nil {
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'discovery_network', 'discovered', 'unmanaged')
+ON CONFLICT (fingerprint_sha256) DO UPDATE SET`+discoveredCertConflictUpdateSQLite, args...)
+				if err != nil {
 					return fmt.Errorf("upsert certificates %s: %w", cert.Fingerprint, err)
+				}
+				if err := fillSPKIWhenGated(ctx, tx, false, res, cert.Fingerprint, args); err != nil {
+					return err
 				}
 				if err := upsertCertificateLink(ctx, tx, false, cert, endpointID, now); err != nil {
 					return err
@@ -1827,11 +1871,15 @@ RETURNING id
 				if !ok {
 					continue
 				}
-				if _, err := tx.ExecContext(ctx, `
+				res, err := tx.ExecContext(ctx, `
 INSERT INTO certificates `+discoveredCertUpsertColumns+`
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, 'discovery_network', 'discovered', 'unmanaged')
-ON CONFLICT (fingerprint_sha256) DO UPDATE SET`+discoveredCertConflictUpdatePostgres, args...); err != nil {
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, 'discovery_network', 'discovered', 'unmanaged')
+ON CONFLICT (fingerprint_sha256) DO UPDATE SET`+discoveredCertConflictUpdatePostgres, args...)
+				if err != nil {
 					return fmt.Errorf("upsert certificates %s: %w", cert.Fingerprint, err)
+				}
+				if err := fillSPKIWhenGated(ctx, tx, true, res, cert.Fingerprint, args); err != nil {
+					return err
 				}
 				if err := upsertCertificateLink(ctx, tx, true, cert, endpointID, now); err != nil {
 					return err

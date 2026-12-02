@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><BcVersion>1.8.9</BcVersion></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle" Version="$(BcVersion)" />
+    <PackageReference Include="NSec.Cryptography"><Version>26.4.0</Version></PackageReference>
+  </ItemGroup>
+</Project>

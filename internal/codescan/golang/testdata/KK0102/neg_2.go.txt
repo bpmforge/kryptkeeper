@@ -1,0 +1,9 @@
+package p
+
+import (
+	. "crypto/sha1"
+)
+
+func Sum(b []byte) int { return len(b) }
+
+func f(b []byte) int { return Sum(b) }

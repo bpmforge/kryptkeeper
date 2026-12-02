@@ -1,0 +1,1 @@
+{"lockfileVersion": 1, "dependencies": {"node-forge": {"version": "1.4.4", "dependencies": {"elliptic": {"version": "6.6.1"}}}}}

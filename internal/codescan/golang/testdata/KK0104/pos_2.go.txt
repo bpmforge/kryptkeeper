@@ -1,0 +1,9 @@
+package p
+
+import (
+	"crypto/rc4"
+)
+
+func f(k []byte) {
+	_, _ = rc4.NewCipher(k) // want KK0104 alg=RC4
+}

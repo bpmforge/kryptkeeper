@@ -1,0 +1,15 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+const nonce = "123456789012"
+
+func f(k, in []byte) {
+	b, _ := aes.NewCipher(k)
+	g, _ := cipher.NewGCM(b)
+	_ = g.Seal(nil, []byte(nonce), in, nil) // want KK0107
+	cipher.NewCTR(b, []byte(nonce)).XORKeyStream(in, in) // want KK0107 alg=AES
+}

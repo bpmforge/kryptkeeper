@@ -1,0 +1,8 @@
+package demo;
+import javax.crypto.spec.PBEKeySpec;
+
+public class Demo {
+    void run() throws Exception {
+        PBEKeySpec s = new PBEKeySpec(pw, salt, 1000, 256); // want KK0212 alg=PBKDF2
+    }
+}

@@ -1,0 +1,10 @@
+package p
+
+import (
+	"crypto/des"
+)
+
+func f(k []byte) {
+	_, _ = des.NewCipher(k) // want KK0104 alg=DES
+	_, _ = des.NewTripleDESCipher(k) // want KK0104 alg=3DES
+}

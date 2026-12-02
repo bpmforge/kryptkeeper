@@ -1,0 +1,18 @@
+package store
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func seal(key, nonce, msg []byte) ([]byte, error) {
+	b, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	g, err := cipher.NewGCM(b)
+	if err != nil {
+		return nil, err
+	}
+	return g.Seal(nil, nonce, msg, nil), nil
+}

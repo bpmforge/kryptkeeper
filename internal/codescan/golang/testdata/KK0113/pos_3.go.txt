@@ -1,0 +1,11 @@
+package p
+
+import (
+	"crypto/sha256"
+
+	"golang.org/x/crypto/pbkdf2"
+)
+
+func derive(pw, salt []byte) []byte {
+	return pbkdf2.Key(pw, salt, 1, 32, sha256.New) // want KK0113 alg=PBKDF2
+}

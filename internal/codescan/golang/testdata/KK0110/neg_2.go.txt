@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/tls"
+)
+
+func f(skip bool) *tls.Config { return &tls.Config{InsecureSkipVerify: skip} }

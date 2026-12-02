@@ -1,0 +1,3 @@
+import bcrypt from 'bcryptjs';
+const ROUNDS = 5;
+export const salt = bcrypt.genSaltSync(ROUNDS); // want KK0613

@@ -1,0 +1,7 @@
+using System.Security.Authentication;
+
+public class Demo {
+    public void Run() {
+        var p = SslProtocols.Tls12 | SslProtocols.Tls13;
+    }
+}

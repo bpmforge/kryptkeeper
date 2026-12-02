@@ -1,0 +1,15 @@
+package store
+
+import (
+	"crypto/cipher"
+	"crypto/rand"
+)
+
+func ctr(b cipher.Block, pt []byte) ([]byte, error) {
+	iv := make([]byte, b.BlockSize())
+	if _, err := rand.Read(iv); err != nil {
+		return nil, err
+	}
+	cipher.NewCTR(b, iv).XORKeyStream(pt, pt)
+	return iv, nil
+}

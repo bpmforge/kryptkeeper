@@ -1,0 +1,11 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func f(k, in, out []byte) {
+	b, _ := aes.NewCipher(k)
+	cipher.NewCBCEncrypter(b, []byte("0123456789abcdef")).CryptBlocks(out, in) // want KK0107 alg=AES
+}

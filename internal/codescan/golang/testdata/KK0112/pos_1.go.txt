@@ -1,0 +1,10 @@
+package p
+
+import (
+	"math/rand"
+)
+
+func f() int64 {
+	key := rand.Int63() // want KK0112
+	return key
+}

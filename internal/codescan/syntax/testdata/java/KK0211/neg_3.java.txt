@@ -1,0 +1,12 @@
+package demo;
+import java.util.Random;
+
+public class Demo {
+    void run() throws Exception {
+        Random random = new Random(1);
+        byte[] seed = new byte[34];
+        random.nextBytes(seed);
+        int alterNonceIdx = random.nextInt(12);
+        int keystore = random.nextInt();
+    }
+}

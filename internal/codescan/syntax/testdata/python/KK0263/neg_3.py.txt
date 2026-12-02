@@ -1,0 +1,8 @@
+from Crypto.Protocol.KDF import PBKDF2
+from Crypto.Hash import SHA256
+
+
+class TestScryptThreads:
+    def test_p_zero(self):
+        # RFC 7914: scrypt's final step is PBKDF2 with one iteration
+        expected = PBKDF2(b"password", b"", 16, 1, hmac_hash_module=SHA256)

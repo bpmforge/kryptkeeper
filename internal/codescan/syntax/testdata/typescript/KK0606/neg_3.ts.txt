@@ -1,0 +1,2 @@
+import jwt from 'jsonwebtoken';
+export const token = (payload: object, secret: string): string => jwt.sign(payload, secret);

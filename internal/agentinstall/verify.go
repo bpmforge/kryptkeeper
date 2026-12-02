@@ -51,7 +51,8 @@ func verifierWithPolicy(p egress.Policy) Verifier {
 	return func(ctx context.Context, hostPort string) (string, error) {
 		d := &tls.Dialer{
 			NetDialer: &net.Dialer{Timeout: 5 * time.Second, Control: p.DialControl()},
-			Config:    &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // fingerprint compared by caller
+			// kryptkeeper:ignore code.tls_verify_disabled reason="reads the leaf only; the caller compares its pinned fingerprint, which is the trust check"
+			Config: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec // fingerprint compared by caller
 		}
 		conn, err := d.DialContext(ctx, "tcp", hostPort)
 		if err != nil {

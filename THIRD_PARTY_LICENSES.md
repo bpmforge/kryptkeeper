@@ -1,6 +1,6 @@
 # Third-party licenses
 
-Generated: 2026-12-01 by `scripts/check-licenses.sh generate` (go-licenses v2.0.1, `go list -deps -m`, `ui/package-lock.json`).
+Generated: 2026-12-02 by `scripts/check-licenses.sh generate` (go-licenses v2.0.1, `go list -deps -m`, `ui/package-lock.json`).
 Do not edit by hand; regenerate on every dependency change. CI fails if this file lags the dependencies.
 Go scope is the shipped binaries (`./cmd/...`), transitive dependencies included. Policy: [docs/LICENSING_AND_SUPPORT.md](docs/LICENSING_AND_SUPPORT.md).
 
@@ -85,6 +85,7 @@ Go scope is the shipped binaries (`./cmd/...`), transitive dependencies included
 | google.golang.org/genproto/googleapis/rpc | v0.0.0-20260526163538-3dc84a4a5aaa | Apache-2.0 |
 | google.golang.org/grpc | v1.83.2 | Apache-2.0 |
 | google.golang.org/protobuf | v1.36.11 | BSD-3-Clause |
+| gopkg.in/yaml.v3 | v3.0.1 | MIT |
 | modernc.org/libc | v1.75.6 | BSD-3-Clause |
 | modernc.org/mathutil | v1.7.1 | BSD-3-Clause |
 | modernc.org/memory | v1.12.1 | BSD-3-Clause |
@@ -857,3 +858,16 @@ Go scope is the shipped binaries (`./cmd/...`), transitive dependencies included
 | zod | 4.6.7 | MIT |
 | zod-to-json-schema | 3.25.2 | ISC |
 | zod-validation-error | 4.0.2 | MIT |
+
+## Embedded tree-sitter grammars
+
+Compiled to WebAssembly and embedded in `kryptkeeper-scan` (`internal/codescan/syntax/grammars/pins.txt`). All MIT; copyright lines taken from each repository's LICENSE at the pinned commit.
+
+| Component | Version | License | Copyright | Source |
+|---|---|---|---|---|
+| tree-sitter (runtime) | v0.27.2 | MIT | 2018 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter |
+| tree-sitter-java | v0.23.5 | MIT | 2017 Ayman Nadeem | https://github.com/tree-sitter/tree-sitter-java |
+| tree-sitter-python | v0.25.0 | MIT | 2016 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter-python |
+| tree-sitter-javascript | v0.25.0 | MIT | 2014 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter-javascript |
+| tree-sitter-typescript | v0.23.2 | MIT | 2017 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter-typescript |
+| tree-sitter-c-sharp | v0.24.0 | MIT | 2014-2023 Max Brunsfeld, Damien Guard, Amaan Qureshi, and contributors | https://github.com/tree-sitter/tree-sitter-c-sharp |

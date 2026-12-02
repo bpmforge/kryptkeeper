@@ -1,0 +1,173 @@
+{
+  "task": "U-67",
+  "title": "Scan a repository and see its findings on the hub (preview)",
+  "sourceStory": "STORIES.md#u-67",
+  "persona": "ada.admin (pki-admin)",
+  "steps": [
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/code"
+      },
+      "caption": "Open /code",
+      "slug": "code-list",
+      "expect": {
+        "text": "Repositories"
+      },
+      "n": 1,
+      "capture": {
+        "file": "docs/guide/screenshots/U-67/01-code-list.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "css": "table a",
+        "filterText": "acme/shop"
+      },
+      "caption": "Click the repository name",
+      "slug": "repository-page",
+      "expect": {
+        "text": "Default-branch scans"
+      },
+      "n": 2,
+      "allow": [
+        "A private key committed in this repository matches a live certificate"
+      ],
+      "capture": {
+        "file": "docs/guide/screenshots/U-67/02-repository-page.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "find",
+      "target": {
+        "role": "alert"
+      },
+      "caption": "Read the banner about the committed key",
+      "slug": "committed-key-banner",
+      "expect": {
+        "text": "matches a live certificate"
+      },
+      "n": 3,
+      "allow": [
+        "A private key committed in this repository matches a live certificate"
+      ],
+      "capture": {
+        "file": "docs/guide/screenshots/U-67/03-committed-key-banner.png",
+        "annotated": "docs/guide/screenshots/U-67/03-committed-key-banner-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 244,
+          "y": 161,
+          "w": 1172,
+          "h": 78
+        }
+      }
+    },
+    {
+      "action": "find",
+      "target": {
+        "css": "table",
+        "filterText": "Severity"
+      },
+      "caption": "Read the findings table",
+      "slug": "findings-table",
+      "expect": {
+        "text": "Location"
+      },
+      "n": 4,
+      "allow": [
+        "A private key committed in this repository matches a live certificate"
+      ],
+      "capture": {
+        "file": "docs/guide/screenshots/U-67/04-findings-table.png",
+        "annotated": "docs/guide/screenshots/U-67/04-findings-table-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 265,
+          "y": 383,
+          "w": 1130,
+          "h": 318
+        }
+      }
+    }
+  ],
+  "lastRun": {
+    "at": "2026-12-02T04:44:13.109Z",
+    "base": "http://127.0.0.1:14181",
+    "theme": "light",
+    "viewport": "1440x900",
+    "task": "U-67",
+    "steps": 4,
+    "shots": 4,
+    "annotated": 2,
+    "blocked": 0,
+    "retries": 0,
+    "errors": [],
+    "finalUrl": "/code/01M8TH13WNPS0WT7JXB6V4AXTQ"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-67/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
+  },
+  "finalsAllow": [
+    "A private key committed in this repository matches a live certificate"
+  ]
+}

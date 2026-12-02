@@ -1,0 +1,7 @@
+import java.math.BigInteger;
+
+class Raw {
+    static BigInteger encrypt(BigInteger m, BigInteger e, BigInteger n) {
+        return m.modPow(e, n);
+    }
+}

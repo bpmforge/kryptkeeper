@@ -1,0 +1,4 @@
+pos_1.pem rsa-pkcs8 3072
+pos_2.pem ed25519-pkcs8
+neg_1.jks jks
+neg_2.txt text

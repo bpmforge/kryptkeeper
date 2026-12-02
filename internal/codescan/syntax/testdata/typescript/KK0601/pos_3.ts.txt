@@ -1,0 +1,6 @@
+import CryptoJS from 'crypto-js';
+
+export function digest(msg: string): string {
+  const d: string = CryptoJS.MD5(msg).toString(); // want KK0601 alg=MD5
+  return d;
+}

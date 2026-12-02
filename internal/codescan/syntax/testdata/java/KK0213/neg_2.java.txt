@@ -1,0 +1,8 @@
+package demo;
+import javax.crypto.Mac;
+
+public class Demo {
+    void run() throws Exception {
+        Mac m = Mac.getInstance("HmacSHA256");
+    }
+}

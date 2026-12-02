@@ -1,0 +1,8 @@
+// profile: cnsa-2.0
+package store
+
+import "crypto/elliptic"
+
+func curve() elliptic.Curve {
+	return elliptic.P224()
+}

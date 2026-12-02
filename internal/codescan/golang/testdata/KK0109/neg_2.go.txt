@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/dsa"
+)
+
+var size = dsa.L2048N256

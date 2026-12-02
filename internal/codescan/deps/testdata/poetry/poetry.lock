@@ -1,0 +1,14 @@
+[[package]]
+name = "pycryptodome"
+version = "3.20.0"
+description = "x"
+
+[package.dependencies]
+foo = {version = ">=1", optional = true}
+
+[[package]]
+name = "cryptography"
+version = "42.0.5"
+
+[metadata]
+lock-version = "2.0"

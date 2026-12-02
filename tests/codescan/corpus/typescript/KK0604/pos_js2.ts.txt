@@ -1,0 +1,2 @@
+import { createDecipheriv } from 'node:crypto';
+const d = createDecipheriv('aes-128-cbc', key, iv); // want KK0604 mode=CBC

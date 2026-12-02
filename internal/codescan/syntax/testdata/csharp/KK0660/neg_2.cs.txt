@@ -1,0 +1,6 @@
+public class Demo {
+    public void Run() {
+        System.Func<int, int, int, bool> f = (a, b, c) => true;
+        System.Func<int, bool> g = x => true;
+    }
+}

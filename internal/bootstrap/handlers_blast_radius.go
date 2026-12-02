@@ -6,6 +6,7 @@ package bootstrap
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"kryptkeeper/internal/logging"
 	"net/http"
@@ -50,6 +51,13 @@ func algorithmNodeID(algorithm string, bits int) string {
 // follow-up — they need the discovery join, not this graph.
 func buildBlastRadiusGraph(items []CertificateItem) *blastradius.Graph {
 	g := blastradius.NewGraph()
+	addCertificateEdges(g, items)
+	return g
+}
+
+// addCertificateEdges adds each certificate, its CA and algorithm edges and the
+// services (SANs) that depend on it.
+func addCertificateEdges(g *blastradius.Graph, items []CertificateItem) {
 	for _, cert := range items {
 		fp := cert.FingerprintSHA256
 		if fp == "" {
@@ -76,7 +84,6 @@ func buildBlastRadiusGraph(items []CertificateItem) *blastradius.Graph {
 			g.AddDependency(blastradius.KindService, n, blastradius.KindCert, fp)
 		}
 	}
-	return g
 }
 
 // blastRadiusEdgeBasis states what the service edges are made of, so a clean
@@ -162,7 +169,19 @@ func registerBlastRadiusHandler(mux *http.ServeMux, auth *Authenticator, certPro
 				writeServiceUnavailable(w, "crypto inventory unavailable")
 				return
 			}
-			graph, byID, err := cryptoBlastGraph(r.Context(), crypto[0], cryptoScope(pd))
+			// A committed key reaches the certificates that carry its public key,
+			// read only for this principal's tenant (W42-14).
+			scopedCerts := func(ctx context.Context) ([]CertificateItem, error) {
+				if certProvider == nil {
+					return nil, errors.New("certificate inventory unavailable")
+				}
+				items, err := blastRadiusInventory(ctx, certProvider)
+				if err != nil || tenantBypass(pd) {
+					return items, err
+				}
+				return filterCertificatesByTenant(ctx, activeTenantStore, pd, items), nil
+			}
+			graph, byID, err := cryptoBlastGraph(r.Context(), crypto[0], cryptoScope(pd), scopedCerts)
 			if err != nil {
 				fail(AuditOutcomeFailure)
 				logging.Infof("blast radius: crypto inventory: %v", err)

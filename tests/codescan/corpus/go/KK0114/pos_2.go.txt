@@ -1,0 +1,9 @@
+package store
+
+import (
+	"golang.org/x/crypto/bcrypt"
+)
+
+func hash(pw string) ([]byte, error) {
+	return bcrypt.GenerateFromPassword([]byte(pw), 8)
+}

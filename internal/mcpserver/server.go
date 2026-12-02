@@ -108,6 +108,10 @@ func fetchImpact(ctx context.Context, hub *HubClient, action, target string) imp
 
 // readTools returns the read-only tool set wrapping Hub report/inventory APIs.
 func readTools(hub *HubClient) []readTool {
+	return append(baseReadTools(hub), codeTools(hub)...)
+}
+
+func baseReadTools(hub *HubClient) []readTool {
 	return []readTool{
 		{
 			mcp.NewTool("list_certificates",

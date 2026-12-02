@@ -1,0 +1,9 @@
+package demo;
+import javax.crypto.spec.SecretKeySpec;
+
+public class Demo {
+    void run() throws Exception {
+        byte[] raw = kms.fetch();
+        SecretKeySpec k = new SecretKeySpec(raw, "AES");
+    }
+}

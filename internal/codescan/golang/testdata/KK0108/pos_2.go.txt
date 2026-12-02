@@ -1,0 +1,12 @@
+package p
+
+import (
+	"crypto/rand"
+	"crypto/rsa"
+)
+
+const bits = 1 << 9
+
+func f() {
+	_, _ = rsa.GenerateKey(rand.Reader, bits) // want KK0108 alg=RSA bits=512
+}

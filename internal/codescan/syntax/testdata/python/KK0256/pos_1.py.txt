@@ -1,0 +1,3 @@
+from Crypto.Cipher import AES
+
+c = AES.new(b"0123456789abcdef", AES.MODE_GCM)  # want KK0256 alg=AES

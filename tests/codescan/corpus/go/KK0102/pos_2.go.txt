@@ -1,0 +1,12 @@
+package store
+
+import (
+	"crypto/sha1"
+	"io"
+)
+
+func hashTo(w io.Writer, b []byte) {
+	h := sha1.New()
+	h.Write(b)
+	w.Write(h.Sum(nil))
+}

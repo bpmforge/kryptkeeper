@@ -21,6 +21,7 @@ import (
 	"kryptkeeper/internal/connectors"
 	"kryptkeeper/internal/logging"
 	"kryptkeeper/internal/metrics"
+	"kryptkeeper/internal/spki"
 	"net/url"
 	"strings"
 	"sync"
@@ -1843,8 +1844,9 @@ INSERT INTO certificates
      signature_algorithm, extended_key_usage, key_usage,
      chain_complete, chain_trusted, pqc_vulnerable, pqc_readiness,
      risk_score, risk_flags, grade, renewal_method, renewal_status,
-     source, raw_cert_b64, created_at, updated_at, origin, management_state, template_revision, renewal_connector_id)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34)
+     source, raw_cert_b64, created_at, updated_at, origin, management_state, template_revision, renewal_connector_id,
+     spki_sha256)
+VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34,$35)
 ON CONFLICT (fingerprint_sha256) DO NOTHING`
 	} else {
 		query = `
@@ -1855,8 +1857,9 @@ INSERT OR IGNORE INTO certificates
      signature_algorithm, extended_key_usage, key_usage,
      chain_complete, chain_trusted, pqc_vulnerable, pqc_readiness,
      risk_score, risk_flags, grade, renewal_method, renewal_status,
-     source, raw_cert_b64, created_at, updated_at, origin, management_state, template_revision, renewal_connector_id)
-VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+     source, raw_cert_b64, created_at, updated_at, origin, management_state, template_revision, renewal_connector_id,
+     spki_sha256)
+VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
 	}
 
 	teamID := sql.NullString{String: item.TeamID, Valid: item.TeamID != ""}
@@ -1913,6 +1916,7 @@ VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
 		item.Source, rawCertB64, now, now,
 		estateOrigin(item), estateManagementState(item),
 		templateRevisionArg, sql.NullString{String: item.RenewalConnectorID, Valid: item.RenewalConnectorID != ""},
+		nullString(spki.FromCertificatePEM(certPEM)), // NULL when unparseable: "not matched", never a false match (W42-11)
 	)
 	if err != nil {
 		return err

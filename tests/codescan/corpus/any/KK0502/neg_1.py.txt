@@ -1,0 +1,2 @@
+def checksum(x):
+    return pow(x, 3, 1000003)

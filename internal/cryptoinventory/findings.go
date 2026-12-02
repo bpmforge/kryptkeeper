@@ -32,6 +32,37 @@ const (
 	FindingSecretStale            = "secret.stale"
 )
 
+// Code finding codes (W42, D-346): what a code scan raises on a code_usage
+// asset. The scanner picks the rule's severity for each finding; the values in
+// severities are the defaults and the fallback.
+const (
+	CodeBrokenHash           = "code.broken_hash"
+	CodeBrokenCipher         = "code.broken_cipher"
+	CodeInsecureMode         = "code.insecure_mode"
+	CodeStaticIV             = "code.static_iv"
+	CodeKeyBelowPolicy       = "code.key_below_policy"
+	CodeWeakKDF              = "code.weak_kdf"
+	CodeInsecureRandom       = "code.insecure_random"
+	CodeTLSVerifyDisabled    = "code.tls_verify_disabled"
+	CodeTLSOldVersion        = "code.tls_old_version"
+	CodeHardcodedKey         = "code.hardcoded_key"
+	CodeHomemadeCrypto       = "code.homemade_crypto"
+	CodeWrapperBypass        = "code.wrapper_bypass"
+	CodeQuantumVulnerable    = "code.quantum_vulnerable"
+	CodePrivateKeyCommitted  = "code.private_key_committed"
+	CodeDependencyDeprecated = "code.dependency_deprecated"
+	CodeDependencyNoPQCPath  = "code.dependency_no_pqc_path"
+	CodeSuppressionNoReason  = "code.suppression_without_reason"
+)
+
+// CodeFindingCodes lists every code a code scan can raise.
+var CodeFindingCodes = []string{
+	CodeBrokenHash, CodeBrokenCipher, CodeInsecureMode, CodeStaticIV, CodeKeyBelowPolicy, CodeWeakKDF,
+	CodeInsecureRandom, CodeTLSVerifyDisabled, CodeTLSOldVersion, CodeHardcodedKey, CodeHomemadeCrypto,
+	CodeWrapperBypass, CodeQuantumVulnerable, CodePrivateKeyCommitted, CodeDependencyDeprecated,
+	CodeDependencyNoPQCPath, CodeSuppressionNoReason,
+}
+
 // Severities follow docs/design/FINDING_ECONOMICS.md.
 const (
 	SeverityCritical = "critical"
@@ -56,6 +87,13 @@ var severities = map[string]string{
 	FindingKeyImportExpiring: SeverityHigh, FindingKeyNotVisible: SeverityLow,
 	FindingResourceUnencrypted: SeverityHigh, FindingResourceProviderKey: SeverityLow,
 	FindingSecretRotationDisabled: SeverityMedium, FindingSecretRotationStuck: SeverityHigh, FindingSecretStale: SeverityLow,
+
+	CodeBrokenHash: SeverityHigh, CodeBrokenCipher: SeverityHigh, CodeInsecureMode: SeverityHigh, CodeStaticIV: SeverityHigh,
+	CodeKeyBelowPolicy: SeverityHigh, CodeWeakKDF: SeverityMedium, CodeInsecureRandom: SeverityHigh,
+	CodeTLSVerifyDisabled: SeverityHigh, CodeTLSOldVersion: SeverityMedium, CodeHardcodedKey: SeverityHigh,
+	CodeHomemadeCrypto: SeverityMedium, CodeWrapperBypass: SeverityMedium, CodeQuantumVulnerable: SeverityInfo,
+	CodePrivateKeyCommitted: SeverityHigh, CodeDependencyDeprecated: SeverityMedium, CodeDependencyNoPQCPath: SeverityInfo,
+	CodeSuppressionNoReason: SeverityMedium,
 }
 
 // SeverityOf is the severity of a finding code, "" for an unknown code.
@@ -128,6 +166,8 @@ func Evaluate(a Asset, ctx EvalContext) []Finding {
 		profile = cryptopolicy.Default()
 	}
 	switch a.Kind {
+	case KindCodeUsage:
+		out = append(out, evaluateCodeUsage(a)...)
 	case KindKey:
 		evaluateKey(a, ctx, profile, raise)
 	case KindResource:
@@ -148,6 +188,36 @@ func Evaluate(a Asset, ctx EvalContext) []Finding {
 		}
 	}
 	return out
+}
+
+// evaluateCodeUsage raises the finding code the scan stored on the asset. The
+// scan's own severity stands when it is a known one, so a key under a test path
+// stays low and a key that matches a certificate stays critical. A suppressed
+// usage stays listed and raises nothing; a code this hub does not know raises
+// nothing either, so an upload cannot invent finding codes.
+func evaluateCodeUsage(a Asset) []Finding {
+	if attrBool(a, "suppressed") {
+		return nil
+	}
+	code, _ := a.Attributes["finding_code"].(string)
+	def := SeverityOf(code)
+	if def == "" || !slices.Contains(CodeFindingCodes, code) {
+		return nil
+	}
+	sev, _ := a.Attributes["severity"].(string)
+	if !slices.Contains([]string{SeverityCritical, SeverityHigh, SeverityMedium, SeverityLow, SeverityInfo}, sev) {
+		sev = def
+	}
+	msg := "Found in code at " + a.Name + "."
+	if code == CodePrivateKeyCommitted && attrString(a, "key_match") == KeyMatched {
+		msg = "A private key committed at " + a.Name + " matches a certificate in the inventory."
+	}
+	return []Finding{{Code: code, Severity: sev, AssetID: a.ID, Message: msg, Today: ReachesToday(sev)}}
+}
+
+func attrString(a Asset, name string) string {
+	v, _ := a.Attributes[name].(string)
+	return v
 }
 
 func evaluateKey(a Asset, ctx EvalContext, profile cryptopolicy.Profile, raise func(code, message string)) {

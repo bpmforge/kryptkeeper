@@ -1,0 +1,7 @@
+package p
+
+import (
+	"crypto/tls"
+)
+
+func f(v uint16) *tls.Config { return &tls.Config{MinVersion: v} }

@@ -1,0 +1,14 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func f(k, in, out []byte) {
+	b, _ := aes.NewCipher(k)
+	g, _ := cipher.NewGCM(b)
+	for range in {
+		g.Seal(out, nil, in, nil)
+	}
+}

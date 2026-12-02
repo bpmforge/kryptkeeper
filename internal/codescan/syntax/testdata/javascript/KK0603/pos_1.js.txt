@@ -1,0 +1,2 @@
+const crypto = require('crypto');
+const c = crypto.createCipheriv('aes-128-ecb', key, null); // want KK0603 alg=AES mode=ECB

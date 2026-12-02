@@ -68,6 +68,7 @@ func (a *Auditor) AuditEndpoint(host string, port int) EndpointTLSConfig {
 	// matching the scanner's own dial policy.
 	dialer := &net.Dialer{Timeout: a.timeout, Control: auditDialPolicy.DialControl()}
 	conn, err := tls.DialWithDialer(dialer, "tcp", target, &tls.Config{
+		// kryptkeeper:ignore code.tls_verify_disabled reason="a cipher audit must handshake with servers whose chains fail; nothing is sent over the connection"
 		InsecureSkipVerify: true,
 	})
 	if err != nil {

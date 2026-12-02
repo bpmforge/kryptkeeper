@@ -1,0 +1,7 @@
+package p
+
+import (
+	"golang.org/x/crypto/bcrypt"
+)
+
+func f(pw []byte) { _, _ = bcrypt.GenerateFromPassword(pw, bcrypt.DefaultCost) }

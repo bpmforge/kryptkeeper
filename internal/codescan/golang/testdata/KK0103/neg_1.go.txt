@@ -1,0 +1,8 @@
+package p
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+)
+
+func f(k []byte) { _ = hmac.New(sha256.New, k) }

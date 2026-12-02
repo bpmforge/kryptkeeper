@@ -1,0 +1,5 @@
+from Crypto.PublicKey import RSA
+from cryptography.hazmat.primitives.asymmetric import ec
+
+k = RSA.generate(1024)  # want KK0257 alg=RSA bits=1024
+c = ec.SECP192R1()  # want KK0257 alg=ECDSA

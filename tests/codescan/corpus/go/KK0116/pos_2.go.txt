@@ -1,0 +1,12 @@
+package store
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+)
+
+func mac(msg []byte) []byte {
+	m := hmac.New(sha256.New, []byte("change-me-secret"))
+	m.Write(msg)
+	return m.Sum(nil)
+}

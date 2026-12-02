@@ -1,0 +1,55 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Language-independent rules (W42-07), ids KK0501-KK0599.
+# KK0501 and KK0502 are matched by internal/codescan/homemade. KK0503 has no
+# patterns: the engine raises it for a direct crypto primitive call in a
+# repository whose config names a wrapper for that language.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0501
+    code: code.homemade_crypto
+    languages: [any]
+    severity: medium
+    confidence: high
+    title: Home-made cryptography constants
+    message: A table of AES, SHA-1, SHA-256 or MD5 constants is defined in application code instead of using a reviewed library.
+    guidance:
+      default: >-
+        Replace the hand-written implementation with the platform or catalogue library for the algorithm, called
+        through the approved wrapper if the repository has one. Home-made primitives are unreviewed and are
+        usually slower and leakier than the maintained ones.
+    references: ["FIPS 197", "FIPS 180-4", "RFC 1321", "CWE-327"]
+    patterns:
+      - {literal: aes_sbox, algorithm: AES}
+      - {literal: sha256_k, algorithm: SHA-256}
+      - {literal: sha1_k, algorithm: SHA-1}
+      - {literal: md5_t, algorithm: MD5}
+  - id: KK0502
+    code: code.homemade_crypto
+    languages: [any]
+    severity: medium
+    confidence: medium
+    title: Textbook RSA arithmetic
+    message: RSA is computed with raw modular exponentiation, which has no padding and is not safe to use.
+    guidance:
+      default: >-
+        Use RSA-OAEP for encryption and RSA-PSS for signatures from a maintained library, or move to an
+        approved post-quantum scheme per NIST IR 8547. Raw m^e mod n is deterministic and malleable.
+    references: ["RFC 8017", "CWE-780"]
+    patterns: []
+  - id: KK0503
+    code: code.wrapper_bypass
+    languages: [any]
+    severity: medium
+    confidence: high
+    title: Crypto primitive called outside the approved wrapper
+    message: A crypto primitive is called directly although the repository names an approved wrapper for this language.
+    guidance:
+      default: >-
+        Call the approved wrapper instead of the primitive, so key handling, algorithm choice and algorithm
+        agility stay in one reviewed place. Raised only when .kryptkeeper-scan.yaml configures a wrapper for the
+        file's language.
+    references: ["NIST SP 800-131A Rev. 2"]
+    patterns: []

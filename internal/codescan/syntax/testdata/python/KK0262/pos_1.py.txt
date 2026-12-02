@@ -1,0 +1,3 @@
+import random
+
+key = random.randbytes(16)  # want KK0262

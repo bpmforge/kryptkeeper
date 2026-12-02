@@ -242,6 +242,22 @@ render_inventory() {
     echo "| Package | Version | License |"
     echo "|---|---|---|"
     run_node npm-rows "-" "-" "$NPM_LOCK"
+    # Not Go modules or npm packages, so no tool lists them: the tree-sitter
+    # grammars compiled to WebAssembly and embedded in kryptkeeper-scan
+    # (internal/codescan/syntax/grammars; pins.txt names the exact commits).
+    echo
+    echo "## Embedded tree-sitter grammars"
+    echo
+    echo "Compiled to WebAssembly and embedded in \`kryptkeeper-scan\` (\`internal/codescan/syntax/grammars/pins.txt\`). All MIT; copyright lines taken from each repository's LICENSE at the pinned commit."
+    echo
+    echo "| Component | Version | License | Copyright | Source |"
+    echo "|---|---|---|---|---|"
+    echo "| tree-sitter (runtime) | v0.27.2 | MIT | 2018 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter |"
+    echo "| tree-sitter-java | v0.23.5 | MIT | 2017 Ayman Nadeem | https://github.com/tree-sitter/tree-sitter-java |"
+    echo "| tree-sitter-python | v0.25.0 | MIT | 2016 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter-python |"
+    echo "| tree-sitter-javascript | v0.25.0 | MIT | 2014 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter-javascript |"
+    echo "| tree-sitter-typescript | v0.23.2 | MIT | 2017 Max Brunsfeld | https://github.com/tree-sitter/tree-sitter-typescript |"
+    echo "| tree-sitter-c-sharp | v0.24.0 | MIT | 2014-2023 Max Brunsfeld, Damien Guard, Amaan Qureshi, and contributors | https://github.com/tree-sitter/tree-sitter-c-sharp |"
   } > "$out"
 }
 

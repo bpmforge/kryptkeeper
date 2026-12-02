@@ -1,0 +1,9 @@
+package p
+
+import (
+	m "crypto/md5"
+)
+
+func f(b []byte) [16]byte {
+	return m.Sum(b) // want KK0101 alg=MD5
+}

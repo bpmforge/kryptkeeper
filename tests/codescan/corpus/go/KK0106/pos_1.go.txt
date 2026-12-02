@@ -1,0 +1,16 @@
+package store
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func encrypt(key, iv, pt []byte) ([]byte, error) {
+	b, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]byte, len(pt))
+	cipher.NewCBCEncrypter(b, iv).CryptBlocks(out, pt)
+	return out, nil
+}

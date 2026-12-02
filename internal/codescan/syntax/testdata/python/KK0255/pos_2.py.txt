@@ -1,0 +1,5 @@
+from Crypto.Cipher import AES
+
+IV = b"0123456789abcdef"
+a = AES.new(key, AES.MODE_CBC, iv=b"0123456789abcdef")  # want KK0255 alg=AES
+b = AES.new(key, AES.MODE_CBC, IV)  # want KK0255 alg=AES

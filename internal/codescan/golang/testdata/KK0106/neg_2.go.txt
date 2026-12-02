@@ -1,0 +1,11 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func f(k []byte) {
+	b, _ := aes.NewCipher(k)
+	_, _ = cipher.NewGCM(b)
+}

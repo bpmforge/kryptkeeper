@@ -1,0 +1,4 @@
+import ssl
+
+c = ssl.create_default_context()
+c.minimum_version = ssl.TLSVersion.TLSv1_1  # want KK0260

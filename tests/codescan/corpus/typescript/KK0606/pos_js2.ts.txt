@@ -1,0 +1,2 @@
+import { createHmac } from 'node:crypto';
+export const sig = (m) => createHmac('sha256', 'my-shared-secret').update(m).digest('hex'); // want KK0606

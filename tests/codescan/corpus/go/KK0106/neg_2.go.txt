@@ -1,0 +1,16 @@
+package store
+
+import (
+	"crypto/cipher"
+	"crypto/aes"
+)
+
+func stream(key, iv, pt []byte) ([]byte, error) {
+	b, err := aes.NewCipher(key)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]byte, len(pt))
+	cipher.NewCTR(b, iv).XORKeyStream(out, pt)
+	return out, nil
+}

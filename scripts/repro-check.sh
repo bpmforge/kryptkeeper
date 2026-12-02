@@ -2,17 +2,17 @@
 # W33-09: reproducible-build and SBOM-completeness checks for releases.
 #
 #   repro-check.sh rebuild [--snapshot]  build HEAD twice in two clean clones (different
-#                                        absolute paths) and compare sha256 of the 4
+#                                        absolute paths) and compare sha256 of the 5
 #                                        linux/amd64 binaries; exit 1 on any DIFF
-#   repro-check.sh sbom <dir>            every module linked into the 4 shipped commands
+#   repro-check.sh sbom <dir>            every module linked into the 5 shipped commands
 #                                        must appear in <dir>/*.cyclonedx.json
 #   repro-check.sh selftest              offline test of the sbom pass/fail logic
 #
 # Windows agent and MSI are non-reproducible and deliberately excluded.
 set -euo pipefail
 
-IDS=(kryptkeeper kryptkeeper-agent kryptkeeper-certmanager kryptkeeper-mcp)
-CMDS=(./cmd/kryptkeeper ./cmd/kryptkeeper-agent ./cmd/kryptkeeper-certmanager ./cmd/kryptkeeper-mcp)
+IDS=(kryptkeeper kryptkeeper-agent kryptkeeper-certmanager kryptkeeper-mcp kryptkeeper-scan)
+CMDS=(./cmd/kryptkeeper ./cmd/kryptkeeper-agent ./cmd/kryptkeeper-certmanager ./cmd/kryptkeeper-mcp ./cmd/kryptkeeper-scan)
 
 sha_of() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
 

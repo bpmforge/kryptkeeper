@@ -1,0 +1,10 @@
+package store
+
+import (
+	"math/rand"
+)
+
+func jitter(n int) int {
+	delay := rand.Intn(n)
+	return delay
+}

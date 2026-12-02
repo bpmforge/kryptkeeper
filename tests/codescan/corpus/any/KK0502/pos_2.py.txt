@@ -1,0 +1,2 @@
+def decrypt(c, d, n):
+    return pow(c, d, n)

@@ -1,0 +1,4 @@
+import os
+from cryptography.hazmat.primitives.ciphers import modes
+
+m = modes.CBC(os.urandom(16))

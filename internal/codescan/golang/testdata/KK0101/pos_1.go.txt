@@ -1,0 +1,10 @@
+package p
+
+import (
+	"crypto/md5"
+)
+
+func f(b []byte) {
+	h := md5.New() // want KK0101 alg=MD5
+	_ = h
+}

@@ -281,7 +281,8 @@ func (r *Runner) refresh(ctx context.Context, src Source, report *RunReport) (id
 
 // Due reports whether an enabled source should run at now.
 func Due(src Source, now time.Time) bool {
-	if !src.Enabled {
+	// A repository source is fed by uploads and has nothing to collect.
+	if !src.Enabled || src.Provider == ProviderRepository {
 		return false
 	}
 	last, err := time.Parse(time.RFC3339, src.LastRunAt)

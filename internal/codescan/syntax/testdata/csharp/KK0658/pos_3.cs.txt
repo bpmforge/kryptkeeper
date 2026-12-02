@@ -1,0 +1,7 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var dh = new ECDiffieHellmanCng(); // want KK0658 alg=ECDH
+    }
+}

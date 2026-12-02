@@ -1,0 +1,8 @@
+package demo;
+import javax.crypto.spec.SecretKeySpec;
+
+public class Demo {
+    void run() throws Exception {
+        SecretKeySpec k = new SecretKeySpec("0123456789abcdef".getBytes(), "AES"); // want KK0206 alg=AES
+    }
+}

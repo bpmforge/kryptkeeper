@@ -1,0 +1,11 @@
+package p
+
+import (
+	"crypto/des"
+	"crypto/cipher"
+)
+
+func f(k, iv, in, out []byte) {
+	b, _ := des.NewCipher(k)
+	cipher.NewCBCDecrypter(b, iv).CryptBlocks(out, in) // want KK0106 alg=DES
+}

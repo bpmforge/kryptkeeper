@@ -1,0 +1,5 @@
+# Container magic and a PFX prefix with random bodies.
+pos_1.jks jks
+pos_2.p12 p12
+neg_1.txt text
+neg_2.pem rsa-public 2048

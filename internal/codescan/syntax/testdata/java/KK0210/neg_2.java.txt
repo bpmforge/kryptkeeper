@@ -1,0 +1,9 @@
+package demo;
+import javax.net.ssl.HttpsURLConnection;
+
+public class Demo {
+    void run() throws Exception {
+        HttpsURLConnection.setDefaultHostnameVerifier(strict);
+        Predicate<String> p = (h) -> true;
+    }
+}

@@ -1,0 +1,9 @@
+package p
+
+import (
+	"crypto/rand"
+)
+
+func f(key []byte) {
+	_, _ = rand.Read(key)
+}

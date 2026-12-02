@@ -1,0 +1,5 @@
+import crypto from 'node:crypto';
+
+// MD5 in a comment: crypto.createHash('md5')
+const label: string = "md5";
+export const h = crypto.createHash('sha512').update(label).digest();

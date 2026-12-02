@@ -76,6 +76,7 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
 | U-64 | Install onto SQL Server, Remote Desktop or Exchange over WinRM | PKI admin | LAB |
 | U-65 | Fix subject components on a template for ACME under a name-constrained CA | PKI admin | - |
 | U-66 | Connect an AWS account and see what a key protects (preview) | PKI admin | EXTERNAL |
+| U-67 | Scan a repository and see its findings on the hub (preview) | AppSec engineer | CONFIG |
 
 ### U-01: Sign in and find your way around
 
@@ -940,6 +941,20 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
   5. `/data-encryption` · filter "Encryption" -> "Not encrypted" lists what needs fixing, each with its key
 - **Capture:** sources list with the new row; refresh finished; keys table; key page with the protects list; data encryption filtered
 - **States exercised:** none yet (the Crypto estate pages are not in `APP_MAP.md`; add them with the first capture run)
+
+### U-67: Scan a repository and see its findings on the hub (preview)
+
+- **Persona / role:** AppSec engineer (signs in as a PKI admin; the scanner itself runs in CI with a `code-scanner` key)
+- **Preconditions:** a hub with API key minting on (`APP_API_KEY_PEPPER`, `APP_API_KEY_AUTH_ENABLED`). An API key with role `code-scanner` and scope `code-scan:upload` (see `docs/ops/CODE_SCANNING.md`). A repository scanned and uploaded from its default branch with `kryptkeeper-scan code . --upload --hub URL`, so the hub holds findings. For the banner step, the scanned repository also holds a private key whose public key matches a certificate the hub tracks.
+- **Flags:** CONFIG (key minting and an upload from a scanner run before the capture)
+- **Steps:**
+  1. `/code` ("Code", Crypto estate group, Preview badge) -> table "Repositories" with columns Repository, Last scan, Commit, Ref, Findings and Quantum-vulnerable; an empty hub shows "No repositories scanned yet" with the upload command
+  2. `/code` · repository link in the first row · click -> the repository page
+  3. `/code/<id>` · panel "Findings" -> severity chips and a table of Severity, Rule, Finding and Location, highest severity first; each Location links to the file and line at that commit on the Git host
+  4. `/code/<id>` · alert "A private key committed in this repository matches a live certificate" · read -> the linked certificate; click it to open `/certificates/<id>`
+  5. `/code/<id>` · panels "Default-branch scans" and "Other refs" · read -> each scan with commit, ref, finding counts and a "Partial" badge where the scan did not read everything
+- **Capture:** the repository list; the repository page with findings; the committed-key banner; the scan lists
+- **States exercised:** `S-code`, `S-code-repo`
 
 ## 2. Element claim table
 

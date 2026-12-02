@@ -1,0 +1,10 @@
+// profile: cnsa-2.0
+package p
+
+import (
+	"crypto/elliptic"
+)
+
+func f() {
+	_ = elliptic.P224() // want KK0109 alg=ECDSA
+}

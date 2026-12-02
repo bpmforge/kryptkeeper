@@ -1,0 +1,10 @@
+package store
+
+import (
+	"math/rand"
+)
+
+func newSalt() int64 {
+	salt := rand.Int63()
+	return salt
+}

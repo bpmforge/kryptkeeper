@@ -1,0 +1,3 @@
+import ssl
+
+c = ssl.SSLContext(ssl.PROTOCOL_TLSv1)  # want KK0260

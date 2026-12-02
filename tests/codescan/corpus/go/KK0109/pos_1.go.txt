@@ -1,0 +1,7 @@
+package store
+
+import "crypto/dsa"
+
+func group() dsa.ParameterSizes {
+	return dsa.L1024N160
+}

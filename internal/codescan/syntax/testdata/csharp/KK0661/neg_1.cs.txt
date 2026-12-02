@@ -1,0 +1,7 @@
+using System.Net;
+
+public class Demo {
+    public void Run() {
+        ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+    }
+}

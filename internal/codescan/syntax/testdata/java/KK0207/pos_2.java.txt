@@ -1,0 +1,8 @@
+package demo;
+import java.security.spec.RSAKeyGenParameterSpec;
+
+public class Demo {
+    void run() throws Exception {
+        Object s = new RSAKeyGenParameterSpec(512, RSAKeyGenParameterSpec.F4); // want KK0207 alg=RSA bits=512
+    }
+}

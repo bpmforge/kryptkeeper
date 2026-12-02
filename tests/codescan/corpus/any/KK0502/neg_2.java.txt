@@ -1,0 +1,7 @@
+import java.math.BigInteger;
+
+class Fermat {
+    static BigInteger witness(BigInteger a, BigInteger k, BigInteger p) {
+        return a.modPow(k, p);
+    }
+}

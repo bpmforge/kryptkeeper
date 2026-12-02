@@ -1,0 +1,4 @@
+export function makeNonce(): string {
+  const nonce: string = Math.random().toString(); // want KK0612
+  return nonce;
+}

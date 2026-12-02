@@ -1,0 +1,9 @@
+package store
+
+import (
+	"crypto/x509"
+)
+
+func template() *x509.Certificate {
+	return &x509.Certificate{SignatureAlgorithm: x509.SHA1WithRSA}
+}

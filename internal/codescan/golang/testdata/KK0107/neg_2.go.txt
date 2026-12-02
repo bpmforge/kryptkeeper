@@ -1,0 +1,11 @@
+package p
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+)
+
+func f(k, iv, in []byte) {
+	b, _ := aes.NewCipher(k)
+	cipher.NewCTR(b, iv).XORKeyStream(in, in)
+}

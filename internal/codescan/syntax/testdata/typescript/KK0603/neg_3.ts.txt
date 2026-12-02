@@ -1,0 +1,2 @@
+import CryptoJS from 'crypto-js';
+export const enc = (m: string, k: string) => CryptoJS.AES.encrypt(m, k, { mode: CryptoJS.mode.CTR });

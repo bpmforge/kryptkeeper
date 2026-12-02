@@ -1,0 +1,36 @@
+package p
+
+import (
+	"crypto/aes"
+)
+
+type DRBG struct {
+	key [32]byte
+	v   [16]byte
+}
+
+func (g *DRBG) incV() {
+	for j := 15; j >= 0; j-- {
+		g.v[j]++
+	}
+}
+
+// NIST CTR_DRBG encrypts V+1, V+2, ...: counter mode, not ECB.
+func (g *DRBG) fill(x []byte) {
+	var block [16]byte
+	b, _ := aes.NewCipher(g.key[:])
+	for len(x) > 0 {
+		g.incV()
+		b.Encrypt(block[:], g.v[:])
+		x = x[16:]
+	}
+}
+
+func counter(k, out []byte) {
+	var ctr [16]byte
+	b, _ := aes.NewCipher(k)
+	for i := 0; i+16 <= len(out); i += 16 {
+		ctr[15]++
+		b.Encrypt(out[i:], ctr[:])
+	}
+}

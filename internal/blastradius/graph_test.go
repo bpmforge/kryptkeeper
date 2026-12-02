@@ -115,3 +115,28 @@ func TestCyclicDependencyDoesNotHang(t *testing.T) {
 		}
 	}
 }
+
+// W42-14: a committed private key reaches the certificate that carries its
+// public key and the services behind that certificate, and nothing else.
+func TestSimulateDisableKeyFollowsKeyToCertificateToServices(t *testing.T) {
+	g := NewGraph()
+	g.AddNode(KindKey, "code-key-1")
+	g.AddDependency(KindCert, "c1", KindKey, "code-key-1")
+	g.AddDependency(KindService, "shop.example", KindCert, "c1")
+	g.AddDependency(KindService, "pay.example", KindCert, "c1")
+	g.AddDependency(KindService, "other.example", KindCert, "c2")
+
+	imp := g.SimulateDisableKey("code-key-1")
+	if !has(imp.AffectedByKind[KindCert], "c1") || !has(imp.AffectedByKind[KindService], "shop.example") || !has(imp.AffectedByKind[KindService], "pay.example") {
+		t.Fatalf("key -> cert -> services path missing: %+v", imp.AffectedByKind)
+	}
+	if has(imp.AffectedByKind[KindCert], "c2") || has(imp.AffectedByKind[KindService], "other.example") {
+		t.Fatalf("an unrelated certificate was reached: %+v", imp.AffectedByKind)
+	}
+	if imp.Severity != "low" {
+		t.Fatalf("two services should rate low, got %q", imp.Severity)
+	}
+	if empty := g.SimulateDisableKey("code-key-1"); !g.HasNode(KindKey, "code-key-1") || empty.TotalAffected != 3 {
+		t.Fatalf("total: %+v", empty)
+	}
+}

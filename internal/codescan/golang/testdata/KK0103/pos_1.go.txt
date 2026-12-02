@@ -1,0 +1,10 @@
+package p
+
+import (
+	"crypto/hmac"
+	"crypto/md5"
+)
+
+func f(k []byte) {
+	_ = hmac.New(md5.New, k) // want KK0103 alg=MD5
+}

@@ -1,0 +1,9 @@
+package p
+
+import (
+	"crypto/aes"
+)
+
+func f() {
+	_, _ = aes.NewCipher([]byte("0123456789abcdef")) // want KK0116 alg=AES
+}

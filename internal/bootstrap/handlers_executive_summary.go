@@ -47,6 +47,9 @@ type ExecutiveSummary struct {
 	// CryptoEstate is the cloud key and data-encryption block (W41-10),
 	// scoped to the principal's tenant; omitted when nothing is inventoried.
 	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
+	// Code is the code-scan block (W42-14), scoped to the principal's tenant;
+	// omitted when no repository is connected.
+	Code *CodeSummary `json:"code,omitempty"`
 }
 
 // executiveTrendDays is the look-back window of the summary's posture trend.
@@ -234,6 +237,7 @@ func registerExecutiveSummaryHandlerWithTrend(mux *http.ServeMux, auth *Authenti
 		summary := computeExecutiveSummary(r.Context(), certs, reportScopeCAs(r.Context(), pd, cas.Items), activeFindingExceptions(r.Context(), findingExceptionStore))
 		summary.PrivilegedCredentials = buildPrivilegedCredentialsSummary(r.Context(), pd, credSources.creds, credSources.targets)
 		summary.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
+		summary.Code = codeSummaryIfWired(r.Context(), cryptoScope(pd))
 		if tenantBypass(pd) {
 			ks := summarizeKeyPQC(collectKeyInventory(r.Context()))
 			summary.KeyPQC = &ks

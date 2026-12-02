@@ -1,0 +1,10 @@
+package store
+
+import (
+	"golang.org/x/crypto/chacha20poly1305"
+)
+
+func seal(k []byte) error {
+	_, err := chacha20poly1305.New(k)
+	return err
+}

@@ -1,0 +1,128 @@
+name: Kryptkeeper code scan
+description: >-
+  Find cryptography in a repository (algorithms, key sizes, libraries, key material), report SARIF
+  and a CycloneDX CBOM, and fail on new findings at or above a severity. Runs the scanner container
+  read-only with no network unless upload is true.
+author: bpmforge
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  path:
+    description: Directory to scan, relative to the workspace.
+    default: "."
+  fail-on:
+    description: Fail on new findings at or above none, info, low, medium, high or critical.
+    default: high
+  profile:
+    description: Crypto policy profile (empty uses the repository config, then nist-2030).
+    default: ""
+  config:
+    description: Scanner config file relative to the workspace (empty uses <path>/.kryptkeeper-scan.yaml).
+    default: ""
+  baseline:
+    description: Baseline file relative to the workspace (empty uses <path>/.kryptkeeper-scan-baseline.json).
+    default: ""
+  upload:
+    description: >-
+      Send the result to a Kryptkeeper hub. Needs hub-url, and the scanner key in the
+      KRYPTKEEPER_SCAN_API_KEY environment variable of this step (set it from a secret with env:,
+      never as an input).
+    default: "false"
+  hub-url:
+    description: Hub base URL, used only when upload is true.
+    default: ""
+  default-branch:
+    description: Default branch name, so the hub can tell a default-branch scan from a branch scan.
+    default: ${{ github.event.repository.default_branch }}
+  image:
+    description: >-
+      Scanner image, pinned by digest (ghcr.io/bpmforge/kryptkeeper-scan@sha256:...). The release
+      workflow rewrites the placeholder default to the digest it published.
+    default: ghcr.io/bpmforge/kryptkeeper-scan:REPLACED_AT_RELEASE
+
+outputs:
+  sarif:
+    description: Path of the SARIF report on the runner (empty when the scan did not finish).
+    value: ${{ steps.scan.outputs.sarif }}
+  cbom:
+    description: Path of the CycloneDX CBOM on the runner (empty when the scan did not finish).
+    value: ${{ steps.scan.outputs.cbom }}
+  exit-code:
+    description: Scanner exit code. 0 clean, 1 new findings at or above fail-on, 2 usage or scan error.
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        KK_PATH: ${{ inputs.path }}
+        KK_FAIL_ON: ${{ inputs.fail-on }}
+        KK_PROFILE: ${{ inputs.profile }}
+        KK_CONFIG: ${{ inputs.config }}
+        KK_BASELINE: ${{ inputs.baseline }}
+        KK_UPLOAD: ${{ inputs.upload }}
+        KK_HUB_URL: ${{ inputs.hub-url }}
+        KK_DEFAULT_BRANCH: ${{ inputs.default-branch }}
+        KK_IMAGE: ${{ inputs.image }}
+      run: |
+        set -u
+        for v in "$KK_PATH" "$KK_CONFIG" "$KK_BASELINE"; do
+          case "/$v/" in
+            */../*) echo "::error::paths must stay inside the workspace" ; echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+        done
+        out="$RUNNER_TEMP/kk"
+        rm -rf "$out"; mkdir -p "$out"
+        args=(code "/src/$KK_PATH" --format sarif,cbom,text --output-dir /out --fail-on "$KK_FAIL_ON")
+        [ -n "$KK_PROFILE" ]  && args+=(--profile "$KK_PROFILE")
+        [ -n "$KK_CONFIG" ]   && args+=(--config "/src/$KK_CONFIG")
+        [ -n "$KK_BASELINE" ] && args+=(--baseline "/src/$KK_BASELINE")
+        docker_env=(-e GITHUB_SERVER_URL -e GITHUB_REPOSITORY -e GITHUB_SHA -e GITHUB_REF)
+        if [ "$KK_UPLOAD" = "true" ]; then
+          if [ -z "$KK_HUB_URL" ]; then echo "::error::upload needs hub-url"; echo "exit-code=2" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # Name only: docker reads the value from this step's environment, so the key is on no command line.
+          docker_env+=(-e KRYPTKEEPER_SCAN_API_KEY)
+          args+=(--upload --hub "$KK_HUB_URL")
+          [ -n "$KK_DEFAULT_BRANCH" ] && args+=(--default-branch "$KK_DEFAULT_BRANCH")
+        fi
+        set +e
+        docker run --rm --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
+          -v "$GITHUB_WORKSPACE:/src:ro" -v "$out:/out" \
+          "${docker_env[@]}" "$KK_IMAGE" "${args[@]}"
+        code=$?
+        set -e
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        [ -f "$out/kryptkeeper-scan.sarif" ] && echo "sarif=$out/kryptkeeper-scan.sarif" >> "$GITHUB_OUTPUT"
+        [ -f "$out/kryptkeeper-scan.cdx.json" ] && echo "cbom=$out/kryptkeeper-scan.cdx.json" >> "$GITHUB_OUTPUT"
+        [ -f "$out/kryptkeeper-scan.txt" ] && cat "$out/kryptkeeper-scan.txt"
+        exit 0
+
+    # GitHub code scanning. Not on self-hosted Actions servers, which have no code scanning.
+    - if: always() && steps.scan.outputs.sarif != '' && github.server_url == 'https://github.com'
+      uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
+      with:
+        sarif_file: ${{ steps.scan.outputs.sarif }}
+        category: kryptkeeper-scan
+
+    # Self-hosted Actions servers: keep the reports as a workflow artifact. v3 because v4 and later refuse
+    # to run on a server other than github.com.
+    - if: always() && steps.scan.outputs.sarif != '' && github.server_url != 'https://github.com'
+      continue-on-error: true
+      uses: actions/upload-artifact@c6a366c94c3e0affe28c06c8df20a878f24da3cf # v3.2.2
+      with:
+        name: kryptkeeper-scan
+        path: |
+          ${{ steps.scan.outputs.sarif }}
+          ${{ steps.scan.outputs.cbom }}
+
+    - if: always() && steps.scan.outputs.exit-code != '0'
+      shell: bash
+      env:
+        KK_EXIT: ${{ steps.scan.outputs.exit-code }}
+      run: |
+        echo "::error::kryptkeeper-scan exited $KK_EXIT (1 = new findings, 2 = usage or scan error)"
+        exit 1

@@ -1,0 +1,41 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Dependency rules KK0400-KK0499, interpreted by internal/codescan/deps from
+# internal/codescan/catalogue. The catalogue entry, not the rule, names the
+# replacement; the rule message is fixed text.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0401
+    code: code.dependency_deprecated
+    languages: [any]
+    severity: medium
+    confidence: high
+    title: Deprecated or unmaintained cryptographic library
+    message: A dependency is a cryptographic library the catalogue lists as deprecated or unmaintained, so security fixes are not expected.
+    guidance:
+      default: >-
+        Move to the maintained library named as the replacement in the library
+        catalogue (internal/codescan/catalogue/libraries.yaml), then re-run the scan.
+    references: []
+    patterns: []
+
+  # D-349 asks for this only where the code uses the library's key exchange or
+  # signatures. Linking a dependency to API use needs W42-04's import data, so
+  # 1.4 raises it on the catalogue purpose alone, at info, and it never fails a
+  # build.
+  - id: KK0402
+    code: code.dependency_no_pqc_path
+    languages: [any]
+    severity: info
+    confidence: medium
+    title: Cryptographic library with no post-quantum path
+    message: A dependency provides signatures or key exchange and the catalogue lists no post-quantum path for it.
+    guidance:
+      default: >-
+        Plan a migration to a library with an ML-KEM or ML-DSA path before the
+        post-quantum deadline of your profile; the catalogue source link shows the
+        library's current status.
+    references: []
+    patterns: []

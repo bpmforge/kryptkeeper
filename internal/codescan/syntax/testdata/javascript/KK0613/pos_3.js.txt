@@ -1,0 +1,2 @@
+const bcrypt = require('bcrypt');
+const h = bcrypt.hashSync(password, 8); // want KK0613

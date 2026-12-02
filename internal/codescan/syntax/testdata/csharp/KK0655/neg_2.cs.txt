@@ -1,0 +1,9 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        using var aes = Aes.Create();
+        var iv = RandomNumberGenerator.GetBytes(16);
+        aes.IV = iv;
+    }
+}

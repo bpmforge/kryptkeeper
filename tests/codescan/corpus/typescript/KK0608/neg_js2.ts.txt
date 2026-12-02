@@ -1,0 +1,2 @@
+const size = readSize();
+const pair = generateKeyPairSync('rsa', { modulusLength: size });

@@ -1,0 +1,10 @@
+package store
+
+import (
+	"golang.org/x/crypto/pbkdf2"
+	"crypto/sha1"
+)
+
+func derive(pw, salt []byte) []byte {
+	return pbkdf2.Key(pw, salt, 4096, 32, sha1.New)
+}

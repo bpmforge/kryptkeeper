@@ -9,11 +9,14 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"reflect"
 	"regexp"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -457,5 +460,49 @@ func TestWriteCBOMMatchesMarshal(t *testing.T) {
 	}
 	if !strings.Contains(func() string { var b bytes.Buffer; _ = writeCBOM(&b, empty); return b.String() }(), `"components":[]`) {
 		t.Fatal(`empty doc must serialize "components":[]`)
+	}
+}
+
+var updateCBOMGolden = flag.Bool("update", false, "rewrite internal/bootstrap/testdata/cbom_golden.json")
+
+// normalizeCBOMForGolden pins the three things a run changes: the serial
+// number, the timestamp and the key creation time. Algorithm components are
+// appended in map order, so components are sorted by bom-ref.
+func normalizeCBOMForGolden(doc cbomDocument) cbomDocument {
+	doc.SerialNumber = "urn:uuid:00000000-0000-4000-8000-000000000001"
+	doc.Metadata.Timestamp = "2026-01-02T03:04:05Z"
+	for i := range doc.Components {
+		if m := doc.Components[i].CryptoProperties; m != nil && m.RelatedCryptoMaterial != nil {
+			m.RelatedCryptoMaterial.CreationDate = "2026-01-01T00:00:00Z"
+		}
+	}
+	sort.Slice(doc.Components, func(i, j int) bool { return doc.Components[i].BOMRef < doc.Components[j].BOMRef })
+	return doc
+}
+
+// TestCBOMGolden pins the hub's exact CBOM bytes so moving the writer into
+// internal/cbom (W42-09) cannot change the export. Run with -update to rewrite.
+func TestCBOMGolden(t *testing.T) {
+	certs, keys, discovery := newCBOMFixture(t)
+	doc, err := BuildCBOM(context.Background(), certs, keys, discovery)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := writeCBOM(&buf, normalizeCBOMForGolden(doc)); err != nil {
+		t.Fatal(err)
+	}
+	const path = "testdata/cbom_golden.json"
+	if *updateCBOMGolden {
+		if err := os.WriteFile(path, buf.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read golden (run with -update): %v", err)
+	}
+	if !bytes.Equal(buf.Bytes(), want) {
+		t.Fatalf("CBOM output changed:\n got: %s\nwant: %s", buf.Bytes(), want)
 	}
 }

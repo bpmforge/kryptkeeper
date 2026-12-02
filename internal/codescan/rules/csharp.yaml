@@ -1,0 +1,366 @@
+# Copyright 2026 Kryptkeeper Authors
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# C# rules (W42-04), ids KK0650-KK0699. Matched by internal/codescan/syntax.
+# Instance rules (set_Key, set_IV, CreateEncryptor) match the property setter and method on a variable assigned
+# from the factory or constructor in the same method, so `kv.Key = "x"` on an unrelated type never fires.
+ruleset_version: "2026.12.0"
+rules:
+  - id: KK0651
+    code: code.broken_hash
+    languages: [csharp]
+    severity: medium
+    confidence: high
+    title: MD5 or SHA-1 digest
+    message: MD5 or SHA-1 is used as a digest or signature hash, and both are broken for collision resistance.
+    guidance:
+      csharp: >-
+        Use SHA256.Create() or SHA256.HashData (or SHA3_256 where the platform supports it), and
+        HashAlgorithmName.SHA256 for signatures. MD5 and SHA-1 are acceptable only for non-security
+        checksums, and then the call should carry a kryptkeeper:ignore with a reason.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-328"]
+    patterns:
+      - {call: "System.Security.Cryptography.MD5.Create", algorithm: "MD5"}
+      - {call: "System.Security.Cryptography.MD5.HashData", algorithm: "MD5"}
+      - {call: "System.Security.Cryptography.SHA1.Create", algorithm: "SHA-1"}
+      - {call: "System.Security.Cryptography.SHA1.HashData", algorithm: "SHA-1"}
+      - {new: "System.Security.Cryptography.MD5CryptoServiceProvider", algorithm: "MD5"}
+      - {new: "System.Security.Cryptography.MD5Cng", algorithm: "MD5"}
+      - {new: "System.Security.Cryptography.SHA1Managed", algorithm: "SHA-1"}
+      - {new: "System.Security.Cryptography.SHA1CryptoServiceProvider", algorithm: "SHA-1"}
+      - {new: "System.Security.Cryptography.SHA1Cng", algorithm: "SHA-1"}
+      - {call: "System.Security.Cryptography.HashAlgorithm.Create", transform: "dotnet", algorithm_arg: 0, algorithm: "MD5"}
+      - {call: "System.Security.Cryptography.CryptoConfig.CreateFromName", transform: "dotnet", algorithm_arg: 0, algorithm: "MD5"}
+      - {call: "System.Security.Cryptography.HashAlgorithm.Create", transform: "dotnet", algorithm_arg: 0, algorithm: "SHA-1"}
+      - {call: "System.Security.Cryptography.CryptoConfig.CreateFromName", transform: "dotnet", algorithm_arg: 0, algorithm: "SHA-1"}
+      - {const: "System.Security.Cryptography.HashAlgorithmName.MD5", algorithm: "MD5"}
+      - {const: "System.Security.Cryptography.HashAlgorithmName.SHA1", algorithm: "SHA-1"}
+  - id: KK0652
+    code: code.broken_cipher
+    languages: [csharp]
+    severity: high
+    confidence: high
+    title: Broken block or stream cipher
+    message: DES, 3DES or RC2 is in use and none of them is approved.
+    guidance:
+      csharp: >-
+        Use AesGcm (new AesGcm(key, tagSizeInBytes: 16)) with a fresh 12-byte nonce per message, or
+        ChaCha20Poly1305. Re-encrypt stored data under the new cipher rather than switching the code alone.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {call: "System.Security.Cryptography.DES.Create", algorithm: "DES"}
+      - {call: "System.Security.Cryptography.TripleDES.Create", algorithm: "3DES"}
+      - {call: "System.Security.Cryptography.RC2.Create", algorithm: "RC2"}
+      - {new: "System.Security.Cryptography.DESCryptoServiceProvider", algorithm: "DES"}
+      - {new: "System.Security.Cryptography.TripleDESCryptoServiceProvider", algorithm: "3DES"}
+      - {new: "System.Security.Cryptography.TripleDESCng", algorithm: "3DES"}
+      - {new: "System.Security.Cryptography.RC2CryptoServiceProvider", algorithm: "RC2"}
+      - {call: "System.Security.Cryptography.SymmetricAlgorithm.Create", transform: "dotnet", algorithm_arg: 0, algorithm: "DES"}
+      - {call: "System.Security.Cryptography.SymmetricAlgorithm.Create", transform: "dotnet", algorithm_arg: 0, algorithm: "3DES"}
+      - {call: "System.Security.Cryptography.SymmetricAlgorithm.Create", transform: "dotnet", algorithm_arg: 0, algorithm: "RC2"}
+  - id: KK0653
+    code: code.insecure_mode
+    languages: [csharp]
+    severity: high
+    confidence: high
+    title: ECB mode block encryption
+    message: A block cipher is used in ECB mode, which leaks plaintext structure.
+    guidance:
+      csharp: >-
+        Use AesGcm with a fresh nonce per message. If a Aes instance is required, set CipherMode.CBC only
+        together with an HMAC over the IV and ciphertext, and prefer an authenticated mode.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {const: "System.Security.Cryptography.CipherMode.ECB", mode: "ECB"}
+  - id: KK0654
+    code: code.insecure_mode
+    languages: [csharp]
+    severity: medium
+    confidence: medium
+    title: CBC mode without authentication
+    message: CBC encrypts without authenticating the ciphertext, so tampering goes unnoticed and padding oracles are possible.
+    guidance:
+      csharp: >-
+        Use AesGcm, which authenticates. If CBC is required for compatibility, apply HMACSHA256 over the IV
+        and ciphertext (encrypt-then-MAC) and verify it first.
+    references: ["NIST SP 800-131A Rev. 2", "CWE-327"]
+    patterns:
+      - {const: "System.Security.Cryptography.CipherMode.CBC", mode: "CBC"}
+  - id: KK0655
+    code: code.static_iv
+    languages: [csharp]
+    severity: high
+    confidence: high
+    title: Constant IV or nonce
+    message: The IV or nonce is a compile-time constant, so it repeats across messages.
+    guidance:
+      csharp: >-
+        Generate a fresh IV or nonce per message with RandomNumberGenerator.GetBytes and store it with the
+        ciphertext (Aes.GenerateIV does this for you). For AesGcm a repeated nonce under one key breaks
+        confidentiality and authenticity.
+    references: ["NIST SP 800-57 Part 1 Rev. 5", "CWE-329"]
+    patterns:
+      - {method: "System.Security.Cryptography.SymmetricAlgorithm#set_IV", literal_arg: 0}
+      - {method: "System.Security.Cryptography.SymmetricAlgorithm#CreateEncryptor", literal_arg: 1}
+      - {method: "System.Security.Cryptography.SymmetricAlgorithm#CreateDecryptor", literal_arg: 1}
+      - {method: "System.Security.Cryptography.Aes#set_IV", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Aes#CreateEncryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.Aes#CreateDecryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesManaged#set_IV", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesManaged#CreateEncryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesManaged#CreateDecryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesCryptoServiceProvider#set_IV", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCryptoServiceProvider#CreateEncryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesCryptoServiceProvider#CreateDecryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesCng#set_IV", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCng#CreateEncryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesCng#CreateDecryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.Rijndael#set_IV", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Rijndael#CreateEncryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.Rijndael#CreateDecryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.RijndaelManaged#set_IV", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RijndaelManaged#CreateEncryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.RijndaelManaged#CreateDecryptor", algorithm: "AES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.DES#set_IV", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DES#CreateEncryptor", algorithm: "DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.DES#CreateDecryptor", algorithm: "DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.DESCryptoServiceProvider#set_IV", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DESCryptoServiceProvider#CreateEncryptor", algorithm: "DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.DESCryptoServiceProvider#CreateDecryptor", algorithm: "DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.TripleDES#set_IV", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDES#CreateEncryptor", algorithm: "3DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.TripleDES#CreateDecryptor", algorithm: "3DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.TripleDESCryptoServiceProvider#set_IV", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCryptoServiceProvider#CreateEncryptor", algorithm: "3DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.TripleDESCryptoServiceProvider#CreateDecryptor", algorithm: "3DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.TripleDESCng#set_IV", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCng#CreateEncryptor", algorithm: "3DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.TripleDESCng#CreateDecryptor", algorithm: "3DES", literal_arg: 1}
+      - {method: "System.Security.Cryptography.RC2#set_IV", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2#CreateEncryptor", algorithm: "RC2", literal_arg: 1}
+      - {method: "System.Security.Cryptography.RC2#CreateDecryptor", algorithm: "RC2", literal_arg: 1}
+      - {method: "System.Security.Cryptography.RC2CryptoServiceProvider#set_IV", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2CryptoServiceProvider#CreateEncryptor", algorithm: "RC2", literal_arg: 1}
+      - {method: "System.Security.Cryptography.RC2CryptoServiceProvider#CreateDecryptor", algorithm: "RC2", literal_arg: 1}
+      - {method: "System.Security.Cryptography.AesGcm#Encrypt", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesGcm#Decrypt", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCcm#Encrypt", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCcm#Decrypt", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.ChaCha20Poly1305#Encrypt", algorithm: "ChaCha20-Poly1305", literal_arg: 0}
+      - {method: "System.Security.Cryptography.ChaCha20Poly1305#Decrypt", algorithm: "ChaCha20-Poly1305", literal_arg: 0}
+  - id: KK0656
+    code: code.hardcoded_key
+    languages: [csharp]
+    severity: high
+    confidence: high
+    title: Hard-coded key
+    message: A cryptographic key is a compile-time constant in the source.
+    guidance:
+      csharp: >-
+        Load the key from a secret manager, Azure Key Vault, KMS or HSM at run time, or let Aes.GenerateKey
+        create it. A key in source is in every clone and every build, so rotate it once it is found.
+    references: ["CWE-321", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {method: "System.Security.Cryptography.SymmetricAlgorithm#set_Key", literal_arg: 0}
+      - {method: "System.Security.Cryptography.SymmetricAlgorithm#CreateEncryptor", literal_arg: 0}
+      - {method: "System.Security.Cryptography.SymmetricAlgorithm#CreateDecryptor", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Aes#set_Key", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Aes#CreateEncryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Aes#CreateDecryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesManaged#set_Key", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesManaged#CreateEncryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesManaged#CreateDecryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCryptoServiceProvider#set_Key", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCryptoServiceProvider#CreateEncryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCryptoServiceProvider#CreateDecryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCng#set_Key", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCng#CreateEncryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.AesCng#CreateDecryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Rijndael#set_Key", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Rijndael#CreateEncryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.Rijndael#CreateDecryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RijndaelManaged#set_Key", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RijndaelManaged#CreateEncryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RijndaelManaged#CreateDecryptor", algorithm: "AES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DES#set_Key", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DES#CreateEncryptor", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DES#CreateDecryptor", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DESCryptoServiceProvider#set_Key", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DESCryptoServiceProvider#CreateEncryptor", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.DESCryptoServiceProvider#CreateDecryptor", algorithm: "DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDES#set_Key", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDES#CreateEncryptor", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDES#CreateDecryptor", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCryptoServiceProvider#set_Key", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCryptoServiceProvider#CreateEncryptor", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCryptoServiceProvider#CreateDecryptor", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCng#set_Key", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCng#CreateEncryptor", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.TripleDESCng#CreateDecryptor", algorithm: "3DES", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2#set_Key", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2#CreateEncryptor", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2#CreateDecryptor", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2CryptoServiceProvider#set_Key", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2CryptoServiceProvider#CreateEncryptor", algorithm: "RC2", literal_arg: 0}
+      - {method: "System.Security.Cryptography.RC2CryptoServiceProvider#CreateDecryptor", algorithm: "RC2", literal_arg: 0}
+      - {new: "System.Security.Cryptography.AesGcm", algorithm: "AES", literal_arg: 0}
+      - {new: "System.Security.Cryptography.AesCcm", algorithm: "AES", literal_arg: 0}
+      - {new: "System.Security.Cryptography.ChaCha20Poly1305", algorithm: "ChaCha20-Poly1305", literal_arg: 0}
+      - {new: "System.Security.Cryptography.HMACSHA1", algorithm: "HMAC", literal_arg: 0}
+      - {new: "System.Security.Cryptography.HMACSHA256", algorithm: "HMAC", literal_arg: 0}
+      - {new: "System.Security.Cryptography.HMACSHA384", algorithm: "HMAC", literal_arg: 0}
+      - {new: "System.Security.Cryptography.HMACSHA512", algorithm: "HMAC", literal_arg: 0}
+      - {new: "System.Security.Cryptography.HMACMD5", algorithm: "HMAC", literal_arg: 0}
+  - id: KK0657
+    code: code.key_below_policy
+    languages: [csharp]
+    severity: high
+    confidence: high
+    title: Key size below the policy floor
+    message: A public-key pair is generated with a size under the policy's minimum strength.
+    condition: below_floor
+    guidance:
+      csharp: >-
+        Generate at least 3072-bit RSA keys (RSA.Create(3072)), and prefer
+        ECDsa.Create(ECCurve.NamedCurves.nistP256) now. Plan the move to ML-DSA signatures per NIST IR 8547:
+        .NET 10 adds System.Security.Cryptography.MLDsa (MLDsa.GenerateKey), so check MLDsa.IsSupported on
+        your platform.
+    references: ["NIST SP 800-131A Rev. 2", "NIST SP 800-57 Part 1 Rev. 5", "CWE-326"]
+    patterns:
+      - {new: "System.Security.Cryptography.RSACryptoServiceProvider", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {new: "System.Security.Cryptography.RSACng", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {new: "System.Security.Cryptography.DSACryptoServiceProvider", algorithm: "DSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {new: "System.Security.Cryptography.DSACng", algorithm: "DSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {call: "System.Security.Cryptography.RSA.Create", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {call: "System.Security.Cryptography.DSA.Create", algorithm: "DSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {method: "System.Security.Cryptography.RSA#set_KeySize", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {method: "System.Security.Cryptography.RSACryptoServiceProvider#set_KeySize", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {method: "System.Security.Cryptography.RSACng#set_KeySize", algorithm: "RSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {method: "System.Security.Cryptography.DSA#set_KeySize", algorithm: "DSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {method: "System.Security.Cryptography.DSACryptoServiceProvider#set_KeySize", algorithm: "DSA", bits_arg: 0, int_arg: 0, below: 100000}
+      - {method: "System.Security.Cryptography.DSACng#set_KeySize", algorithm: "DSA", bits_arg: 0, int_arg: 0, below: 100000}
+  - id: KK0658
+    code: code.quantum_vulnerable
+    languages: [csharp]
+    severity: info
+    confidence: high
+    title: Quantum-vulnerable public-key algorithm
+    message: RSA, elliptic-curve, DSA or DH cryptography is used and a quantum computer breaks it.
+    condition: quantum_vulnerable
+    guidance:
+      csharp: >-
+        Inventory it and plan the move (NIST IR 8547). .NET 10 adds System.Security.Cryptography.MLKem
+        (MLKem.GenerateKey, Encapsulate, Decapsulate) and MLDsa (MLDsa.GenerateKey, SignData, VerifyData);
+        check their IsSupported property on your platform, since support comes from the system cryptographic
+        library. Until then prefer ECDsa and ECDiffieHellman over RSA for new keys.
+    references: ["NIST IR 8547", "FIPS 203", "FIPS 204"]
+    patterns:
+      - {call: "System.Security.Cryptography.RSA.Create", algorithm: "RSA"}
+      - {call: "System.Security.Cryptography.DSA.Create", algorithm: "DSA"}
+      - {call: "System.Security.Cryptography.ECDsa.Create", algorithm: "ECDSA"}
+      - {call: "System.Security.Cryptography.ECDiffieHellman.Create", algorithm: "ECDH"}
+      - {new: "System.Security.Cryptography.RSACryptoServiceProvider", algorithm: "RSA"}
+      - {new: "System.Security.Cryptography.RSACng", algorithm: "RSA"}
+      - {new: "System.Security.Cryptography.DSACryptoServiceProvider", algorithm: "DSA"}
+      - {new: "System.Security.Cryptography.DSACng", algorithm: "DSA"}
+      - {new: "System.Security.Cryptography.ECDsaCng", algorithm: "ECDSA"}
+      - {new: "System.Security.Cryptography.ECDiffieHellmanCng", algorithm: "ECDH"}
+      - {new: "System.Security.Cryptography.ECDsaOpenSsl", algorithm: "ECDSA"}
+      - {new: "System.Security.Cryptography.ECDiffieHellmanOpenSsl", algorithm: "ECDH"}
+  - id: KK0659
+    code: code.tls_verify_disabled
+    languages: [csharp]
+    severity: high
+    confidence: high
+    title: TLS certificate verification disabled
+    message: HttpClientHandler.DangerousAcceptAnyServerCertificateValidator accepts every server certificate.
+    guidance:
+      csharp: >-
+        Remove the validator. Trust a private CA by adding it to the machine store or by checking the chain
+        against a pinned X509Chain with a custom root, and keep SslPolicyErrors.None as the only accepted
+        result.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {const: "System.Net.Http.HttpClientHandler.DangerousAcceptAnyServerCertificateValidator"}
+  - id: KK0660
+    code: code.tls_verify_disabled
+    languages: [csharp]
+    severity: high
+    confidence: medium
+    title: Certificate validation callback accepts every certificate
+    message: A certificate validation callback with four parameters only returns true, so any certificate is accepted.
+    guidance:
+      csharp: >-
+        Remove the callback, or check SslPolicyErrors and the chain: return errors == SslPolicyErrors.None,
+        or validate the chain against a pinned CA.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {call: "$synthetic.csharp.trust_all_callback"}
+  - id: KK0661
+    code: code.tls_verify_disabled
+    languages: [csharp]
+    severity: medium
+    confidence: medium
+    title: Process-wide certificate validation callback
+    message: ServicePointManager.ServerCertificateValidationCallback replaces certificate validation for every connection in the process.
+    guidance:
+      csharp: >-
+        Scope the check to one client: HttpClientHandler.ServerCertificateCustomValidationCallback or
+        SslClientAuthenticationOptions.RemoteCertificateValidationCallback, and have it return false unless
+        the chain and host name are valid.
+    references: ["CWE-295", "NIST SP 800-52 Rev. 2"]
+    patterns:
+      - {field: "System.Net.ServicePointManager.ServerCertificateValidationCallback"}
+  - id: KK0662
+    code: code.tls_old_version
+    languages: [csharp]
+    severity: medium
+    confidence: high
+    title: Deprecated SSL or TLS protocol
+    message: SSL 2.0, SSL 3.0, TLS 1.0 or TLS 1.1 is selected, and all four are deprecated.
+    guidance:
+      csharp: >-
+        Use SslProtocols.Tls12 | SslProtocols.Tls13, or SslProtocols.None to let the operating system
+        choose. Remove ServicePointManager.SecurityProtocol assignments that name an older version.
+    references: ["NIST SP 800-52 Rev. 2", "CWE-326"]
+    patterns:
+      - {const: "System.Security.Authentication.SslProtocols.Ssl2"}
+      - {const: "System.Security.Authentication.SslProtocols.Ssl3"}
+      - {const: "System.Security.Authentication.SslProtocols.Tls"}
+      - {const: "System.Security.Authentication.SslProtocols.Tls11"}
+      - {const: "System.Net.SecurityProtocolType.Ssl3"}
+      - {const: "System.Net.SecurityProtocolType.Tls"}
+      - {const: "System.Net.SecurityProtocolType.Tls11"}
+  - id: KK0663
+    code: code.insecure_random
+    languages: [csharp]
+    severity: high
+    confidence: medium
+    title: Non-cryptographic random for secret material
+    message: System.Random fills a key, IV, nonce, salt, token or secret, and its output is predictable.
+    guidance:
+      csharp: >-
+        Use RandomNumberGenerator.GetBytes or RandomNumberGenerator.GetInt32 for all secret material.
+        System.Random is for simulation and tests only.
+    references: ["CWE-338", "NIST SP 800-57 Part 1 Rev. 5"]
+    patterns:
+      - {new: "System.Random", assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {method: "System.Random#Next*", assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+      - {call: "System.Random.Shared.Next*", assign_to: "(?i)(keys?|ivs?|nonces?|salts?|tokens?|secrets?)"}
+  - id: KK0664
+    code: code.weak_kdf
+    languages: [csharp]
+    severity: medium
+    confidence: high
+    title: Password hash work factor too low
+    message: PBKDF2 runs fewer iterations than the current minimum for password hashing.
+    guidance:
+      csharp: >-
+        Use at least 600000 iterations of PBKDF2-HMAC-SHA-256 (Rfc2898DeriveBytes.Pbkdf2 with
+        HashAlgorithmName.SHA256), or move to Argon2id. ASP.NET Core Identity's PasswordHasher already uses
+        a current count.
+    references: ["NIST SP 800-132", "CWE-916"]
+    patterns:
+      - {new: "System.Security.Cryptography.Rfc2898DeriveBytes", algorithm: "PBKDF2", int_arg: 2, below: 600000}
+      - {call: "System.Security.Cryptography.Rfc2898DeriveBytes.Pbkdf2", algorithm: "PBKDF2", int_arg: 2, below: 600000}

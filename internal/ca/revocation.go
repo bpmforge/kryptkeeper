@@ -13,6 +13,8 @@ import (
 	"math/big"
 	"sync"
 	"time"
+
+	"kryptkeeper/internal/spki"
 )
 
 // RevocationPointersForSerialFunc is RevocationPointersFunc that also sees the
@@ -207,6 +209,7 @@ func (s *DBRevocationStore) insertRevokedCertificate(serial *big.Int, caID strin
 	if source == "" {
 		source = "acme"
 	}
+	spkiHash := spki.FromCertificatePEM(meta.CertPEM)
 	sanArg, ekuArg, kuArg := textArrayArg(s.isPostgres, meta.SubjectAltNames), textArrayArg(s.isPostgres, meta.ExtendedKeyUsage), textArrayArg(s.isPostgres, meta.KeyUsage)
 
 	var query string
@@ -216,8 +219,8 @@ func (s *DBRevocationStore) insertRevokedCertificate(serial *big.Int, caID strin
 		     issuer_dn, issuer_cn, ca_id, valid_from, valid_until,
 		     public_key_algorithm, key_size_bits, signature_algorithm,
 		     extended_key_usage, key_usage, renewal_status, source,
-		     raw_cert_b64, revoked_at, revocation_reason, created_at, updated_at)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'revoked',$16,$17,$18,$19,$20,$21)
+		     raw_cert_b64, revoked_at, revocation_reason, created_at, updated_at, spki_sha256)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'revoked',$16,$17,$18,$19,$20,$21,$22)
 		ON CONFLICT (fingerprint_sha256) DO NOTHING`
 	} else {
 		query = `INSERT OR IGNORE INTO certificates
@@ -225,8 +228,8 @@ func (s *DBRevocationStore) insertRevokedCertificate(serial *big.Int, caID strin
 		     issuer_dn, issuer_cn, ca_id, valid_from, valid_until,
 		     public_key_algorithm, key_size_bits, signature_algorithm,
 		     extended_key_usage, key_usage, renewal_status, source,
-		     raw_cert_b64, revoked_at, revocation_reason, created_at, updated_at)
-		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'revoked',?,?,?,?,?,?)`
+		     raw_cert_b64, revoked_at, revocation_reason, created_at, updated_at, spki_sha256)
+		VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'revoked',?,?,?,?,?,?,?)`
 	}
 	result, err := s.db.Exec(query,
 		meta.FingerprintSHA256, serial.String(), meta.SubjectDN, meta.CommonName, sanArg,
@@ -234,6 +237,7 @@ func (s *DBRevocationStore) insertRevokedCertificate(serial *big.Int, caID strin
 		meta.PublicKeyAlgorithm, meta.KeySizeBits, meta.SignatureAlgorithm,
 		ekuArg, kuArg, source,
 		string(meta.CertPEM), revokedAt, reasonCode, now, now,
+		sql.NullString{String: spkiHash, Valid: spkiHash != ""}, // NULL when unparseable: "not matched", never a false match (W42-11)
 	)
 	if err != nil {
 		return fmt.Errorf("revoke: insert certificates row: %w", err)

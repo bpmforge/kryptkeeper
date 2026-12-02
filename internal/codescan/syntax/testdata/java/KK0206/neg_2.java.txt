@@ -1,0 +1,8 @@
+package demo;
+import javax.crypto.spec.SecretKeySpec;
+
+public class Demo {
+    void run() throws Exception {
+        SecretKeySpec k = new SecretKeySpec(System.getenv("K").getBytes(), "AES");
+    }
+}

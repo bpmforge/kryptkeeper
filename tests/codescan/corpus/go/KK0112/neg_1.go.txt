@@ -1,0 +1,11 @@
+package store
+
+import (
+	"crypto/rand"
+)
+
+func newToken() ([]byte, error) {
+	token := make([]byte, 32)
+	_, err := rand.Read(token)
+	return token, err
+}

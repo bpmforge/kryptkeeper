@@ -190,13 +190,23 @@ func TestAuditRouteMatrix(t *testing.T) {
 	dataDir := t.TempDir()
 	t.Setenv("KRYPTKEEPER_DATA_DIR", dataDir)
 
-	audit := &matrixAudit{}
-	auth := NewAuthenticatorFromEnv()
+	gate, audit, adminTok, viewerTok, _ := newMatrixHarness(t)
+	runAuditRouteMatrix(t, gate, audit, adminTok, viewerTok)
+}
+
+// newMatrixHarness builds the real mux behind the write gate, the way the
+// audit matrix and the code-scanner scope proof (W42-12) both need it. The
+// caller sets the environment first. The last return is the authenticator, so
+// a test can mint more keys.
+func newMatrixHarness(t *testing.T) (gate http.Handler, audit *matrixAudit, adminTok, viewerTok string, auth *Authenticator) {
+	t.Helper()
+	audit = &matrixAudit{}
+	auth = NewAuthenticatorFromEnv()
 	_, adminTok, err := auth.CreateAPIKey("matrix-admin", "matrix-admin", "pki-admin", []string{"*"}, "", "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, viewerTok, err := auth.CreateAPIKey("matrix-viewer", "matrix-viewer", "viewer", []string{}, "", "", time.Now())
+	_, viewerTok, err = auth.CreateAPIKey("matrix-viewer", "matrix-viewer", "viewer", []string{}, "", "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -272,8 +282,12 @@ func TestAuditRouteMatrix(t *testing.T) {
 	chatopsIDs := chatopsSQLStore(db, sqlitePlaceholder)
 	RegisterChatopsHandlers(mux, auth, chatopsIDs, audit)
 	RegisterChatopsTeamsHandlers(mux, chatopsUserProvider(auth), audit, chatopsIDs, nil, nil)
-	gate := withWriteAuthorization(mux, auth, NewCustomRoleStoreFromEnv(), audit)
+	gate = withWriteAuthorization(mux, auth, NewCustomRoleStoreFromEnv(), audit)
+	return gate, audit, adminTok, viewerTok, auth
+}
 
+func runAuditRouteMatrix(t *testing.T, gate http.Handler, audit *matrixAudit, adminTok, viewerTok string) {
+	t.Helper()
 	param := regexp.MustCompile(`\{[^}]+\}`)
 	probe := func(op matrixOp, tok, body string) (code int, rows []AuditEntry, panicked any) {
 		path := "/api/v1" + param.ReplaceAllString(op.tmpl, "matrix-x")

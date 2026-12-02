@@ -1,0 +1,8 @@
+using System.Security.Cryptography;
+
+public class Demo {
+    public void Run(byte[] data, byte[] key) {
+        var aes = Aes.Create();
+        aes.Key = Convert.FromBase64String("c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0"); // want KK0656
+    }
+}

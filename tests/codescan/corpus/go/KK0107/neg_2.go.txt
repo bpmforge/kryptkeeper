@@ -1,0 +1,15 @@
+package store
+
+import (
+	"crypto/cipher"
+	"crypto/rand"
+)
+
+func cfb(b cipher.Block, pt []byte) ([]byte, error) {
+	iv := make([]byte, 16)
+	if _, err := rand.Read(iv); err != nil {
+		return nil, err
+	}
+	cipher.NewCFBEncrypter(b, iv).XORKeyStream(pt, pt)
+	return iv, nil
+}
