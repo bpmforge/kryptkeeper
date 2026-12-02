@@ -22,7 +22,7 @@ The `Ref` column is our internal ticket or decision number, so you can ask about
 name. This page is updated in the same change that defers anything new
 (see [ROADMAP_PROCESS.md](ROADMAP_PROCESS.md)).
 
-Last updated: 2026-12-01.
+Last updated: 2026-12-02.
 
 ## Windows and application installs
 
@@ -125,10 +125,18 @@ proven against real systems.
 | Code scanning template proven on GitLab | The GitHub and the self-hosted forge actions are proven on our own CI. The GitLab template follows GitLab's documentation; a live run needs a GitLab.com account. | Needs an account | W42-15 |
 | Scan compiled binaries for cryptography | Binaries without source are out of scope for the source scanner. | Later | W42-00 |
 | Disk, database and secret-manager encryption on hosts | Shows whether disks are encrypted and how (LUKS, BitLocker, FileVault), database encryption keys, Kubernetes secret encryption, and the age and rotation of entries in Vault, OpenBao and cloud secret managers. Never reads a secret value. | 1.5 | D-333 |
-| Bluetooth pairing strength on managed Linux hosts | Reports how each bonded Bluetooth device was paired and how strong the stored key is. Experimental, Linux first. Devices that are merely nearby are not audited. | 1.5 | D-336 |
+| Bluetooth pairing strength on managed Linux hosts | Reports how each bonded Bluetooth device was paired (legacy, Just Works or Secure Connections, and debug keys) and how strong the stored key is, plus whether the adapter allows weak pairing. Experimental, Linux agent only, turned on per host. Never reads a key value, a device name or a full device address. Devices that are merely nearby are not audited. | 1.5 | W43, D-336 |
 | Act on a finding from Kryptkeeper | Propose a key rotation or a re-encryption with a stronger key and have a second person approve it. Until then Kryptkeeper reports and you make the change in your cloud or secret manager. | 2.0 | D-334 |
 | Scan connected repositories on a schedule from the hub | Connect a Git provider and have the hub scan repositories for you, as an alternative to running the scanner in your pipeline. | 2.0 | D-335 |
-| See which automation accounts are over-privileged | Lists every account Kryptkeeper uses to reach your systems with its privilege level, age and last rotation, flags standing super-admin and never-rotated accounts, and shows the smallest access each managed certificate or key needs. A privileged account used for the first scan can be set to expire from Kryptkeeper's store. | 1.5 | D-341 |
+| See which automation accounts are over-privileged | Lists every account Kryptkeeper uses to reach your systems with its privilege on each host, the certificates and keys it reaches, the age of its secret and its last use. Flags standing super-admin, never-rotated and unused accounts, and writes a privilege reduction plan with the smallest access each item needs. A privileged account used for the first scan can be set to expire from Kryptkeeper's store. | 1.5 | W43, D-341 |
+| Bluetooth pairing strength without the agent | 1.5 reads bond records through the agent. Reading them over SSH would need a new verb in the privilege helper, which changes its pinned hash for every install. | Later | D-352 |
+| Bluetooth pairing strength on Windows and macOS | Both keep less about each bond than BlueZ does, and which pairing facts they expose has not been checked on real machines yet. | Later | D-352 |
+| Measure the key size of a classic Bluetooth link | Classic bonds store no key size. Measuring it needs a live connection and a raw controller command. | Later | D-354 |
+| Audit nearby Bluetooth devices | Advertising says nothing about pairing strength and collects personal devices. If added, it is off unless a tenant admin turns it on. | Later | D-336 |
+| Bluetooth Mesh and Matter device certificates | Mesh certificate-based provisioning and Matter commissioning use X.509 device certificates, a natural fit for Kryptkeeper's CA side. | Later | W43-00 |
+| Least-privilege plan proven on Windows | The 1.5 plan writes Windows guidance (a JEA endpoint, key ACLs, a group managed service account) that is not yet proven in a lab. It is proven when Kryptkeeper applies it. | 2.0 | D-356 |
+| Secret age for accounts held in a PAM plugin | Vault and OpenBao report when a secret last changed; CyberArk and Delinea plugins do not report it yet, so the age shows as unknown. | Later | D-358 |
+| Check a cloud account's attached permissions | The plan shows the read-only policy each cloud source needs. Comparing it with what the role really has needs extra read permissions on the cloud account. | Later | D-356 |
 | Step down to least-privilege accounts and rotate them | After a first scan with a privileged account, hand each certificate and key to a narrow account, verify a renewal with it, and retire the privileged one. Rotate stored passwords and SSH keys on a schedule. Each change is approved by a second person. Kryptkeeper stores only its own automation accounts and is not a general password vault. | 2.0 | D-341 |
 | Find old unencrypted objects inside a bucket | The inventory reports a bucket's default encryption, not the state of each object written before the default changed. Needs an import of the provider's own inventory report. | Later | W41-00 |
 | Classify how sensitive the data behind a key is | Kryptkeeper reports the key and the resource. It does not inspect the data, and it takes cloud tags only as hints. | Not planned | W41-00 |
