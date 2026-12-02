@@ -8,6 +8,19 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-02
+
+Release notes: [docs/release/RELEASE_NOTES_v1.5.0.md](docs/release/RELEASE_NOTES_v1.5.0.md).
+
+### Added
+
+- Automation accounts report (preview): every account Kryptkeeper uses, with its observed privilege on each host, what it reaches, secret age and last use; account findings (standing super-user, never rotated, unused, orphaned, long-lived cloud key, broader than needed, bootstrap not disabled); a read-only privilege reduction plan stored as SHA-256 snapshots with JSON, CSV and Markdown export; bootstrap credentials that expire from the hub's store; MCP `list_automation_accounts` and `get_privilege_plan`.
+- Bluetooth pairing strength (preview, experimental, Linux agent opt-in): bond records and adapter settings read by a root half behind one sudoers line, devices named only by a salted HMAC reference, a Bluetooth page, `bt.*` findings and `radio_link` crypto assets.
+
+### Changed
+
+- Migrations 000397 to 000400 add the radio-link asset kinds, credential and target access facts, privilege plan snapshots and findings on credentials. New permission `credential.list`.
+
 ## [1.4.0] - 2026-12-02
 
 Release notes: [docs/release/RELEASE_NOTES_v1.4.0.md](docs/release/RELEASE_NOTES_v1.4.0.md).
