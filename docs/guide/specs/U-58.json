@@ -175,7 +175,7 @@
         },
         "boundingBox": {
           "x": 265,
-          "y": 678,
+          "y": 550,
           "w": 130,
           "h": 44
         }
@@ -209,7 +209,7 @@
   ],
   "flags": "CONFIG + EXTERNAL (SIEM forwarding is configured by hub env; see U-58b)",
   "lastRun": {
-    "at": "2026-10-18T12:47:54.559Z",
+    "at": "2026-12-01T17:22:30.256Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

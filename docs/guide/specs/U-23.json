@@ -322,7 +322,7 @@
         },
         "boundingBox": {
           "x": 278,
-          "y": 569,
+          "y": 442,
           "w": 16,
           "h": 16
         }
@@ -388,7 +388,7 @@
   ],
   "flags": "DESTRUCTIVE (run on a throwaway hub; disposable seeded service certificates)",
   "lastRun": {
-    "at": "2026-10-18T12:50:20.685Z",
+    "at": "2026-12-01T17:24:56.878Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

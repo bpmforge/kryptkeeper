@@ -292,7 +292,7 @@
           "deviceScaleFactor": 1
         },
         "boundingBox": {
-          "x": 695,
+          "x": 693,
           "y": 451,
           "w": 76,
           "h": 44
@@ -439,7 +439,7 @@
   ],
   "flags": "LAB (certbot/lego run on a client host is not captured; hub UI steps only)",
   "lastRun": {
-    "at": "2026-10-18T12:43:18.654Z",
+    "at": "2026-12-01T17:17:56.701Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

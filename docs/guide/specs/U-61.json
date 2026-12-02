@@ -225,7 +225,7 @@
       "target": {
         "label": "Vault server CA certificate"
       },
-      "value": "-----BEGIN CERTIFICATE-----\nMIIBszCCAVqgAwIBAgIUVjVbiOznt92dRqnjj3wCKtjv0FowCgYIKoZIzj0EAwIw\nFzEVMBMGA1UEAxMMVmF1bHQgRGV2IENBMB4XDTI2MTAyNzEyMTk1MloXDTM2MTAy\nNDEyMjA1MlowFzEVMBMGA1UEAxMMVmF1bHQgRGV2IENBMFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAEpBy6alwDQ5ByJNVZvvvTbHq5pxHlE90dx/UNC2x/e3iEAJAd\nHJhCAqLt9Ob6YPuDZP18NqiZ2tOzCUiK328KoaOBgzCBgDAOBgNVHQ8BAf8EBAMC\nAgQwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA8GA1UdEwEB/wQFMAMB\nAf8wHQYDVR0OBBYEFMQD2PfewPvla84SeqD2PHSUB9b/MB8GA1UdIwQYMBaAFMQD\n2PfewPvla84SeqD2PHSUB9b/MAoGCCqGSM49BAMCA0cAMEQCIFgZZ9yPRspvEDnM\nM2OhDr9QvFUbLPiiK8fhbKbYP1MuAiA19V7gJWh9qivKzwfUDMdANUnjoEasvE5g\nn3Ct956cKg==\n-----END CERTIFICATE-----",
+      "value": "-----BEGIN CERTIFICATE-----\nMIIBtTCCAVqgAwIBAgIUYmOJCy9UP8wwodNdL6NhGsE5VmAwCgYIKoZIzj0EAwIw\nFzEVMBMGA1UEAxMMVmF1bHQgRGV2IENBMB4XDTI2MTIwMTE3MzcxN1oXDTM2MTEy\nODE3MzgxN1owFzEVMBMGA1UEAxMMVmF1bHQgRGV2IENBMFkwEwYHKoZIzj0CAQYI\nKoZIzj0DAQcDQgAEUlf2z5RUwWXX96EMzMOKFOydRLdVk71zTiRK9mzUccKIOoRh\nQKni/Rxsh52EEqIJtawSWm6Emkw1T19nT5e15qOBgzCBgDAOBgNVHQ8BAf8EBAMC\nAgQwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA8GA1UdEwEB/wQFMAMB\nAf8wHQYDVR0OBBYEFBib6GiN+ZQzKwq1N123/JHka+Q/MB8GA1UdIwQYMBaAFBib\n6GiN+ZQzKwq1N123/JHka+Q/MAoGCCqGSM49BAMCA0kAMEYCIQCcr0CkjyQU7YHK\nS+TqbTmMuAIcOQaZLTt7+6OdcjBL3QIhAOiXNfAjsj3YhPV4NflsCZnpmSqbhVG9\niUGxf8P+DKIq\n-----END CERTIFICATE-----",
       "caption": "Paste the Vault server CA certificate",
       "slug": "vault-server-ca",
       "n": 8,
@@ -446,7 +446,7 @@
       "target": {
         "label": "Trust PEM"
       },
-      "value": "-----BEGIN CERTIFICATE-----\nMIIDLTCCAhWgAwIBAgIUFzCr493pHSUDyZF3hK2o4HNtGCQwDQYJKoZIhvcNAQEL\nBQAwHjEcMBoGA1UEAxMTQWNtZSBWYXVsdCBQS0kgUm9vdDAeFw0yNjEwMjcxMjIw\nMjNaFw0yNzEwMjcxMjIwNTNaMB4xHDAaBgNVBAMTE0FjbWUgVmF1bHQgUEtJIFJv\nb3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQC8yEr0VYUQx5rqK4BZ\nt81RFbFpGiYlR/y+YpNH2yqBrUk9bxkD2YVrKFgyBRbRYwaq2qnWOWL/dkjUMrod\nWY9/Jo/KSjo10heztMDkjSJHMl8+vEygA4Ev+OrBJRYyiGvtmEykGdjN6KspZjY9\nNcSW5d9+R1sIjO+4X3QJ6Mm8gsZhRqaSodaMsHS/OJdrBwEKi/aCZGCUOg3q1fy0\nGAJZGX1ZZSGo0txi+v6u9ZJJtl5iVBSPymPDa1pqnXR8UV77GhxPo2z6ZEosC9Sb\nz320+t5FWJqgpWR99Rh6mm1hY/fnfY6mO+v8YKKe9Fr7jF43PEy0yYhdH/mAYqBi\nwsk7AgMBAAGjYzBhMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8EBTADAQH/MB0G\nA1UdDgQWBBTSWdg7CzHBOo7eGVvN70XhPrS+QjAfBgNVHSMEGDAWgBTSWdg7CzHB\nOo7eGVvN70XhPrS+QjANBgkqhkiG9w0BAQsFAAOCAQEAQ5AgMab7fgFqSg/iJNih\nC9hafhvlwZho40BQWiLKoIXV2e3MZcSGqHxBSUQWsc0ewBBdR7kHTSltjF6ZSNro\nopgYabwNU7ISqBzPZFaQ3qIY/bGqzFLt8WUcE3aXS9myMBdmGI0uYj8zPY6PBw77\nM5DgOWiQHKMgW7+gFCdWLkVcLbtsUxZhEyw+I9591MntVpOmR+mHapZ70JKwDtQX\nLoCivrhOUJFc9le+HLQSxmrMV9rrGmqbORrFZNQEgHGGWSwNGvTqCGDOn/+pvltW\no2tJJGnFpDQgp9CoFJpAkWzeSKI7gCivTXwc5/y9AaiPtgvH1lvNAAPouuuLfxGn\nCg==\n-----END CERTIFICATE-----",
+      "value": "-----BEGIN CERTIFICATE-----\nMIIDLTCCAhWgAwIBAgIUUYuw3rjvR9BAgQQzaaQtmZkfC0UwDQYJKoZIhvcNAQEL\nBQAwHjEcMBoGA1UEAxMTQWNtZSBWYXVsdCBQS0kgUm9vdDAeFw0yNjEyMDExNzM4\nMDNaFw0zNjExMjgxNzM4MzNaMB4xHDAaBgNVBAMTE0FjbWUgVmF1bHQgUEtJIFJv\nb3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDFPJKWjVdtXw3p/vld\n6Yk0hse8R7yNLiTAqOelvEsh5Yei/FM0taWFWY+Sy0Q5lyERQFZD08rQYIPkFOMO\nNOwsx64wM89nCopOuAvcoZTeiWTv+lDVh9dpLEnPR5ZDoshs4/b0CFyANN01OeW5\n2IVoShg81RwfxDvHLNIkzhFigPcCKnO//yiFVMChiiG+YiCYxCz2x2AjYlY7Tg7M\nv4vlqQKu/emt8ePTs4STlXUw6nuEYl+ZLKnZO8j3Z983Dlg8pJn4yrvdUopFnT4c\nKwNNwhqsBKAFVmAB742RvJm0NCfN/ZXY7ewspA8yuS31ksRfYiqrGIkL1tn9jtVp\nJbDFAgMBAAGjYzBhMA4GA1UdDwEB/wQEAwIBBjAPBgNVHRMBAf8EBTADAQH/MB0G\nA1UdDgQWBBT/tM0szvATtLCX6MJL9wJhq77CFDAfBgNVHSMEGDAWgBT/tM0szvAT\ntLCX6MJL9wJhq77CFDANBgkqhkiG9w0BAQsFAAOCAQEAE616Z9mmeGl+H2hwNlZs\ndN7SA2gYA/wA2VjKB1WzX6VNGopNrc6Vn+Y3GPAai3uwZid3v4g4PKwUHDiYo8CB\ngMvteY9PaJjNbng8Y3wYfpCEXbPT5OCAyj+Cr2z/C/n0Fxi1eCDcU6tFNC4T+q83\n9+yGcgLbAIMvc9/N/0OdZlKHREcNXMaeMzJxck3ZGjIyNVbukRWdVtBNZJq18U37\nW16RlkJBw9sHu76hnMfG5K/qL61mCgb/KUqlZhGR6x8m+nAoJjHhYk5+neWnKabq\ng1tHpv9AwQqlu24i1eRIoHjO1d6tE8jpllk1msFPkRcE03ac7WjOYL6JHqRJ0O3x\nUQ==\n-----END CERTIFICATE-----",
       "caption": "Paste the Vault root as the trust PEM",
       "slug": "external-ca-trust",
       "n": 15,
@@ -521,16 +521,16 @@
         },
         "boundingBox": {
           "x": 282,
-          "y": 788,
-          "w": 654,
+          "y": 628,
+          "w": 662,
           "h": 20
         }
       }
     }
   ],
   "lastRun": {
-    "at": "2026-10-27T12:21:45.275Z",
-    "base": "http://127.0.0.1:14310",
+    "at": "2026-12-01T17:39:02.467Z",
+    "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
     "task": "U-61",
@@ -541,5 +541,22 @@
     "retries": 0,
     "errors": [],
     "finalUrl": "/inbox"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-61/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
   }
 }

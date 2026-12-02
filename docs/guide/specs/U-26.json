@@ -124,7 +124,7 @@
     }
   ],
   "lastRun": {
-    "at": "2026-10-18T12:42:56.642Z",
+    "at": "2026-12-01T17:17:35.237Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
@@ -135,7 +135,7 @@
     "blocked": 0,
     "retries": 0,
     "errors": [],
-    "finalUrl": "/discovery/endpoints/ep-0950954b7ebfe2e1"
+    "finalUrl": "/discovery/endpoints/ep-2a9a4151a575a287"
   },
   "finals": {
     "dark-1440": {

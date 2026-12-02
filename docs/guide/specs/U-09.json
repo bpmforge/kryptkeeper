@@ -283,7 +283,7 @@
   ],
   "flags": "MULTI-USER (approvers alice and bob sign in separately: U-09b, U-09c)",
   "lastRun": {
-    "at": "2026-10-18T12:46:47.412Z",
+    "at": "2026-12-01T17:21:22.850Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

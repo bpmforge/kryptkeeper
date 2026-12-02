@@ -311,7 +311,7 @@
         },
         "boundingBox": {
           "x": 266,
-          "y": 604,
+          "y": 498,
           "w": 587,
           "h": 47
         }
@@ -319,8 +319,8 @@
     }
   ],
   "lastRun": {
-    "at": "2026-11-19T18:07:11.464Z",
-    "base": "http://127.0.0.1:14465",
+    "at": "2026-12-01T17:37:52.007Z",
+    "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
     "task": "U-65",
@@ -331,5 +331,22 @@
     "retries": 0,
     "errors": [],
     "finalUrl": "/templates"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-65/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
   }
 }

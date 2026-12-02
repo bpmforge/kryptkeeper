@@ -409,8 +409,8 @@
     }
   ],
   "lastRun": {
-    "at": "2026-10-27T12:16:05.271Z",
-    "base": "http://127.0.0.1:14310",
+    "at": "2026-12-01T17:37:09.135Z",
+    "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
     "task": "U-63",
@@ -421,22 +421,5 @@
     "retries": 0,
     "errors": [],
     "finalUrl": "/reports/pqc-migration"
-  },
-  "finals": {
-    "dark-1440": {
-      "file": "docs/guide/screenshots/U-63/final-dark-1440.png",
-      "annotated": null,
-      "gates": {
-        "A": "PASS",
-        "B": "PASS",
-        "C": "PASS",
-        "attempts": 1
-      },
-      "viewport": {
-        "width": 1440,
-        "height": 900,
-        "deviceScaleFactor": 1
-      }
-    }
   }
 }

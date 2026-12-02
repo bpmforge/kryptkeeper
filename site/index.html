@@ -59,7 +59,7 @@
   <figure class="hero-demo">
   <div class="frame">
     <div class="bar"><i></i><i></i><i></i><span>localhost:3000 · the five-minute demo</span></div>
-    <video src="/media/demo-tour.mp4" poster="/media/demo-tour-poster.webp" width="1280" height="800" muted loop playsinline controls preload="metadata" data-autoplay aria-label="A 22-second silent tour of the seeded demo: the dashboard, the certificate list filtered to expired, the discovery scan, and the PQC migration report."></video>
+    <video src="/media/demo-tour.mp4" poster="/media/demo-tour-poster.webp" width="1280" height="800" muted loop playsinline controls preload="metadata" data-autoplay aria-label="A 25-second silent tour of the seeded demo: the dashboard, the certificate list filtered to expired, the discovery scan, and the PQC migration report."></video>
   </div>
   <figcaption class="muted">Recorded from the <a href="/try/">five-minute demo</a> on a running hub: two CAs, 40 sample certificates and two scanned servers. Nothing here is a mock-up.</figcaption>
   </figure>
@@ -230,19 +230,21 @@ docker compose up -d</pre>
   </div>
   <!-- proof:start -->
 <ul class="proof-stats" aria-label="Lab records by result">
-  <li><span class="pill pass">Pass</span> <b>12</b> real</li>
+  <li><span class="pill pass">Pass</span> <b>13</b> real</li>
   <li><span class="pill partial">Partial</span> <b>2</b> real</li>
-  <li><span class="pill mock">Mock pass</span> <b>3</b> mocks only</li>
+  <li><span class="pill mock">Mock pass</span> <b>5</b> mocks only</li>
 </ul>
-<p class="proof-stats-text"><b>Real systems: 12 pass, 2 partial. Mocks only: 3.</b> 1 record includes failed checks.</p>
+<p class="proof-stats-text"><b>Real systems: 13 pass, 2 partial. Mocks only: 5.</b> 1 record includes failed checks.</p>
 <ul class="proof-headlines">
+<li><span class="pill mock">Mock pass</span> <span><a href="/proof/#crypto-posture-aws">Cloud key and data-encryption inventory on AWS's own emulator</a> <span class="pill against">Stand-ins only</span> <span class="muted">2026-12-01 · 7 of 7 checks</span></span></li>
+<li><span class="pill mock">Mock pass</span> <span><a href="/proof/#aws-emulator">AWS KMS, BYOK import, Private CA and ACM inventory against AWS's own emulator</a> <span class="pill against">Stand-ins only</span> <span class="muted">2026-11-18 · 5 harnesses pass on AWS's emulator; 2 product bugs found and fixed in 1.2.1</span></span></li>
+<li><span class="pill pass">Pass</span> <span><a href="/proof/#day-one-estate">Fresh VM to a verified certificate estate, following the docs</a> <span class="muted">2026-10-28 · 19m 24s from VM creation to verified estate; 29 of 29 certificates counted</span></span></li>
 <li><span class="pill partial">Partial</span> <span><a href="/proof/#regression-1-1">Release 1.1.0 lab regression sweep</a> <span class="muted">2026-10-26 · smoke 446/446 · 16 areas: 13 pass, 1 partial, 2 fail</span></span></li>
 <li><span class="pill pass">Pass</span> <span><a href="/proof/#release-1-0">Release 1.0.0 final lab pass</a> <span class="muted">2026-10-18 · smoke 445/445; 86 Go packages ok · 5 areas: 5 pass</span></span></li>
 <li><span class="pill pass">Pass</span> <span><a href="/proof/#windows-ku-ws2025">Windows accepts the new key usages; Server 2025 member</a> <span class="muted">2026-10-26 · 3 of 3 hosts autoenrolled (7 to 9 s)</span></span></li>
 <li><span class="pill pass">Pass</span> <span><a href="/proof/#trust-store-e2e">Trust store push, hub to agent</a> <span class="muted">2026-10-26 · 49/49 on Postgres, 49/49 on SQLite</span></span></li>
-<li><span class="pill pass">Pass</span> <span><a href="/proof/#pqc-apache-k8s">ML-DSA delivery to Apache, and Kubernetes Secret rollback</a> <span class="muted">2026-10-26</span></span></li>
 </ul>
-<p class="muted">Not proven yet: 11 items need an account, 8 need partner hardware or a vendor service, 1 comes later.</p>
+<p class="muted">Not proven yet: 14 items need an account, 8 need partner hardware or a vendor service, 2 comes later.</p>
 <p><a class="how-link" href="/proof/">All tested environments and proof &rarr;</a></p>
   <!-- proof:end -->
 </section>

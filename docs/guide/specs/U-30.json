@@ -257,7 +257,7 @@
   ],
   "flags": "CONFIG + LAB HOST (steps 5-6 need an SSH credential and reachable host)",
   "lastRun": {
-    "at": "2026-10-18T12:44:02.613Z",
+    "at": "2026-12-01T17:18:40.009Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

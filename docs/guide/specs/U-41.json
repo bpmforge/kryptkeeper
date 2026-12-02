@@ -34,7 +34,7 @@
   ],
   "flags": "CONFIG (off state captured here; on state in U-41b against a MULTI_TENANCY=on hub)",
   "lastRun": {
-    "at": "2026-10-18T12:37:29.029Z",
+    "at": "2026-12-01T17:12:42.727Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

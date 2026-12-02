@@ -104,7 +104,7 @@
   "flags": "CONFIG (workload attestation is not captured; the SVID is minted from the admin form)",
   "principal": "cfgada",
   "lastRun": {
-    "at": "2026-10-18T12:53:13.071Z",
+    "at": "2026-12-01T17:34:27.012Z",
     "base": "http://127.0.0.1:14182",
     "theme": "light",
     "viewport": "1440x900",

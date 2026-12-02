@@ -106,7 +106,7 @@
   <figcaption>
     <h3><a href="/features/whats-new-1-2/">What's new in 1.2</a></h3>
     <p>ACME clients that only send a CN now fit a CA with name constraints.</p>
-    <p>Version 1.2 lets a template fix subject components such as DC, O, OU, L, ST and C, appended after the CN of every certificate issued under it. ACME clients can only send a CN, so this is how they fit an issuing CA with directoryName name constraints. The CA also refuses, before it signs, any certificate its issuing CA's name constraints would make invalid. Version 1.2.1 is a patch release. These walkthroughs show each screen that exists in the console today.</p>
+    <p>Version 1.2 lets a template fix subject components such as DC, O, OU, L, ST and C, appended after the CN of every certificate issued under it. ACME clients can only send a CN, so this is how they fit an issuing CA with directoryName name constraints. The CA also refuses, before it signs, any certificate its issuing CA's name constraints would make invalid. Version 1.2.1 moved to Go 1.27.4 and fixed two cloud inventory gaps that AWS's own emulator found. Version 1.2.2 fixes the Expired filter on the certificate list, shows the common name and SANs on approval rows, and makes the certificate list fit on 1440px screens and phones. These walkthroughs show each screen that exists in the console today.</p>
     <a class="how-link" href="/features/whats-new-1-2/">How it works &rarr;</a>
   </figcaption>
   <div class="frame">

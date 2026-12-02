@@ -48,7 +48,7 @@
           "A": "PASS",
           "B": "PASS",
           "C": "PASS",
-          "attempts": 2
+          "attempts": 1
         },
         "viewport": {
           "width": 1440,
@@ -277,7 +277,7 @@
           "deviceScaleFactor": 1
         },
         "boundingBox": {
-          "x": 350,
+          "x": 356,
           "y": 428,
           "w": 138,
           "h": 44
@@ -333,7 +333,7 @@
     }
   ],
   "lastRun": {
-    "at": "2026-10-18T12:41:33.945Z",
+    "at": "2026-12-01T17:16:20.428Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
@@ -342,7 +342,7 @@
     "shots": 11,
     "annotated": 8,
     "blocked": 0,
-    "retries": 1,
+    "retries": 0,
     "errors": [],
     "finalUrl": "/certificates"
   },

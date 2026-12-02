@@ -163,7 +163,7 @@
   "flags": "CONFIG (MULTI_TENANCY=on + KRYPTKEEPER_MULTI_TENANCY_EXPERIMENTAL=accept-risk; only the platform super-admin session can administer tenants)",
   "principal": "tenboot",
   "lastRun": {
-    "at": "2026-10-18T12:53:33.322Z",
+    "at": "2026-12-01T17:34:47.012Z",
     "base": "http://127.0.0.1:14183",
     "theme": "light",
     "viewport": "1440x900",

@@ -35,7 +35,7 @@
   ],
   "flags": "MULTI-USER (requests approved by marcus.webb in U-17; empty state is captured before)",
   "lastRun": {
-    "at": "2026-10-18T12:48:54.245Z",
+    "at": "2026-12-01T17:23:30.059Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

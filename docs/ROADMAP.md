@@ -110,7 +110,15 @@ proven against real systems.
 | Website walkthrough for connecting a cloud account and reading what a key protects | The guide story (U-66) is written; its screenshots need a capture run against a hub holding an account or the AWS emulator, after the live results are recorded. | 1.4 | W41-12 |
 | Connect every account of an AWS organization at once | Each AWS account is one source today. | Later | W41-03 |
 | More services in the inventory | Redshift, OpenSearch, Kinesis, CloudWatch Logs and other services that hold data at rest. | Later | W41-04 |
-| Scan source code for cryptography | A command-line scanner for your own pipeline that finds weak algorithms, short keys, home-made cryptography, committed private keys and every use of quantum-vulnerable algorithms, with fix guidance. Your code stays on your runner. | 1.4 | D-335 |
+| Scan source code for cryptography | A command-line scanner for your own pipeline that finds weak algorithms, short keys, home-made cryptography, committed private keys and every use of quantum-vulnerable algorithms, with fix guidance. Results go to GitHub code scanning (SARIF) and a CycloneDX CBOM, and optionally to a hub. Your code stays on your runner; only finding metadata is uploaded. | 1.4 | W42, D-335 |
+| Scan C and C++ code that uses OpenSSL | 1.4 covers Go, Java, Python, JavaScript and TypeScript, and C#. C and C++ need their own rules for the OpenSSL EVP interface. | 1.5 | W42-04 |
+| Scan Kotlin, Rust, Ruby, PHP and Swift code | Dependencies and committed keys are found in any repository; API-level rules cover the 1.4 languages only. | Later | W42-04 |
+| Follow an algorithm through the code | The 1.4 scanner reads what a call site states. An algorithm chosen in another function, read from configuration or picked at run time is reported as unknown. | Later | W42-00 |
+| Type-resolved Go analysis | Go is read without building the module, so a method called on a variable whose type comes from another package can be missed. Building it needs the module cache and can reach the network. | Later | D-344 |
+| Apply the safe code fixes for you | The scanner suggests fixes in SARIF for TLS versions, verification flags and KDF iteration counts. Applying them to your working copy is up to you or your editor. | Later | D-348 |
+| Import other scanners' findings | Gitleaks and other secret scanners already find cloud keys and API tokens. Importing their SARIF would show those findings next to Kryptkeeper's own. | Later | W42-00 |
+| Code scanning template proven on GitLab | The GitHub and the self-hosted forge actions are proven on our own CI. The GitLab template follows GitLab's documentation; a live run needs a GitLab.com account. | Needs an account | W42-15 |
+| Scan compiled binaries for cryptography | Binaries without source are out of scope for the source scanner. | Later | W42-00 |
 | Disk, database and secret-manager encryption on hosts | Shows whether disks are encrypted and how (LUKS, BitLocker, FileVault), database encryption keys, Kubernetes secret encryption, and the age and rotation of entries in Vault, OpenBao and cloud secret managers. Never reads a secret value. | 1.5 | D-333 |
 | Bluetooth pairing strength on managed Linux hosts | Reports how each bonded Bluetooth device was paired and how strong the stored key is. Experimental, Linux first. Devices that are merely nearby are not audited. | 1.5 | D-336 |
 | Act on a finding from Kryptkeeper | Propose a key rotation or a re-encryption with a stronger key and have a second person approve it. Until then Kryptkeeper reports and you make the change in your cloud or secret manager. | 2.0 | D-334 |
@@ -182,7 +190,7 @@ proven against real systems.
 | Capture the install-plugin result step showing trust tier and capabilities | The walkthrough stops at the install dialog, so the signed tiers and declared capabilities are described but not shown. | Later | SITE-11 |
 | Recapture a dark 1.0 dashboard cover for "Getting around", and stronger covers for Windows and AD, Approvals and Build your own | The Getting around cover is from an older build, and the other three reuse screens that do not show the feature. | Later | SITE-12 |
 | Hosted read-only copy of the five-minute demo | Every way to try Kryptkeeper needs a clone and Docker, so a phone reader or a cautious evaluator only gets the recorded tour on /try/. A hosted copy needs its own hub, a scheduled reset, read-only sign-in and abuse limits. | Later | SITE-13 |
-| Re-record the demo tour and og:image on each release | site/media/demo-tour.mp4 and site/og.jpg come from a 1.2.1 hub seeded with `kryptkeeper demo seed`; they go stale when the dashboard changes. | Each release | SITE-14 |
+| Re-record the demo tour and og:image on each release | site/media/demo-tour.mp4 and site/og.jpg come from a 1.2.2 hub seeded with `kryptkeeper demo seed`; they go stale when the dashboard changes. | Each release | SITE-14 |
 
 ## Console
 

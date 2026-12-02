@@ -89,7 +89,7 @@
         },
         "boundingBox": {
           "x": 282,
-          "y": 419,
+          "y": 461,
           "w": 945,
           "h": 38
         }
@@ -124,7 +124,7 @@
   "flags": "DESTRUCTIVE (irreversible decision; throwaway hub)",
   "principal": "marcus",
   "lastRun": {
-    "at": "2026-10-18T12:48:40.236Z",
+    "at": "2026-12-01T17:23:15.999Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

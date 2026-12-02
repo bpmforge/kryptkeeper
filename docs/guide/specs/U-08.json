@@ -459,7 +459,7 @@
   ],
   "flags": "DESTRUCTIVE (run on a throwaway hub against the disposable Lab Issuing CA)",
   "lastRun": {
-    "at": "2026-10-18T12:50:00.919Z",
+    "at": "2026-12-01T17:24:37.042Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
@@ -470,7 +470,7 @@
     "blocked": 0,
     "retries": 0,
     "errors": [],
-    "finalUrl": "/cas/86065e24-4797-48f9-a422-f87c9326cc89"
+    "finalUrl": "/cas/5860d832-07dc-472d-b3e0-5d8a5f859844"
   },
   "finals": {
     "dark-1440": {

@@ -60,7 +60,10 @@
           "w": 384,
           "h": 38
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "click",
@@ -90,7 +93,10 @@
           "w": 61,
           "h": 44
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "fill",
@@ -121,7 +127,10 @@
           "w": 384,
           "h": 38
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "click",
@@ -151,7 +160,10 @@
           "w": 61,
           "h": 44
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "fill",
@@ -182,7 +194,10 @@
           "w": 384,
           "h": 38
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "click",
@@ -212,7 +227,10 @@
           "w": 61,
           "h": 44
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "fill",
@@ -238,7 +256,10 @@
           "height": 900,
           "deviceScaleFactor": 1
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "click",
@@ -262,7 +283,10 @@
           "height": 900,
           "deviceScaleFactor": 1
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "select",
@@ -287,7 +311,10 @@
           "height": 900,
           "deviceScaleFactor": 1
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "fill",
@@ -318,7 +345,10 @@
           "w": 819,
           "h": 38
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "click",
@@ -349,7 +379,10 @@
           "w": 112,
           "h": 44
         }
-      }
+      },
+      "redact": [
+        "input[value*=\"192.168.\"]"
+      ]
     },
     {
       "action": "goTo",
@@ -379,7 +412,7 @@
   ],
   "flags": "LOCAL SINK (Mailpit SMTP on the Mac LAN address, port 11025 (the hub egress policy refuses loopback), UI on :18025)",
   "lastRun": {
-    "at": "2026-10-18T12:47:06.657Z",
+    "at": "2026-12-01T17:34:07.423Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
@@ -391,37 +424,5 @@
     "retries": 0,
     "errors": [],
     "finalUrl": "/"
-  },
-  "finals": {
-    "dark-1440": {
-      "file": "docs/guide/screenshots/U-35/final-dark-1440.png",
-      "annotated": null,
-      "gates": {
-        "A": "PASS",
-        "B": "PASS",
-        "C": "PASS",
-        "attempts": 1
-      },
-      "viewport": {
-        "width": 1440,
-        "height": 900,
-        "deviceScaleFactor": 1
-      }
-    },
-    "light-375": {
-      "file": "docs/guide/screenshots/U-35/final-light-375.png",
-      "annotated": null,
-      "gates": {
-        "A": "PASS",
-        "B": "PASS",
-        "C": "PASS",
-        "attempts": 1
-      },
-      "viewport": {
-        "width": 375,
-        "height": 812,
-        "deviceScaleFactor": 1
-      }
-    }
   }
 }

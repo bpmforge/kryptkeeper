@@ -278,7 +278,7 @@
   ],
   "flags": "LAB (UI steps only; executing a rollout needs reachable hosts)",
   "lastRun": {
-    "at": "2026-10-18T12:44:27.149Z",
+    "at": "2026-12-01T17:19:03.306Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

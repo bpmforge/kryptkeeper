@@ -107,7 +107,7 @@
       "n": 4,
       "capture": {
         "file": "docs/guide/screenshots/U-17/04-approve-wildcard-request.png",
-        "annotated": "docs/guide/screenshots/U-17/04-approve-wildcard-request-annotated.png",
+        "annotated": null,
         "gates": {
           "A": "PASS",
           "B": "PASS",
@@ -118,12 +118,6 @@
           "width": 1440,
           "height": 900,
           "deviceScaleFactor": 1
-        },
-        "boundingBox": {
-          "x": 1170,
-          "y": 890,
-          "w": 106,
-          "h": 44
         }
       }
     },
@@ -163,14 +157,14 @@
   ],
   "principal": "marcus",
   "lastRun": {
-    "at": "2026-10-18T12:48:19.006Z",
+    "at": "2026-12-01T17:22:54.756Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
     "task": "U-17",
     "steps": 5,
     "shots": 5,
-    "annotated": 4,
+    "annotated": 3,
     "blocked": 0,
     "retries": 0,
     "errors": [],

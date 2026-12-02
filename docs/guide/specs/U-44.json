@@ -35,7 +35,7 @@
   ],
   "flags": "CONFIG + LAB WORKLOAD (off state captured here; configured state in U-44b)",
   "lastRun": {
-    "at": "2026-10-18T12:37:31.598Z",
+    "at": "2026-12-01T17:12:44.275Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

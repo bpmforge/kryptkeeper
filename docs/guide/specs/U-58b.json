@@ -30,7 +30,10 @@
           "height": 900,
           "deviceScaleFactor": 1
         }
-      }
+      },
+      "redact": [
+        "text=/192\\.168\\./"
+      ]
     },
     {
       "action": "click",
@@ -61,13 +64,16 @@
           "w": 153,
           "h": 44
         }
-      }
+      },
+      "redact": [
+        "text=/192\\.168\\./"
+      ]
     }
   ],
   "flags": "CONFIG + EXTERNAL (events go to a local webhook receiver standing in for the SIEM)",
   "principal": "cfgada",
   "lastRun": {
-    "at": "2026-10-18T12:53:15.888Z",
+    "at": "2026-12-01T17:34:29.831Z",
     "base": "http://127.0.0.1:14182",
     "theme": "light",
     "viewport": "1440x900",
@@ -80,6 +86,9 @@
     "errors": [],
     "finalUrl": "/settings"
   },
+  "finalsRedact": [
+    "text=/192\\.168\\./"
+  ],
   "finals": {
     "dark-1440": {
       "file": "docs/guide/screenshots/U-58b/final-dark-1440.png",

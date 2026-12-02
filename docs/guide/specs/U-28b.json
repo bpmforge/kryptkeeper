@@ -200,7 +200,7 @@
   "flags": "CONFIG + LAB DEVICE (device-side enrolment not captured)",
   "principal": "cfgada",
   "lastRun": {
-    "at": "2026-10-18T12:53:08.665Z",
+    "at": "2026-12-01T17:34:22.556Z",
     "base": "http://127.0.0.1:14182",
     "theme": "light",
     "viewport": "1440x900",

@@ -174,7 +174,7 @@
     }
   ],
   "lastRun": {
-    "at": "2026-10-18T12:38:25.438Z",
+    "at": "2026-12-01T17:32:54.128Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
@@ -186,37 +186,5 @@
     "retries": 0,
     "errors": [],
     "finalUrl": "/search"
-  },
-  "finals": {
-    "dark-1440": {
-      "file": "docs/guide/screenshots/U-03/final-dark-1440.png",
-      "annotated": null,
-      "gates": {
-        "A": "PASS",
-        "B": "PASS",
-        "C": "PASS",
-        "attempts": 1
-      },
-      "viewport": {
-        "width": 1440,
-        "height": 900,
-        "deviceScaleFactor": 1
-      }
-    },
-    "light-375": {
-      "file": "docs/guide/screenshots/U-03/final-light-375.png",
-      "annotated": null,
-      "gates": {
-        "A": "PASS",
-        "B": "PASS",
-        "C": "PASS",
-        "attempts": 1
-      },
-      "viewport": {
-        "width": 375,
-        "height": 812,
-        "deviceScaleFactor": 1
-      }
-    }
   }
 }

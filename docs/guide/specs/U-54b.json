@@ -55,7 +55,7 @@
   ],
   "flags": "TIME (KRYPTKEEPER_ANOMALY_SWEEP_MINUTES=2)",
   "lastRun": {
-    "at": "2026-10-18T12:52:53.968Z",
+    "at": "2026-12-01T17:27:29.794Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",

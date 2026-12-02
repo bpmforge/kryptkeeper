@@ -86,7 +86,7 @@
   ],
   "flags": "LAB (values are mostly zero without an agent and a renewal run)",
   "lastRun": {
-    "at": "2026-10-18T12:44:32.182Z",
+    "at": "2026-12-01T17:19:08.314Z",
     "base": "http://127.0.0.1:14180",
     "theme": "light",
     "viewport": "1440x900",
