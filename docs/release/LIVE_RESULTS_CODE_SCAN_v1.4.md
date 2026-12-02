@@ -121,5 +121,5 @@ Apple M4 Max, scanner built from this branch, while the repository gate ran alon
 - The public GitHub code-scanning upload (SARIF to the Security tab) and the self-hosted Actions run of
   `.github/workflows/code-scan.yml` on our runner. Both need the branch pushed; the public run also
   needs the public sync.
-- The scanner container image: no image is published yet, so the CI wrappers still name a placeholder
-  digest (ROADMAP row "Publish the scanner image and pin the CI wrappers to its digest").
+- The scanner container image was published by the public `scan-image` workflow on 2026-12-02 and
+  pinned in the CI wrappers at `sha256:a8f5c3b3…9990`; no CI run of the pinned wrappers is recorded here.
