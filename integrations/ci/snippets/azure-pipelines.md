@@ -9,7 +9,7 @@ trigger: [main]
 pool:
   vmImage: ubuntu-latest
 variables:
-  KK_IMAGE: ghcr.io/bpmforge/kryptkeeper-scan@sha256:13fd535584a7bef5c11f6abb6555df3221ba51469d9ac8c43058de1a499e76b5   # pin @sha256:... in your copy
+  KK_IMAGE: ghcr.io/bpmforge/kryptkeeper-scan@sha256:b553688b03c97e877aad48d4d7ae20d6c5b41ca3c2c93ab88291ec86632a3fa0   # pin @sha256:... in your copy
 steps:
   - checkout: self
   - bash: |
