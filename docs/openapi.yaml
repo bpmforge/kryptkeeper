@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "1.5.0"
+  version: "1.6.0"
   description: Enterprise PKI and Crypto Trust Platform REST API
   license:
     name: Apache-2.0
@@ -1296,6 +1296,21 @@ components:
                   posture: { type: string, enum: [standard, privileged, root_service, unknown] }
                   service_tech: { type: string }
                   findings: { type: array, items: { type: string } }
+                  key_protection:
+                    type: string
+                    enum: [none, pem_legacy, pkcs8, openssh, der_or_other, unreadable]
+                    description: How a private key file is stored, from its PEM header lines only (W44-06); absent for a non-key file or a pre-1.6 agent.
+                  key_protection_detail: { type: string, description: The DEK-Info cipher name of a pem_legacy key; never its IV. }
+                  keystore:
+                    type: object
+                    description: Protection algorithms of a PKCS#12, JKS or JCEKS file; no password, salt or MAC value.
+                    required: [format]
+                    properties:
+                      format: { type: string, enum: [pkcs12, jks, jceks] }
+                      bag_algorithms: { type: array, items: { type: string } }
+                      mac_algorithm: { type: string }
+                      mac_iterations: { type: integer }
+                      default_password: { type: boolean, description: Opened with changeit or the empty password. }
             posture_counts:
               type: object
               additionalProperties: { type: integer }
@@ -1305,6 +1320,14 @@ components:
               type: string
               enum: [ok, partial, disabled, not_permitted, no_adapter, unsupported, failed, invalid]
               description: Status of the agent's last Bluetooth bond collection (W43); absent when the agent sent none. `invalid` means the hub refused the block.
+            storage_status:
+              type: string
+              enum: [ok, partial, disabled, not_permitted, unsupported, failed, invalid]
+              description: Status of the agent's last storage encryption block (W44, unprivileged pass); absent from a pre-1.6 agent. `invalid` means the hub refused the block.
+            headers_status:
+              type: string
+              enum: [ok, partial, disabled, not_permitted, unsupported, failed]
+              description: Status of the storage root half (LUKS headers, root-only database configs, Kubernetes encryption config). `disabled` and `not_permitted` mean the host has not opted in.
 
     CTFinding:
       type: object
@@ -1487,7 +1510,7 @@ components:
         source_id: { type: string }
         native_id: { type: string, description: ARN, Azure resource id or Google Cloud resource name }
         name: { type: string }
-        subtype: { type: string, description: "For example aws-kms-key, s3-bucket, ebs-volume" }
+        subtype: { type: string, description: "For example aws-kms-key, s3-bucket, ebs-volume. Host encryption (W44): host-volume, host-swap, luks-volume-key, bitlocker-fvek, filevault-volume-key, db-* (databases), k8s-cluster, vault-server, vault-kv2-secret, vault-transit-key, vault-seal-key. Keys carry an algorithm and strength, never a value." }
         account: { type: string }
         region: { type: string }
         algorithm: { type: string }
@@ -1495,7 +1518,7 @@ components:
         usage: { type: string }
         state: { type: string, description: "`not_visible` marks a key a resource names but the source cannot describe" }
         custody: { type: string, enum: [provider_owned, provider_managed, customer_managed, imported, hsm, external, ""] }
-        encryption: { type: string, enum: [none, provider_default, kms, dsse, unknown, ""] }
+        encryption: { type: string, enum: [none, provider_default, kms, dsse, host_fde, unknown, ""] }
         rotation_enabled: { type: boolean, nullable: true, description: Null where rotation does not apply or is unknown }
         rotation_days: { type: integer, nullable: true }
         pqc_readiness: { type: string, enum: [quantum_safe, quantum_weakened, vulnerable, unknown] }
@@ -1626,7 +1649,7 @@ components:
       properties:
         id: { type: string }
         tenant: { type: string }
-        provider: { type: string, enum: [aws, azure, gcp, repository], description: "`repository` is made by a code scan upload and cannot be created here" }
+        provider: { type: string, enum: [aws, azure, gcp, vault, repository], description: "`repository` is made by a code scan upload and cannot be created here. `vault` is a HashiCorp Vault or OpenBao server (`endpoint_url`, https only)" }
         name: { type: string }
         scope: { $ref: "#/components/schemas/CryptoSourceScope" }
         credential_ref: { type: string }
@@ -1648,19 +1671,23 @@ components:
       type: object
       properties:
         regions: { type: array, items: { type: string } }
-        services: { type: array, items: { type: string }, description: Empty means every service the provider has }
+        services: { type: array, items: { type: string }, description: "Empty means every default service the provider has. Opt-in services (named here only): aws eks; azure keyvault_secrets, aks; gcp secretmanager, gke. vault: server, kv, transit" }
         subscription_id: { type: string }
         vault_urls: { type: array, items: { type: string } }
         project_id: { type: string }
         key_rings: { type: array, items: { type: string } }
+        kv_mounts: { type: array, items: { type: string }, description: "Vault: KV v2 mounts to read; empty means every mount the token can list" }
+        transit_mounts: { type: array, items: { type: string }, description: "Vault: transit mounts to read" }
+        path_prefixes: { type: array, items: { type: string }, description: "Vault: KV path prefixes under the mounts; only metadata is read, never a secret value" }
+        max_secrets: { type: integer, minimum: 0, maximum: 200000, description: "Vault: cap on KV secrets read in one run; 0 means 10000" }
     CryptoSourceRequest:
       type: object
       required: [provider, name]
       properties:
-        provider: { type: string, enum: [aws, azure, gcp] }
+        provider: { type: string, enum: [aws, azure, gcp, vault] }
         name: { type: string }
         scope: { $ref: "#/components/schemas/CryptoSourceScope" }
-        credential_ref: { type: string }
+        credential_ref: { type: string, description: "A cloud_iam credential of this tenant. For `vault` also an api_token credential holding a read-only posture token; an AppRole is a cloud_iam credential with client_id and client_secret. Required for vault." }
         cloud_identity: { type: string }
         endpoint_url: { type: string }
         schedule_minutes: { type: integer, minimum: 15, maximum: 10080, default: 360 }
@@ -1678,10 +1705,51 @@ components:
         bt_stale_bond_days: { type: integer, description: Days after which an unchanged bond is stale (default 365; 0 turns the check off) }
         account_secret_max_age_days: { type: integer, description: Age after which a local account secret is overdue for rotation (default 365) }
         account_unused_days: { type: integer, description: Days without successful use after which an account is unused (default 90) }
+        disk_min_argon2_mib: { type: integer, minimum: 8, maximum: 8192, description: Smallest Argon2 memory a disk key slot may use, in MiB (default 64) }
+        keystore_min_mac_iterations: { type: integer, minimum: 100, maximum: 10000000, description: Fewest PKCS#12 MAC iterations accepted (default 2048) }
+        vault_keyring_max_age_days: { type: integer, minimum: 30, maximum: 3650, description: Age after which an unrotated Vault keyring is stale (default 365) }
+        secret_require_expiry: { type: boolean, description: Turns on secret.no_expiry for Azure Key Vault secrets (default false) }
         profiles: { type: array, items: { type: string }, readOnly: true }
+    FileKeyProtection:
+      type: object
+      description: How the private key or keystore of a discovered file is protected (W44, agent reader). Facts only; never key material.
+      properties:
+        key_protection: { type: string, enum: [none, pem_legacy, pkcs8, openssh, der_or_other, unreadable], description: Empty when the agent did not read the file }
+        key_protection_detail: { type: string, description: A cipher name }
+        keystore:
+          type: object
+          properties:
+            format: { type: string, description: "pkcs12, jks or jceks" }
+            bag_algorithms: { type: array, items: { type: string } }
+            mac_algorithm: { type: string }
+            mac_iterations: { type: integer }
+            default_password: { type: boolean, description: A default password ("changeit" or empty) opened it }
     CryptoSummary:
       type: object
       properties:
+        host_encryption:
+          type: object
+          description: Encryption at rest of hosts, databases, Kubernetes clusters and Vault servers (preview). Volumes are local os and data volumes only.
+          properties:
+            volumes:
+              type: object
+              properties:
+                total: { type: integer }
+                encrypted: { type: integer }
+                unencrypted: { type: integer }
+                unknown: { type: integer }
+            databases:
+              type: object
+              properties:
+                total: { type: integer }
+                no_encryption_at_rest: { type: integer, description: Open db.unencrypted_at_rest facts }
+            kubernetes:
+              type: object
+              properties:
+                clusters: { type: integer }
+                secrets_not_encrypted: { type: integer, description: Open k8s.secrets_not_encrypted findings }
+            vault_servers: { type: integer }
+            findings_by_severity: { type: object, additionalProperties: { type: integer }, description: Open host-encryption findings by severity }
         generated_at: { type: string, format: date-time }
         preview: { type: boolean }
         keys:
@@ -1750,6 +1818,9 @@ components:
         service_tech: { type: string }
         service_name: { type: string, description: Process name a scan tied to the file; not an account. }
         service_uid: { type: integer, description: Uid of that process when the scan saw it. }
+        key_protection: { type: string, enum: [none, pem_legacy, pkcs8, openssh, der_or_other, unreadable] }
+        key_protection_detail: { type: string }
+        keystore: { $ref: "#/components/schemas/FileKeyProtection/properties/keystore" }
     AccessHost:
       type: object
       required: [target_id, target_name, host, platform, items]
@@ -1959,6 +2030,53 @@ components:
         open_findings: { type: integer }
         sources: { type: integer }
         sources_failing: { type: integer }
+    HostEncryptionSummary:
+      type: object
+      description: >-
+        Host encryption block of the executive summary (preview), tenant-scoped.
+        The three headline counts come from open findings, so an accepted risk
+        is not counted. Absent when no host, database or cluster is inventoried.
+      required: [hosts_with_unencrypted_volumes, hosts_reporting_storage, databases_no_encryption_at_rest, databases, kubernetes_clusters_plain_secrets, kubernetes_clusters]
+      properties:
+        hosts_with_unencrypted_volumes: { type: integer, description: Distinct hosts with an open disk.unencrypted finding. }
+        hosts_reporting_storage: { type: integer }
+        databases_no_encryption_at_rest: { type: integer }
+        databases: { type: integer }
+        kubernetes_clusters_plain_secrets: { type: integer }
+        kubernetes_clusters: { type: integer }
+    HostVolumeRow:
+      type: object
+      required: [host, mount, encryption, findings]
+      properties:
+        host: { type: string, description: Name of the host source. }
+        mount: { type: string }
+        role: { type: string }
+        encryption: { type: string }
+        layer_format: { type: string }
+        cipher: { type: string }
+        findings: { type: array, items: { type: string }, description: Open host encryption finding codes. }
+    HostResourceRow:
+      type: object
+      required: [host, name, type, encryption, findings]
+      properties:
+        host: { type: string }
+        name: { type: string }
+        type: { type: string, description: The database technology, or kubernetes. }
+        encryption: { type: string }
+        findings: { type: array, items: { type: string } }
+    HostEncryptionEvidence:
+      description: >-
+        Host encryption block of the evidence pack (preview): the summary
+        counts and one row per volume, database and cluster. Inventory fields
+        only, never key material.
+      allOf:
+        - $ref: "#/components/schemas/HostEncryptionSummary"
+        - type: object
+          required: [volume_rows, database_rows, cluster_rows]
+          properties:
+            volume_rows: { type: array, items: { $ref: "#/components/schemas/HostVolumeRow" } }
+            database_rows: { type: array, items: { $ref: "#/components/schemas/HostResourceRow" } }
+            cluster_rows: { type: array, items: { $ref: "#/components/schemas/HostResourceRow" } }
     CodeSummary:
       type: object
       description: >-
@@ -2167,6 +2285,7 @@ components:
         privileged_credentials: { $ref: "#/components/schemas/PrivilegedCredentialsSummary" }
         automation_accounts: { $ref: "#/components/schemas/AutomationAccountsSection" }
         crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
+        host_encryption: { $ref: "#/components/schemas/HostEncryptionSummary" }
         code: { $ref: "#/components/schemas/CodeSummary" }
         key_pqc:
           type: object
@@ -2373,6 +2492,7 @@ components:
           additionalProperties: true
         key_custody_note: { type: string, description: Why key_custody is absent }
         crypto_estate: { $ref: "#/components/schemas/CryptoEstateCounts" }
+        host_encryption: { $ref: "#/components/schemas/HostEncryptionEvidence" }
         privilege_plan: { $ref: "#/components/schemas/EvidencePrivilegePlan" }
         accepted_risks:
           type: array
@@ -6156,6 +6276,9 @@ paths:
                                 owner: { type: string }
                                 mode: { type: string, description: Octal permission bits. }
                                 service_tech: { type: string }
+                                key_protection: { type: string, enum: [none, pem_legacy, pkcs8, openssh, der_or_other, unreadable] }
+                                key_protection_detail: { type: string }
+                                keystore: { $ref: "#/components/schemas/FileKeyProtection/properties/keystore" }
                                 findings:
                                   type: array
                                   description: >-
@@ -12099,7 +12222,7 @@ paths:
         - { name: subtype, in: query, schema: { type: string } }
         - { name: source, in: query, schema: { type: string }, description: Source id }
         - { name: custody, in: query, schema: { type: string, enum: [provider_owned, provider_managed, customer_managed, imported, hsm, external] } }
-        - { name: encryption, in: query, schema: { type: string, enum: [none, provider_default, kms, dsse, unknown] } }
+        - { name: encryption, in: query, schema: { type: string, enum: [none, provider_default, kms, dsse, host_fde, unknown] } }
         - { name: finding, in: query, schema: { type: string }, description: A finding code or `any` }
         - { name: severity, in: query, schema: { type: string, enum: [critical, high, medium, low, info] } }
         - { name: q, in: query, schema: { type: string }, description: Substring of the name or native id }
@@ -12185,6 +12308,7 @@ paths:
                       codes:
                         type: array
                         items: { type: string }
+                        description: Includes the host encryption codes (disk.*, db.*, k8s.*, vault.*, key.exportable, secret.no_expiry)
         "401": { description: Unauthenticated }
         "403": { description: Requires key.manage or report.read }
 

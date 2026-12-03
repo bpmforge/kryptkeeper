@@ -7,12 +7,18 @@ package bootstrap
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"strings"
 	"time"
 
+	"kryptkeeper/internal/agentclient"
 	"kryptkeeper/internal/agentdiscovery"
 	"kryptkeeper/internal/btposture"
 	"kryptkeeper/internal/cryptoinventory"
 	cryptohost "kryptkeeper/internal/cryptoinventory/host"
+	"kryptkeeper/internal/cryptopolicy"
+	"kryptkeeper/internal/discovery/scanner"
+	"kryptkeeper/internal/hostcrypto"
 	"kryptkeeper/internal/logging"
 )
 
@@ -44,6 +50,11 @@ type AgentHostFile struct {
 	Posture     string   `json:"posture"`
 	ServiceTech string   `json:"service_tech,omitempty"`
 	Findings    []string `json:"findings,omitempty"`
+	// KeyProtection, KeyProtectionDetail and Keystore are the W44 header and
+	// algorithm facts as the agent reported them (never key bytes).
+	KeyProtection       string                          `json:"key_protection,omitempty"`
+	KeyProtectionDetail string                          `json:"key_protection_detail,omitempty"`
+	Keystore            *agentclient.KeystoreProtection `json:"keystore,omitempty"`
 }
 
 // AgentHostReport is the latest host pass of one agent.
@@ -66,6 +77,12 @@ type AgentHostReport struct {
 	// the agent's own collection status, "invalid" when the hub refused the
 	// block, empty when the agent sent none (W43-04).
 	BluetoothStatus string `json:"bluetooth_status,omitempty"`
+	// StorageStatus is the same for the W44 storage block.
+	StorageStatus string `json:"storage_status,omitempty"`
+	// StorageHeadersStatus is the root half's status in that block (ok,
+	// partial, disabled, not_permitted, unsupported, failed); the console
+	// shows the opt-in steps for disabled and not_permitted.
+	StorageHeadersStatus string `json:"headers_status,omitempty"`
 }
 
 // agentHostPush is the host-pass part of POST /api/v1/agent/inventory.
@@ -81,6 +98,9 @@ type agentHostPush struct {
 	// Bluetooth is the agent's own bond and adapter posture (W43, D-352);
 	// absent from an agent that predates it or has not opted in.
 	Bluetooth *btposture.Report `json:"bluetooth,omitempty"`
+	// Storage is the agent's host encryption posture (W44, D-363); absent
+	// from a pre-1.6 agent.
+	Storage *hostcrypto.Report `json:"storage,omitempty"`
 }
 
 type agentPushFile struct {
@@ -92,6 +112,10 @@ type agentPushFile struct {
 	UID              *int     `json:"uid"`
 	GID              *int     `json:"gid"`
 	CertFingerprints []string `json:"cert_fingerprints"`
+	// W44-06 facts; absent from a pre-1.6 agent.
+	KeyProtection       string                          `json:"key_protection"`
+	KeyProtectionDetail string                          `json:"key_protection_detail"`
+	Keystore            *agentclient.KeystoreProtection `json:"keystore"`
 }
 
 type agentPushListener struct {
@@ -120,6 +144,12 @@ var validAgentFileKinds = map[string]bool{"pem": true, "jks": true, "p12": true,
 // buildAgentHostReport classifies an agent's host pass. A push with no host
 // marker (and no host data at all) is a pre-W34 agent.
 func buildAgentHostReport(p agentHostPush, now time.Time) AgentHostReport {
+	return buildAgentHostReportFor(p, now, cryptopolicy.DefaultSettings().KeystoreMinMACIterations)
+}
+
+// buildAgentHostReportFor is buildAgentHostReport judging keystores against
+// the tenant's minimum MAC iteration count.
+func buildAgentHostReportFor(p agentHostPush, now time.Time, minMAC int) AgentHostReport {
 	rep := AgentHostReport{ReceivedAt: now.UTC().Format(time.RFC3339)}
 	if !p.HostScanned && p.Files == nil && p.Listeners == nil && p.UnreadablePaths == nil {
 		return rep
@@ -175,13 +205,18 @@ func buildAgentHostReport(p agentHostPush, now time.Time) AgentHostReport {
 			Mode: f.Mode, Owner: f.Owner, Group: f.Group, Statted: f.Mode != "", ServiceUID: agentdiscovery.UnknownID})
 	}
 	agentdiscovery.ClassifyHostFiles(facts, listeners, p.ConfigRefs)
+	for i := range facts {
+		facts[i].Findings = append(facts[i].Findings, keyProtectionFindings(p.Files[i], minMAC)...)
+	}
 	rep.PostureCounts = map[string]int{}
-	for _, f := range facts {
+	for i, f := range facts {
+		pf := p.Files[i]
 		rep.PostureCounts[f.Posture]++
 		rep.Findings = append(rep.Findings, f.Findings...)
 		if len(rep.Files) < maxAgentReportFiles && (f.Posture != agentdiscovery.PostureStandard || len(f.Findings) > 0) {
 			rep.Files = append(rep.Files, AgentHostFile{Path: f.Path, Kind: f.Kind, Owner: f.Owner, Group: f.Group, Mode: f.Mode,
-				Posture: f.Posture, ServiceTech: f.ServiceTech, Findings: f.Findings})
+				Posture: f.Posture, ServiceTech: f.ServiceTech, Findings: f.Findings,
+				KeyProtection: pf.KeyProtection, KeyProtectionDetail: clipText(pf.KeyProtectionDetail, 64), Keystore: clippedKeystore(pf.Keystore)})
 		}
 	}
 	return rep
@@ -191,6 +226,21 @@ func buildAgentHostReport(p agentHostPush, now time.Time) AgentHostReport {
 type bluetoothIngest struct {
 	ingester cryptohost.Ingester
 	audit    AuditProvider
+}
+
+// keystoreMinMAC is the agent's tenant's minimum keystore MAC iteration count
+// (D-364). Without a crypto inventory, or when its policy cannot be read, the
+// default applies, so a store failure never blocks an agent's push.
+func (b *bluetoothIngest) keystoreMinMAC(ctx context.Context, store AgentStore, agentID string) int {
+	def := cryptopolicy.DefaultSettings().KeystoreMinMACIterations
+	if b == nil || b.ingester.Store == nil {
+		return def
+	}
+	pol, err := b.ingester.Store.Policy(ctx, cryptoTenant(agentTenant(store, agentID)))
+	if err != nil || pol.KeystoreMinMACIterations <= 0 {
+		return def
+	}
+	return pol.KeystoreMinMACIterations
 }
 
 // newBluetoothIngest is nil when the hub runs no crypto inventory: the block
@@ -245,13 +295,36 @@ func (b *bluetoothIngest) record(ctx context.Context, store AgentStore, agentID 
 	if err != nil {
 		logging.Warnf("agent %s: bluetooth ingest failed: %v", agentID, err)
 	}
-	b.auditRefresh(ctx, tenant, agentID, src, stats, err)
+	b.auditRefresh(ctx, tenant, agentID, "bluetooth", src, stats, err)
+	return r.Status
+}
+
+// recordStorage validates and ingests the storage block of a push and returns
+// the status to show: the agent's own status, or "invalid" when the hub refused
+// the block (the rest of the push is still accepted).
+func (b *bluetoothIngest) recordStorage(ctx context.Context, store AgentStore, agentID string, r *hostcrypto.Report, now time.Time) string {
+	if r == nil {
+		return ""
+	}
+	if err := r.Validate(); err != nil {
+		logging.Warnf("agent %s: storage block refused: %v", agentID, err)
+		return "invalid"
+	}
+	if b == nil || !cryptohost.StorageIngestible(r.Status) {
+		return r.Status
+	}
+	tenant := agentTenant(store, agentID)
+	src, stats, err := b.ingester.IngestStorage(ctx, cryptohost.Agent{ID: agentID, Name: agentNameOf(store, agentID), Tenant: cryptoTenant(tenant)}, *r, now)
+	if err != nil {
+		logging.Warnf("agent %s: storage ingest failed: %v", agentID, err)
+	}
+	b.auditRefresh(ctx, tenant, agentID, "storage", src, stats, err)
 	return r.Status
 }
 
 // auditRefresh records one ingest with counts only: no device reference, no
 // adapter detail and no agent name.
-func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID string, src cryptoinventory.Source, stats cryptoinventory.Stats, ingestErr error) {
+func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID, block string, src cryptoinventory.Source, stats cryptoinventory.Stats, ingestErr error) {
 	if b.audit == nil || src.ID == "" {
 		return
 	}
@@ -260,7 +333,7 @@ func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID stri
 		outcome = AuditOutcomeFailure
 	}
 	summary, err := json.Marshal(map[string]any{
-		"provider": src.Provider, "seen": stats.Seen, "added": stats.Added, "retired": stats.Retired, "partial": stats.Partial,
+		"provider": src.Provider, "block": block, "seen": stats.Seen, "added": stats.Added, "retired": stats.Retired, "partial": stats.Partial,
 	})
 	if err != nil {
 		summary = []byte(`{}`)
@@ -272,4 +345,76 @@ func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID stri
 	}); err != nil {
 		logging.Warnf("crypto source %s: audit append failed: %v", src.ID, err)
 	}
+}
+
+// keyProtectionFindings raises the W44-10 key file and keystore findings
+// (D-365) for one file from the facts the agent reported. Codes are the
+// UPPER_SNAKE form of the design's dotted names, as the other file findings
+// are. The detail never carries more than the path and algorithm names.
+func keyProtectionFindings(f agentPushFile, minMACIterations int) []string {
+	var out []string
+	switch {
+	case f.Kind == agentdiscovery.FileKindKey && f.KeyProtection == agentdiscovery.KeyProtNone:
+		out = append(out, fmt.Sprintf("%s: path=%s", scanner.FindingKeyfileUnencrypted, f.Path))
+	case f.Kind == agentdiscovery.FileKindKey && f.KeyProtection == agentdiscovery.KeyProtPEMLegacy:
+		code := scanner.FindingKeyfileLegacyPEM + ": "
+		if legacyCipherIsDES(f.KeyProtectionDetail) {
+			code = scanner.LegacyPEMHighPrefix + "; "
+		}
+		out = append(out, fmt.Sprintf("%spath=%s cipher=%s", code, f.Path, clipText(f.KeyProtectionDetail, 64)))
+	}
+	ks := f.Keystore
+	if ks == nil {
+		return out
+	}
+	if reasons := weakKeystoreReasons(ks, minMACIterations); len(reasons) > 0 {
+		out = append(out, fmt.Sprintf("%s: path=%s %s", scanner.FindingKeystoreWeakProtection, f.Path, strings.Join(reasons, "; ")))
+	}
+	if ks.DefaultPassword {
+		out = append(out, fmt.Sprintf("%s: path=%s", scanner.FindingKeystoreDefaultPassword, f.Path))
+	}
+	return out
+}
+
+// legacyCipherIsDES: DES-CBC, DES-EDE-CBC, DES-EDE3-CBC (single, two-key and
+// three-key DES). AES-* and anything unknown stay medium.
+func legacyCipherIsDES(cipher string) bool {
+	return strings.HasPrefix(strings.ToUpper(cipher), "DES")
+}
+
+func weakKeystoreReasons(ks *agentclient.KeystoreProtection, minMACIterations int) []string {
+	var reasons []string
+	// JKS protects keys with a SHA-1 based XOR scheme and JCEKS with
+	// PBEWithMD5AndTripleDES: both are weak whatever the password.
+	if f := strings.ToLower(ks.Format); f == "jks" || f == "jceks" {
+		reasons = append(reasons, "format="+f)
+	}
+	for _, a := range ks.BagAlgorithms {
+		// "pbes2-aes-256-cbc" contains none of these; the PKCS#12 PBE names
+		// carry RC2, RC4 or TripleDES and PBES2 names the cipher.
+		l := strings.ToLower(a)
+		if strings.Contains(l, "rc2") || strings.Contains(l, "rc4") || strings.Contains(l, "des") {
+			reasons = append(reasons, "bag="+clipText(a, 64))
+		}
+	}
+	// No MAC data (iterations 0 with no algorithm) is not a weak MAC.
+	if ks.MACAlgorithm != "" && ks.MACIterations < minMACIterations {
+		reasons = append(reasons, fmt.Sprintf("mac_iterations=%d", ks.MACIterations))
+	}
+	return reasons
+}
+
+// clippedKeystore copies the keystore facts bounded as persistKeyProtection
+// bounds them, so an oversized push cannot bloat the stored report.
+func clippedKeystore(k *agentclient.KeystoreProtection) *agentclient.KeystoreProtection {
+	if k == nil {
+		return nil
+	}
+	c := *k
+	c.BagAlgorithms = nil
+	for _, a := range k.BagAlgorithms[:min(len(k.BagAlgorithms), 16)] {
+		c.BagAlgorithms = append(c.BagAlgorithms, clipText(a, 64))
+	}
+	c.Format, c.MACAlgorithm = clipText(k.Format, 16), clipText(k.MACAlgorithm, 64)
+	return &c
 }

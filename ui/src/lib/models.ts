@@ -757,6 +757,16 @@ export type AgentHostReport = {
     posture: string;
     service_tech?: string;
     findings?: string[];
+    // W44-06: key file protection from its PEM header lines, and keystore facts.
+    key_protection?: string;
+    key_protection_detail?: string;
+    keystore?: {
+      format: string;
+      bag_algorithms?: string[];
+      mac_algorithm?: string;
+      mac_iterations?: number;
+      default_password?: boolean;
+    };
   }[];
   posture_counts?: Record<string, number>;
   listener_count: number;
@@ -765,6 +775,9 @@ export type AgentHostReport = {
   // disabled, not_permitted, no_adapter, unsupported, failed, invalid); empty
   // when the agent sent none. Not in the OpenAPI schema yet.
   bluetooth_status?: string;
+  // W44: the storage block's status and its root half's status.
+  storage_status?: string;
+  headers_status?: string;
 };
 
 // Multi-tenancy (v2.2)

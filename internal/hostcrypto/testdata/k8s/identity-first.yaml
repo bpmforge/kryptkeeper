@@ -1,0 +1,14 @@
+apiVersion: apiserver.config.k8s.io/v1
+kind: EncryptionConfiguration
+resources:
+  - resources: [secrets, configmaps]
+    providers:
+      - identity: {}
+      - aesgcm:
+          keys:
+            - name: g1
+              secret: FAKE-MARKER-NOT-A-KEY-AESGCM
+      - secretbox:
+          keys:
+            - name: s1
+              secret: FAKE-MARKER-NOT-A-KEY-SECRETBOX

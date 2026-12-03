@@ -31,6 +31,9 @@ import (
 type KeystoreScanResult struct {
 	Certs            []agentclient.DiscoveredCert `json:"certs"`
 	UnreadableStores []string                     `json:"unreadable_stores"` // "path: reason"
+	// Protection is the last keystore's protection facts (W44-06); callers
+	// that scan one file at a time read it right after ScanKeystoreFile.
+	Protection *agentclient.KeystoreProtection `json:"-"`
 }
 
 // defaultP12Passwords are tried before any configured ones.
@@ -294,6 +297,13 @@ func (r *jksReader) skip(n int) {
 // profile only; modern SHA-256-MAC files return an error here and are
 // recorded as unreadable, not silently dropped.
 func ParsePKCS12Certs(data []byte, passwords []string) ([]*x509.Certificate, error) {
+	certs, _, err := parsePKCS12CertsMatched(data, passwords)
+	return certs, err
+}
+
+// parsePKCS12CertsMatched also returns the password that opened the store, so
+// the caller can record whether it was a default one (W44-06).
+func parsePKCS12CertsMatched(data []byte, passwords []string) ([]*x509.Certificate, string, error) {
 	var lastErr error
 	for _, pw := range passwords {
 		blocks, err := pkcs12.ToPEM(data, pw)
@@ -318,12 +328,12 @@ func ParsePKCS12Certs(data []byte, passwords []string) ([]*x509.Certificate, err
 				certs = append(certs, cert)
 			}
 		}
-		return certs, nil
+		return certs, pw, nil
 	}
 	if lastErr == nil {
 		lastErr = fmt.Errorf("no password matched")
 	}
-	return nil, lastErr
+	return nil, "", lastErr
 }
 
 // ParseKubeconfigCerts scans a kubeconfig for embedded certificate
@@ -375,6 +385,7 @@ func certsFromDERorPEM(raw []byte) []*x509.Certificate {
 // and extracts its certs. isKeystore is false for files this scanner does not
 // handle.
 func ScanKeystoreFile(path string, content []byte, configPasswords []string, res *KeystoreScanResult) (isKeystore bool) {
+	res.Protection = nil
 	ext := strings.ToLower(filepath.Ext(path))
 	base := strings.ToLower(filepath.Base(path))
 	add := func(certs []*x509.Certificate, format string) {
@@ -406,6 +417,9 @@ func ScanKeystoreFile(path string, content []byte, configPasswords []string, res
 				unreadable(err.Error())
 			}
 			add(certs, "jceks")
+			if sniffKeystore(content) == "jceks" {
+				res.Protection = javaStoreFacts(content, "jceks")
+			}
 		case "bcfks":
 			// BCFKS encrypts the whole store, certificates included, so cert
 			// extraction needs a decryptor we do not ship. Inventory it as
@@ -417,11 +431,15 @@ func ScanKeystoreFile(path string, content []byte, configPasswords []string, res
 				unreadable(err.Error())
 			}
 			add(certs, "jks")
+			if sniffKeystore(content) == "jks" {
+				res.Protection = javaStoreFacts(content, "jks")
+			}
 		}
 		return true
 	case ext == ".p12" || ext == ".pfx":
 		pws := append(append([]string{}, defaultP12Passwords...), configPasswords...)
-		certs, err := ParsePKCS12Certs(content, pws)
+		certs, matched, err := parsePKCS12CertsMatched(content, pws)
+		res.Protection = pkcs12Facts(content, err == nil && isDefaultP12Password(matched))
 		if err != nil {
 			if errors.Is(err, pkcs12.ErrIncorrectPassword) {
 				unreadable(reasonPasswordUnknown)

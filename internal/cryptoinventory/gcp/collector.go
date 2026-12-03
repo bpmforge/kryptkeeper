@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,6 +44,8 @@ const (
 	DefaultBigQueryBase = "https://bigquery.googleapis.com"
 	DefaultSQLBase      = "https://sqladmin.googleapis.com"
 	DefaultCRMBase      = "https://cloudresourcemanager.googleapis.com"
+	DefaultSecretBase   = "https://secretmanager.googleapis.com"
+	DefaultGKEBase      = "https://container.googleapis.com"
 	DefaultTokenURL     = "https://oauth2.googleapis.com/token"
 )
 
@@ -50,6 +53,8 @@ const (
 // Google endpoint. The bearer token is sent to these bases and nowhere else.
 type Options struct {
 	KMSBase, StorageBase, ComputeBase, BigQueryBase, SQLBase, CRMBase string
+	// SecretManagerBase and GKEBase serve the opt-in secretmanager and gke services.
+	SecretManagerBase, GKEBase string
 	// TokenURL replaces the token endpoint named in a service account key.
 	TokenURL string
 	// HTTPClient replaces the egress-guarded client; tests inject a plain one.
@@ -83,6 +88,8 @@ func (o Options) withDefaults() Options {
 	fill(&o.BigQueryBase, DefaultBigQueryBase)
 	fill(&o.SQLBase, DefaultSQLBase)
 	fill(&o.CRMBase, DefaultCRMBase)
+	fill(&o.SecretManagerBase, DefaultSecretBase)
+	fill(&o.GKEBase, DefaultGKEBase)
 	return o
 }
 
@@ -355,9 +362,13 @@ func (c *Collector) Collect(ctx context.Context, src inv.Source, creds inv.Crede
 		{"disks", func(ctx context.Context) error { return r.disks(ctx, s) }},
 		{"bigquery", func(ctx context.Context) error { return r.datasets(ctx, s) }},
 		{"sql", func(ctx context.Context) error { return r.sqlInstances(ctx, s) }},
+		// Opt-in services: see ServiceSecretManager.
+		{ServiceSecretManager, func(ctx context.Context) error { return r.secretManager(ctx, s) }},
+		{ServiceGKE, func(ctx context.Context) error { return r.gkeClusters(ctx, s) }},
 	}
 	for _, step := range steps {
-		if !src.Scope.Wants(step.service) {
+		optIn := step.service == ServiceSecretManager || step.service == ServiceGKE
+		if optIn && !slices.Contains(src.Scope.Services, step.service) || !src.Scope.Wants(step.service) {
 			continue
 		}
 		// The from-environment source is a key ring and a token: no project-wide reads.

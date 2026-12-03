@@ -132,6 +132,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   aws: "AWS",
   azure: "Azure",
   gcp: "GCP",
+  vault: "Vault or OpenBao",
 };
 export const providerLabel = (p?: string) =>
   p ? (PROVIDER_LABELS[p] ?? p) : "Unknown";
@@ -244,12 +245,19 @@ export function scopeSummary(s: CryptoSource): string {
   } else if (s.provider === "gcp") {
     if (sc.project_id) parts.push(`project ${sc.project_id}`);
     if (sc.key_rings?.length) parts.push(`${sc.key_rings.length} key ring(s)`);
+  } else if (s.provider === "vault") {
+    if (s.endpoint_url) parts.push(s.endpoint_url);
+    if (sc.kv_mounts?.length) parts.push(`KV ${sc.kv_mounts.join(", ")}`);
+    if (sc.transit_mounts?.length)
+      parts.push(`transit ${sc.transit_mounts.join(", ")}`);
   }
   parts.push(sc.services?.length ? sc.services.join(", ") : "all services");
   return parts.join(" · ");
 }
 
-export const SERVICES: Record<"aws" | "azure" | "gcp", string[]> = {
+// eks, keyvault_secrets, aks, secretmanager and gke are opt-in: naming no
+// services leaves them off (W44).
+export const SERVICES: Record<"aws" | "azure" | "gcp" | "vault", string[]> = {
   aws: [
     "kms",
     "s3",
@@ -260,9 +268,11 @@ export const SERVICES: Record<"aws" | "azure" | "gcp", string[]> = {
     "sqs",
     "sns",
     "efs",
+    "eks",
   ],
-  azure: ["keyvault", "storage", "disks", "sql"],
-  gcp: ["kms", "storage", "disks", "bigquery", "sql"],
+  azure: ["keyvault", "storage", "disks", "sql", "keyvault_secrets", "aks"],
+  gcp: ["kms", "storage", "disks", "bigquery", "sql", "secretmanager", "gke"],
+  vault: ["server", "kv", "transit"],
 };
 
 // ---- Errors ----------------------------------------------------------------

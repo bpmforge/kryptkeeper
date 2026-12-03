@@ -37,7 +37,7 @@ import { EmptyState } from "../components/EmptyState";
 import { CryptoError, PreviewBadge } from "../components/CryptoBadges";
 
 const POLL_MS = 3000;
-type Provider = "aws" | "azure" | "gcp";
+type Provider = "aws" | "azure" | "gcp" | "vault";
 
 const splitList = (v: string) =>
   v
@@ -54,6 +54,10 @@ type FormState = {
   vaultUrls: string;
   projectId: string;
   keyRings: string;
+  kvMounts: string;
+  transitMounts: string;
+  pathPrefixes: string;
+  maxSecrets: string;
   credentialRef: string;
   cloudIdentity: string;
   endpointUrl: string;
@@ -72,6 +76,10 @@ function initialForm(s?: CryptoSource): FormState {
     vaultUrls: (sc.vault_urls ?? []).join(", "),
     projectId: sc.project_id ?? "",
     keyRings: (sc.key_rings ?? []).join(", "),
+    kvMounts: (sc.kv_mounts ?? []).join(", "),
+    transitMounts: (sc.transit_mounts ?? []).join(", "),
+    pathPrefixes: (sc.path_prefixes ?? []).join(", "),
+    maxSecrets: sc.max_secrets ? String(sc.max_secrets) : "",
     credentialRef: s?.credential_ref ?? "",
     cloudIdentity: s?.cloud_identity ?? "",
     endpointUrl: s?.endpoint_url ?? "",
@@ -90,6 +98,12 @@ function buildRequest(f: FormState): CryptoSourceRequest {
   if (f.provider === "gcp") {
     scope.project_id = f.projectId.trim();
     scope.key_rings = splitList(f.keyRings);
+  }
+  if (f.provider === "vault") {
+    scope.kv_mounts = splitList(f.kvMounts);
+    scope.transit_mounts = splitList(f.transitMounts);
+    scope.path_prefixes = splitList(f.pathPrefixes);
+    if (f.maxSecrets.trim()) scope.max_secrets = Number(f.maxSecrets);
   }
   return {
     provider: f.provider,
@@ -117,6 +131,14 @@ function formProblem(f: FormState): string {
   if (f.provider === "azure" && !f.subscriptionId.trim())
     return "Enter the subscription id.";
   if (f.provider === "gcp" && !f.projectId.trim()) return "Enter the project id.";
+  if (f.provider === "vault" && !f.endpointUrl.trim())
+    return "Enter the Vault or OpenBao server address.";
+  if (
+    f.provider === "vault" &&
+    f.maxSecrets.trim() &&
+    (!Number.isInteger(Number(f.maxSecrets)) || Number(f.maxSecrets) < 0)
+  )
+    return "The secret cap must be a whole number, or empty for the default.";
   if (f.provider !== "aws" && !f.credentialRef) return "Choose a credential.";
   return "";
 }
@@ -205,6 +227,7 @@ function SourceDialog({
             <option value="aws">AWS</option>
             <option value="azure">Azure</option>
             <option value="gcp">GCP</option>
+            <option value="vault">Vault or OpenBao</option>
           </Select>
         </label>
         <label className="block space-y-1 text-sm text-foreground">
@@ -279,6 +302,55 @@ function SourceDialog({
             </label>
           </>
         ) : null}
+        {f.provider === "vault" ? (
+          <>
+            <label className="block space-y-1 text-sm text-foreground">
+              <span>Server address (endpoint URL)</span>
+              <Input
+                aria-label="Server address"
+                placeholder="https://vault.example.com:8200"
+                value={f.endpointUrl}
+                onChange={(e) => set("endpointUrl", e.target.value)}
+              />
+            </label>
+            <label className="block space-y-1 text-sm text-foreground">
+              <span>KV v2 mounts (optional, comma separated)</span>
+              <Input
+                aria-label="KV mounts"
+                placeholder="secret, apps"
+                value={f.kvMounts}
+                onChange={(e) => set("kvMounts", e.target.value)}
+              />
+            </label>
+            <label className="block space-y-1 text-sm text-foreground">
+              <span>Transit mounts (optional, comma separated)</span>
+              <Input
+                aria-label="Transit mounts"
+                placeholder="transit"
+                value={f.transitMounts}
+                onChange={(e) => set("transitMounts", e.target.value)}
+              />
+            </label>
+            <label className="block space-y-1 text-sm text-foreground">
+              <span>Path prefixes (optional, comma separated)</span>
+              <Input
+                aria-label="Path prefixes"
+                placeholder="prod/, shared/"
+                value={f.pathPrefixes}
+                onChange={(e) => set("pathPrefixes", e.target.value)}
+              />
+            </label>
+            <label className="block space-y-1 text-sm text-foreground">
+              <span>Most secrets to read (optional, default 10000)</span>
+              <Input
+                aria-label="Most secrets"
+                inputMode="numeric"
+                value={f.maxSecrets}
+                onChange={(e) => set("maxSecrets", e.target.value)}
+              />
+            </label>
+          </>
+        ) : null}
 
         <label className="block space-y-1 text-sm text-foreground">
           <span>Credential</span>
@@ -313,7 +385,7 @@ function SourceDialog({
 
         <fieldset className="sm:col-span-2">
           <legend className="text-sm text-foreground">
-            Services (none ticked means all)
+            Services (none ticked means every default service; eks, keyvault_secrets, aks, secretmanager and gke are off unless ticked)
           </legend>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
             {SERVICES[f.provider].map((svc) => (
@@ -329,14 +401,16 @@ function SourceDialog({
           </div>
         </fieldset>
 
-        <label className="block space-y-1 text-sm text-foreground sm:col-span-2">
-          <span>Endpoint URL (advanced, optional)</span>
-          <Input
-            aria-label="Endpoint URL"
-            value={f.endpointUrl}
-            onChange={(e) => set("endpointUrl", e.target.value)}
-          />
-        </label>
+        {f.provider !== "vault" ? (
+          <label className="block space-y-1 text-sm text-foreground sm:col-span-2">
+            <span>Endpoint URL (advanced, optional)</span>
+            <Input
+              aria-label="Endpoint URL"
+              value={f.endpointUrl}
+              onChange={(e) => set("endpointUrl", e.target.value)}
+            />
+          </label>
+        ) : null}
         <label className="inline-flex items-center gap-2 text-sm sm:col-span-2">
           <input
             type="checkbox"

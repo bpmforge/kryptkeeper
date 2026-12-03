@@ -118,6 +118,9 @@ type AccessItem struct {
 	// ACL: a Debian nginx runs as root and www-data, and has no nginx account.
 	ServiceName string `json:"service_name,omitempty"`
 	ServiceUID  *int   `json:"service_uid,omitempty"`
+	// FileKeyProtection says how the file's private key or keystore is
+	// protected (W44-13): facts only, never key material.
+	FileKeyProtection
 }
 
 // AccessConnectorRef is a service the account logs in to; it reaches no item.
@@ -181,6 +184,7 @@ type AccessFileRow struct {
 	ServiceTech, ServiceName                                   string
 	ServiceUID                                                 *int
 	Fingerprints                                               []string
+	KeyProtection                                              FileKeyProtection
 }
 
 // AccessReferenceRow is one connector-like row that names a credential.
@@ -466,7 +470,7 @@ func (g AccessGraph) ByItem(itemType, id string) (ItemAccess, bool) {
 }
 
 func accessFileItem(f AccessFileRow) AccessItem {
-	return AccessItem{Path: f.Path, Owner: f.Owner, Group: f.Group, Mode: f.Mode, ServiceTech: f.ServiceTech, ServiceName: f.ServiceName, ServiceUID: f.ServiceUID}
+	return AccessItem{Path: f.Path, Owner: f.Owner, Group: f.Group, Mode: f.Mode, ServiceTech: f.ServiceTech, ServiceName: f.ServiceName, ServiceUID: f.ServiceUID, FileKeyProtection: f.KeyProtection}
 }
 
 func accessItemLess(a, b AccessItem) bool {

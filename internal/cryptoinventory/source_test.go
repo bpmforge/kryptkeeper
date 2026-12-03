@@ -405,3 +405,54 @@ func TestRecordRunKeepsSubSecondPrecision(t *testing.T) {
 		}
 	})
 }
+
+func TestVaultSourceValidate(t *testing.T) {
+	vault := func(mut func(*Source)) Source {
+		s := Source{Provider: ProviderVault, Name: "bao", CredentialRef: "c", ScheduleMinutes: 60,
+			EndpointURL: "https://vault.example.com:8200"}
+		mut(&s)
+		return s
+	}
+	valid := map[string]Source{
+		"bare":  vault(func(*Source) {}),
+		"slash": vault(func(s *Source) { s.EndpointURL = "https://vault.example.com/" }),
+		"scoped": vault(func(s *Source) {
+			s.Scope = SourceScope{KVMounts: []string{"secret", "team/kv"}, TransitMounts: []string{"transit"}, PathPrefixes: []string{"apps/web"}, MaxSecrets: 500, Services: []string{"kv"}}
+		}),
+		"pin":      vault(func(s *Source) { s.CloudIdentity = "VAULT.example.com:8200" }),
+		"sys path": vault(func(s *Source) { s.Scope.PathPrefixes = []string{"sys/ok"} }),
+	}
+	for name, s := range valid {
+		if err := s.Validate(""); err != nil {
+			t.Errorf("%s refused: %v", name, err)
+		}
+	}
+	invalid := map[string]Source{
+		"no endpoint":    vault(func(s *Source) { s.EndpointURL = "" }),
+		"http":           vault(func(s *Source) { s.EndpointURL = "http://vault.example.com:8200" }),
+		"loopback http":  vault(func(s *Source) { s.EndpointURL = "http://127.0.0.1:8200" }),
+		"userinfo":       vault(func(s *Source) { s.EndpointURL = "https://u:p@vault.example.com" }),
+		"path":           vault(func(s *Source) { s.EndpointURL = "https://vault.example.com/v1" }),
+		"query":          vault(func(s *Source) { s.EndpointURL = "https://vault.example.com/?x=1" }),
+		"no credential":  vault(func(s *Source) { s.CredentialRef = "" }),
+		"ambient":        vault(func(s *Source) { s.CredentialRef, s.CloudIdentity = "", "vault.example.com" }),
+		"wrong pin":      vault(func(s *Source) { s.CloudIdentity = "other.example.com" }),
+		"system mount":   vault(func(s *Source) { s.Scope.KVMounts = []string{"sys"} }),
+		"auth mount":     vault(func(s *Source) { s.Scope.TransitMounts = []string{"auth/token"} }),
+		"dot dot":        vault(func(s *Source) { s.Scope.PathPrefixes = []string{"a/../data"} }),
+		"query in mount": vault(func(s *Source) { s.Scope.KVMounts = []string{"secret?x"} }),
+		"leading slash":  vault(func(s *Source) { s.Scope.KVMounts = []string{"/secret"} }),
+		"negative cap":   vault(func(s *Source) { s.Scope.MaxSecrets = -1 }),
+		"huge cap":       vault(func(s *Source) { s.Scope.MaxSecrets = MaxVaultSecretsLimit + 1 }),
+		"bad service":    vault(func(s *Source) { s.Scope.Services = []string{"kms"} }),
+	}
+	for name, s := range invalid {
+		err := s.Validate("")
+		if !errors.Is(err, ErrInvalidSource) {
+			t.Errorf("%s accepted: %v", name, err)
+		}
+	}
+	if !ValidVaultMount("transit") || ValidVaultMount("cubbyhole") || ValidVaultMount("a//b") {
+		t.Error("ValidVaultMount")
+	}
+}

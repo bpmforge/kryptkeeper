@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>APFSContainerReference</key>
+	<string>disk3</string>
+	<key>APFSSnapshot</key>
+	<false/>
+	<key>APFSVolumeGroupID</key>
+	<string>CD4D539E-BCA9-4CFA-821D-80A14D90DD5D</string>
+	<key>BusProtocol</key>
+	<string>PCI-Express</string>
+	<key>DeviceIdentifier</key>
+	<string>disk3s5</string>
+	<key>Encryption</key>
+	<true/>
+	<key>FileVault</key>
+	<true/>
+	<key>FilesystemType</key>
+	<string>apfs</string>
+	<key>Internal</key>
+	<true/>
+	<key>Locked</key>
+	<false/>
+	<key>MountPoint</key>
+	<string>/System/Volumes/Data</string>
+	<key>RemovableMediaOrExternalDevice</key>
+	<false/>
+	<key>Sealed</key>
+	<string>No</string>
+	<key>Size</key>
+	<integer>1995218165760</integer>
+	<key>VolumeName</key>
+	<string>Macintosh HD - Data</string>
+	<key>VolumeUUID</key>
+	<string>50836095-AA81-475C-94BE-A2AFE46EC896</string>
+	<key>Writable</key>
+	<true/>
+</dict>
+</plist>

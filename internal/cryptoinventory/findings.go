@@ -121,6 +121,15 @@ var severities = map[string]string{
 	BTUnauthenticatedPairing: SeverityMedium, BTP192Pairing: SeverityMedium, BTShortLEKey: SeverityHigh,
 	BTAdapterMinKeySizeLow: SeverityMedium, BTAdapterNoSecureConns: SeverityMedium, BTSCOnlyOff: SeverityLow,
 	BTStaleBond: SeverityLow, BTQuantumVulnerable: SeverityInfo,
+
+	FindingDiskUnencrypted: SeverityHigh, FindingDiskSuspended: SeverityHigh, FindingDiskSwapUnencrypted: SeverityMedium,
+	FindingDiskWeakCipher: SeverityMedium, FindingDiskWeakKDF: SeverityMedium, FindingDiskTPMOnly: SeverityLow,
+	FindingDiskHardwareEncryption: SeverityMedium, FindingDBUnencrypted: SeverityHigh, FindingDBKeyOnSameHost: SeverityMedium,
+	FindingDBPartialEncryption: SeverityLow, FindingK8sSecretsNotEncrypted: SeverityHigh, FindingK8sLocalKeyProvider: SeverityMedium,
+	FindingK8sAESCBCProvider: SeverityLow, FindingK8sKMSV1: SeverityLow, FindingK8sConfigExposed: SeverityHigh,
+	FindingVaultSingleUnsealShare: SeverityHigh, FindingVaultMemoryStorage: SeverityHigh, FindingVaultAuditDisabled: SeverityHigh,
+	FindingVaultKeyringStale: SeverityMedium, FindingVaultSealed: SeverityInfo, FindingKeyExportable: SeverityMedium,
+	FindingSecretNoExpiry: SeverityLow,
 }
 
 // SeverityOf is the severity of a finding code, "" for an unknown code.
@@ -149,6 +158,10 @@ type EvalContext struct {
 	// Protected counts the active resources and secrets each key protects,
 	// by key asset id.
 	Protected map[string]int
+	// HostEncrypted names the sources that hold an encrypted os or data
+	// volume (HostEncryptedSources); disk.swap_unencrypted needs it because a
+	// swap asset cannot see its sibling volumes. Nil means none known.
+	HostEncrypted map[string]bool
 }
 
 // rotationStuckAfter is how long a rotation may sit staged before it is stuck.
@@ -199,10 +212,26 @@ func Evaluate(a Asset, ctx EvalContext) []Finding {
 		evaluateRadioLink(a, ctx, raise)
 	case KindKey:
 		evaluateKey(a, ctx, profile, raise)
+		switch a.Subtype {
+		case SubtypeLUKSVolumeKey, SubtypeBitLockerFVEK:
+			evaluateDiskKey(a, ctx, profile, raise)
+		case SubtypeVaultTransitKey:
+			evaluateTransitKey(a, raise)
+		}
 	case KindResource:
+		switch a.Subtype {
+		case SubtypeVaultServer:
+			evaluateVaultServer(a, ctx, raise)
+		default:
+			if hostResource(a) {
+				evaluateHostResource(a, ctx, raise)
+			}
+		}
 		switch a.Encryption {
 		case EncryptionNone:
-			raise(FindingResourceUnencrypted, "Encryption at rest is off.")
+			if !hostResource(a) {
+				raise(FindingResourceUnencrypted, "Encryption at rest is off.")
+			}
 		case EncryptionProviderDefault, EncryptionKMS, EncryptionDSSE:
 			if ctx.Settings.RequireCustomerManagedKeys && a.Custody != CustodyCustomerManaged && a.Custody != CustodyImported &&
 				a.Custody != CustodyHSM && a.Custody != CustodyExternal {
@@ -211,6 +240,7 @@ func Evaluate(a Asset, ctx EvalContext) []Finding {
 		}
 	case KindSecret:
 		evaluateSecret(a, ctx, raise)
+		evaluateExpiry(a, ctx, raise)
 		if ctx.Settings.RequireCustomerManagedKeys && a.Custody != CustodyCustomerManaged && a.Custody != CustodyImported &&
 			a.Custody != CustodyHSM && a.Custody != CustodyExternal && a.Encryption != EncryptionUnknown && a.Encryption != "" {
 			raise(FindingResourceProviderKey, "Encrypted with a key the provider owns or manages; policy asks for a customer-managed key.")

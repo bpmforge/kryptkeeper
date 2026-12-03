@@ -147,7 +147,7 @@ func (h *cryptoHandlers) checkSource(ctx context.Context, src cryptoinventory.So
 		return err
 	}
 	if src.CredentialRef != "" {
-		return cryptoCredentialUsable(ctx, h.svc.creds, src.Tenant, src.CredentialRef)
+		return cryptoCredentialUsable(ctx, h.svc.creds, src.Tenant, src.Provider, src.CredentialRef)
 	}
 	return nil
 }

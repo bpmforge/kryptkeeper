@@ -8,12 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 
 	"kryptkeeper/internal/cryptoinventory"
 	"kryptkeeper/internal/cryptopolicy"
+	"kryptkeeper/internal/hostcrypto"
 	"kryptkeeper/internal/logging"
 )
 
@@ -289,7 +291,7 @@ func (h *cryptoHandlers) findings(w http.ResponseWriter, r *http.Request) {
 		out = append(out, f)
 	}
 	emitAuditEvent(r, h.audit, pd.ID, "crypto.findings.list", "crypto_finding", "findings", AuditOutcomeSuccess)
-	writeJSONData(w, map[string]any{"findings": out, "codes": cryptoinventory.FindingCodes})
+	writeJSONData(w, map[string]any{"findings": out, "codes": slices.Concat(cryptoinventory.FindingCodes, cryptoinventory.HostEncryptionFindingCodes)})
 }
 
 type cryptoSummary struct {
@@ -323,6 +325,27 @@ type cryptoSummary struct {
 		Bonds          int            `json:"bonds"`
 		ByPairingClass map[string]int `json:"by_pairing_class"`
 	} `json:"bluetooth"`
+	// HostEncryption counts what hosts, databases, clusters and Vault servers
+	// show about encryption at rest (W44-13). Volumes are local os and data
+	// volumes only, the ones the disk findings judge.
+	HostEncryption struct {
+		Volumes struct {
+			Total       int `json:"total"`
+			Encrypted   int `json:"encrypted"`
+			Unencrypted int `json:"unencrypted"`
+			Unknown     int `json:"unknown"`
+		} `json:"volumes"`
+		Databases struct {
+			Total        int `json:"total"`
+			NoEncryption int `json:"no_encryption_at_rest"`
+		} `json:"databases"`
+		Kubernetes struct {
+			Clusters            int `json:"clusters"`
+			SecretsNotEncrypted int `json:"secrets_not_encrypted"`
+		} `json:"kubernetes"`
+		VaultServers int            `json:"vault_servers"`
+		BySeverity   map[string]int `json:"findings_by_severity"`
+	} `json:"host_encryption"`
 	Sources struct {
 		Total   int `json:"total"`
 		OK      int `json:"ok"`
@@ -368,6 +391,7 @@ func buildCryptoSummary(assets []cryptoinventory.Asset, found []CryptoFinding, s
 	s.Resources.ByEncryption, s.Resources.ByCustody, s.Resources.BySubtype = map[string]int{}, map[string]int{}, map[string]int{}
 	s.Findings.BySeverity, s.Findings.ByCode = map[string]int{}, map[string]int{}
 	s.Bluetooth.ByPairingClass = map[string]int{}
+	s.HostEncryption.BySeverity = map[string]int{}
 	for _, c := range cryptoinventory.BondPairingClasses {
 		s.Bluetooth.ByPairingClass[c] = 0
 	}
@@ -390,6 +414,7 @@ func buildCryptoSummary(assets []cryptoinventory.Asset, found []CryptoFinding, s
 			s.Keys.ByCustody[orUnknown(a.Custody)]++
 			s.Keys.ByQuantum[orUnknown(a.PQCReadiness)]++
 		case cryptoinventory.KindResource:
+			countHostEncryption(&s, a)
 			s.Resources.Total++
 			s.Resources.ByEncryption[orUnknown(a.Encryption)]++
 			s.Resources.ByCustody[orUnknown(a.Custody)]++
@@ -409,6 +434,12 @@ func buildCryptoSummary(assets []cryptoinventory.Asset, found []CryptoFinding, s
 		s.Findings.Open++
 		s.Findings.BySeverity[f.Severity]++
 		s.Findings.ByCode[f.Code]++
+		if hostEncryptionCodes[f.Code] {
+			s.HostEncryption.BySeverity[f.Severity]++
+			if f.Code == cryptoinventory.FindingK8sSecretsNotEncrypted {
+				s.HostEncryption.Kubernetes.SecretsNotEncrypted++
+			}
+		}
 		if f.Today {
 			s.Findings.Today++
 		}
@@ -427,6 +458,48 @@ func buildCryptoSummary(assets []cryptoinventory.Asset, found []CryptoFinding, s
 		}
 	}
 	return s
+}
+
+var hostEncryptionCodes = func() map[string]bool {
+	m := map[string]bool{}
+	for _, c := range cryptoinventory.HostEncryptionFindingCodes {
+		m[c] = true
+	}
+	return m
+}()
+
+// countHostEncryption tallies one resource into the host encryption block.
+// Databases without native encryption count from the finding's own facts, so
+// the number matches db.unencrypted_at_rest and an unknown is never counted.
+func countHostEncryption(s *cryptoSummary, a cryptoinventory.Asset) {
+	h := &s.HostEncryption
+	switch {
+	case a.Subtype == cryptoinventory.SubtypeHostVolume:
+		role, _ := a.Attributes["role"].(string)
+		if notLocal, _ := a.Attributes["not_local"].(bool); notLocal || (role != hostcrypto.RoleOS && role != hostcrypto.RoleData) {
+			return
+		}
+		h.Volumes.Total++
+		switch a.Encryption {
+		case cryptoinventory.EncryptionNone:
+			h.Volumes.Unencrypted++
+		case "", cryptoinventory.EncryptionUnknown:
+			h.Volumes.Unknown++
+		default:
+			h.Volumes.Encrypted++
+		}
+	case strings.HasPrefix(a.Subtype, "db-"):
+		h.Databases.Total++
+		if native, _ := a.Attributes["native_encryption"].(string); native == hostcrypto.NativeOff {
+			if vol, _ := a.Attributes["volume_encryption"].(string); vol == cryptoinventory.EncryptionNone {
+				h.Databases.NoEncryption++
+			}
+		}
+	case a.Subtype == cryptoinventory.SubtypeK8sClusterAsset:
+		h.Kubernetes.Clusters++
+	case a.Subtype == cryptoinventory.SubtypeVaultServer:
+		h.VaultServers++
+	}
 }
 
 type cryptoPolicyView struct {

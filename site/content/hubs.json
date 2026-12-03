@@ -276,14 +276,18 @@
         {"title": "Key rotation", "path": "docs/ops/KEY_ROTATION.md"},
         {"title": "Cloud KMS", "path": "docs/ops/CLOUD_KMS.md"},
         {"title": "Scanning source code for cryptography", "path": "docs/ops/CODE_SCANNING.md"},
-        {"title": "Bluetooth pairing strength", "path": "docs/ops/BLUETOOTH_POSTURE.md"}
+        {"title": "Bluetooth pairing strength", "path": "docs/ops/BLUETOOTH_POSTURE.md"},
+        {"title": "Disk, database and key file encryption on hosts", "path": "docs/ops/HOST_ENCRYPTION.md"},
+        {"title": "Vault and OpenBao posture", "path": "docs/ops/VAULT_POSTURE.md"}
       ],
       "walkthroughs": [
         {"slug": "manage-keys", "title": "Generate, back up and rotate keys", "summary": "Run the key lifecycle from the console.", "specs": ["U-48"], "steps": {"U-48": [1, 2, 3, 4, 5, 6, 8, 10, 11]}},
         {"slug": "escrow-recover", "title": "Escrow and recover a root key", "summary": "Open the escrow, recover and BYOK-export actions for a root key, which need two people to complete.", "specs": ["U-49"]},
         {"slug": "cloud-kms", "title": "Review cloud KMS keys", "summary": "See the keys held in your cloud KMS.", "specs": ["U-50"]},
         {"slug": "code-scanning", "title": "Scan a repository and see its findings", "summary": "Upload a code scan from CI, read the repository's findings on the hub and follow a committed key to the certificate it matches.", "specs": ["U-67"]},
-        {"slug": "bluetooth", "title": "See the pairing strength of your Linux hosts", "summary": "Read each adapter's settings and each bond's key type, grouped by how it was paired, with devices shown only by a salted reference.", "specs": ["U-68"]}
+        {"slug": "bluetooth", "title": "See the pairing strength of your Linux hosts", "summary": "Read each adapter's settings and each bond's key type, grouped by how it was paired, with devices shown only by a salted reference.", "specs": ["U-68"]},
+        {"slug": "host-encryption", "title": "See disk, database and key file encryption on your hosts", "summary": "Read which volumes are encrypted and how, where each database keeps its data, how key files and keystores are protected, and whether Kubernetes Secrets are encrypted, from what agents report.", "specs": ["U-71"]},
+        {"slug": "vault-posture", "title": "Connect a Vault or OpenBao server", "summary": "Add a metadata-only source for a Vault or OpenBao server: its address, the mounts and prefixes to read, a cap and a token credential that holds only the published policy.", "specs": ["U-72"]}
       ]
     },
     {
@@ -299,6 +303,23 @@
         {"slug": "pqc-migration-wave", "title": "Start a post-quantum migration wave", "summary": "Pick the certificates, an ML-DSA template and a target algorithm, then propose the wave for approval.", "specs": ["U-63"]},
         {"slug": "evidence", "title": "Produce compliance evidence", "summary": "Build an evidence pack or CBOM, or schedule it.", "specs": ["U-56"]},
         {"slug": "audit-trail", "title": "Investigate with the audit trail", "summary": "Follow who changed what, and when.", "specs": ["U-57"], "thumbSpec": "U-40"}
+      ]
+    },
+    {
+      "id": "whats-new-1-6",
+      "band": "setup",
+      "cover": {"spec": "U-71"},
+      "title": "What's new in 1.6",
+      "tagline": "See which disks, databases, key files and Kubernetes clusters are encrypted, and connect Vault or OpenBao.",
+      "intro": "Version 1.6 adds a read-only preview. The Host encryption page shows, from what agents report, which volumes are encrypted and with what cipher and key derivation, where each database keeps its data and whether it encrypts it, how private key files and keystores are protected, and whether Kubernetes Secrets are encrypted in etcd. A host that has not opted in to reading disk headers is shown with the steps, and a fact that could not be read is Unknown, never Not encrypted. A Vault or OpenBao source reports how the server is sealed, whether its keyring rotates, the age of each KV secret and the rotation of each transit key, using a policy that cannot read a secret value. Kryptkeeper reports; it changes nothing on a host. These walkthroughs show each screen that exists in the console today.",
+      "docs": [
+        {"title": "Disk, database and key file encryption on hosts", "path": "docs/ops/HOST_ENCRYPTION.md"},
+        {"title": "Vault and OpenBao posture", "path": "docs/ops/VAULT_POSTURE.md"},
+        {"title": "Roadmap", "path": "docs/ROADMAP.md"}
+      ],
+      "walkthroughs": [
+        {"slug": "host-encryption", "title": "See disk, database and key file encryption on your hosts", "summary": "Read which volumes are encrypted and how, where each database keeps its data, how key files and keystores are protected, and whether Kubernetes Secrets are encrypted, from what agents report.", "specs": ["U-71"]},
+        {"slug": "vault-posture", "title": "Connect a Vault or OpenBao server", "summary": "Add a metadata-only source for a Vault or OpenBao server: its address, the mounts and prefixes to read, a cap and a token credential that holds only the published policy.", "specs": ["U-72"]}
       ]
     },
     {

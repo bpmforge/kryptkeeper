@@ -250,11 +250,20 @@ type Settings struct {
 	// is unused.
 	AccountSecretMaxAgeDays int `json:"account_secret_max_age_days"`
 	AccountUnusedDays       int `json:"account_unused_days"`
+	// Host encryption (W44-10, D-365): the Argon2 memory floor of a disk
+	// key slot, the PKCS#12 MAC iteration floor, the age after which an
+	// unrotated Vault keyring is stale, and whether an Azure Key Vault
+	// secret must carry an expiry.
+	DiskMinArgon2MiB         int  `json:"disk_min_argon2_mib"`
+	KeystoreMinMACIterations int  `json:"keystore_min_mac_iterations"`
+	VaultKeyringMaxAgeDays   int  `json:"vault_keyring_max_age_days"`
+	SecretRequireExpiry      bool `json:"secret_require_expiry"`
 }
 
 // DefaultSettings applies to a tenant that has set nothing.
 func DefaultSettings() Settings {
 	return Settings{Profile: ProfileNIST2030, MaxRotationDays: 365, SecretMaxAgeDays: 365, ImportExpiryWindowDays: 30,
 		BTMinLEKeyBytes: 16, BTStaleBondDays: 365,
-		AccountSecretMaxAgeDays: 365, AccountUnusedDays: 90}
+		AccountSecretMaxAgeDays: 365, AccountUnusedDays: 90,
+		DiskMinArgon2MiB: 64, KeystoreMinMACIterations: 2048, VaultKeyringMaxAgeDays: 365}
 }

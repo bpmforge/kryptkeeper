@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kube-apiserver
+spec:
+  containers:
+  - name: kube-apiserver
+    command:
+    - kube-apiserver
+    - --etcd-servers=https://127.0.0.1:2379
+    - --encryption-provider-config=/etc/kubernetes/enc/enc.yaml

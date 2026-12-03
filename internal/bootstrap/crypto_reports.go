@@ -256,6 +256,31 @@ func cbomKeyType(algorithm string) string {
 	}
 }
 
+// hostVolumeKeySubtype names the volume keys the host collectors report
+// (W44): the layer key of LUKS, BitLocker and FileVault volumes.
+func hostVolumeKeySubtype(subtype string) bool {
+	switch subtype {
+	case "luks-volume-key", "bitlocker-fvek", "filevault-volume-key":
+		return true
+	}
+	return false
+}
+
+// volumeCipherMode maps a disk cipher spec onto the CycloneDX mode enum, which
+// has no XTS: it is "other".
+func volumeCipherMode(cipher string) string {
+	c := strings.ToLower(cipher)
+	for _, m := range []string{"cbc", "gcm", "ccm", "ctr"} {
+		if strings.Contains(c, m) {
+			return m
+		}
+	}
+	if strings.Contains(c, "xts") {
+		return "other"
+	}
+	return "unknown"
+}
+
 // cryptoCBOM turns the stored inventory into CBOM components and dependencies:
 // keys and secrets as related crypto material, protected resources as data that
 // depends on its key. Metadata only.
@@ -292,11 +317,24 @@ func cryptoCBOM(ctx context.Context, svc *CryptoInventoryService, scope cryptoin
 				Type: cbomKeyType(a.Algorithm), ID: a.NativeID, State: cbomKeyState(a.State), Size: cbomKeySize(a.Algorithm),
 				CreationDate: attrString(a, "created_at"), ExpirationDate: attrString(a, "valid_to"),
 			}
+			// A volume key's cipher name ("aes-xts-plain64") carries its width
+			// in the asset, not in the name; the key itself is never read.
+			volume := hostVolumeKeySubtype(a.Subtype)
+			if volume {
+				material.Type = "secret-key"
+			}
+			if material.Size == 0 && (volume || a.Subtype == "vault-transit-key") {
+				material.Size = a.StrengthBits
+			}
 			if a.Algorithm != "" {
 				material.AlgorithmRef = "algorithm:" + a.Algorithm
 				if _, ok := algorithms[a.Algorithm]; !ok {
 					c := algorithmAsset(a.Algorithm)
 					c.CryptoProperties.AlgorithmProperties.Primitive = cbomPrimitive(a.Algorithm, a.Usage)
+					if volume {
+						c.CryptoProperties.AlgorithmProperties.Primitive = "block-cipher"
+						c.CryptoProperties.AlgorithmProperties.Mode = volumeCipherMode(a.Algorithm)
+					}
 					algorithms[a.Algorithm] = c
 				}
 			}

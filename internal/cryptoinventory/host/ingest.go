@@ -21,6 +21,7 @@ import (
 	"kryptkeeper/internal/btposture"
 	"kryptkeeper/internal/cryptoinventory"
 	"kryptkeeper/internal/cryptopolicy"
+	"kryptkeeper/internal/hostcrypto"
 )
 
 // Agent names the reporting agent and the tenant it belongs to. Tenant is the
@@ -172,37 +173,72 @@ func (i Ingester) sourceFor(ctx context.Context, a Agent, at time.Time) (cryptoi
 	return s, nil
 }
 
-// Ingest stores one validated report. It returns the zero Stats and no source
-// for a status that is not ingestible.
+// Ingest stores one validated Bluetooth report. It returns the zero Stats and
+// no source for a status that is not ingestible.
 func (i Ingester) Ingest(ctx context.Context, a Agent, r btposture.Report, now time.Time) (cryptoinventory.Source, cryptoinventory.Stats, error) {
 	if !Ingestible(r.Status) {
 		return cryptoinventory.Source{}, cryptoinventory.Stats{}, nil
 	}
-	settings, err := i.Store.Policy(ctx, a.Tenant)
+	profile, err := i.profile(ctx, a)
 	if err != nil {
 		return cryptoinventory.Source{}, cryptoinventory.Stats{}, err
-	}
-	profile, ok := cryptopolicy.ProfileByName(settings.Profile)
-	if !ok {
-		profile = cryptopolicy.Default()
 	}
 	res, _, err := ToResult(r, profile, now)
 	if err != nil {
 		return cryptoinventory.Source{}, cryptoinventory.Stats{}, err
 	}
+	return i.apply(ctx, a, res, r.Status, BluetoothSubtypes, now)
+}
+
+// IngestStorage stores one validated storage report (W44-09). It shares the
+// agent's host source with the Bluetooth block, so its retirement is scoped to
+// StorageSubtypes.
+func (i Ingester) IngestStorage(ctx context.Context, a Agent, r hostcrypto.Report, now time.Time) (cryptoinventory.Source, cryptoinventory.Stats, error) {
+	if err := r.Validate(); err != nil {
+		return cryptoinventory.Source{}, cryptoinventory.Stats{}, fmt.Errorf("storage report refused: %w", err)
+	}
+	if !StorageIngestible(r.Status) {
+		return cryptoinventory.Source{}, cryptoinventory.Stats{}, nil
+	}
+	profile, err := i.profile(ctx, a)
+	if err != nil {
+		return cryptoinventory.Source{}, cryptoinventory.Stats{}, err
+	}
+	res, err := StorageToResult(r, profile, now)
+	if err != nil {
+		return cryptoinventory.Source{}, cryptoinventory.Stats{}, err
+	}
+	return i.apply(ctx, a, res, r.Status, StorageSubtypes, now)
+}
+
+func (i Ingester) profile(ctx context.Context, a Agent) (cryptopolicy.Profile, error) {
+	settings, err := i.Store.Policy(ctx, a.Tenant)
+	if err != nil {
+		return cryptopolicy.Profile{}, err
+	}
+	profile, ok := cryptopolicy.ProfileByName(settings.Profile)
+	if !ok {
+		profile = cryptopolicy.Default()
+	}
+	return profile, nil
+}
+
+// apply stores a Result under the agent's host source and records the run. The
+// status strings of both blocks share the values "ok" and "partial".
+func (i Ingester) apply(ctx context.Context, a Agent, res cryptoinventory.Result, rstatus string, scope []string, now time.Time) (cryptoinventory.Source, cryptoinventory.Stats, error) {
 	src, err := i.sourceFor(ctx, a, now)
 	if err != nil {
 		return cryptoinventory.Source{}, cryptoinventory.Stats{}, err
 	}
-	stats, err := i.Store.Apply(ctx, cryptoinventory.Refresh{Tenant: a.Tenant, SourceID: src.ID, Result: res, At: now})
+	stats, err := i.Store.Apply(ctx, cryptoinventory.Refresh{Tenant: a.Tenant, SourceID: src.ID, Result: res, At: now, Subtypes: scope})
 	status, class := cryptoinventory.StatusOK, ""
 	switch {
 	case err != nil:
 		status, class = cryptoinventory.StatusFailed, cryptoinventory.ClassInternal
-	case r.Status == btposture.StatusPartial:
-		status, class = cryptoinventory.StatusPartial, r.Status
-	case r.Status != btposture.StatusOK:
-		status, class = cryptoinventory.StatusFailed, r.Status
+	case rstatus == btposture.StatusPartial:
+		status, class = cryptoinventory.StatusPartial, rstatus
+	case rstatus != btposture.StatusOK:
+		status, class = cryptoinventory.StatusFailed, rstatus
 	}
 	recordErr := i.Store.RecordRun(ctx, src.ID, status, class, "", now)
 	if err == nil && i.Applied != nil && status != cryptoinventory.StatusFailed {

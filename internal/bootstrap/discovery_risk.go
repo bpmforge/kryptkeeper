@@ -61,7 +61,8 @@ func riskyEndpointSQL(activeLiteral string) string {
 	for _, f := range scanner.HighSeverityEndpointFindings {
 		endpointConds = append(endpointConds, `COALESCE(e.issues, '') LIKE '%"`+f+`%'`)
 	}
-	endpointConds = append(endpointConds, `COALESCE(e.issues, '') LIKE '%"`+scanner.PrivilegedHighPrefix+`%'`)
+	endpointConds = append(endpointConds, `COALESCE(e.issues, '') LIKE '%"`+scanner.PrivilegedHighPrefix+`%'`,
+		`COALESCE(e.issues, '') LIKE '%"`+scanner.LegacyPEMHighPrefix+`%'`)
 	return `(e.id IN (
 			SELECT ce.endpoint_id FROM certificate_endpoints ce
 			JOIN certificates c ON ce.certificate_fingerprint = c.fingerprint_sha256

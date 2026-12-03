@@ -80,6 +80,8 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
 | U-68 | See the Bluetooth pairing strength of your Linux hosts (preview) | Security engineer | LAB (agent on a Linux host with a radio) |
 | U-69 | Read which automation accounts hold too much access (preview) | PKI admin | - |
 | U-70 | Generate a privilege plan and read it by host (preview) | PKI admin | - |
+| U-71 | See disk, database and key file encryption on your hosts (preview) | Security engineer | LAB (agents on real hosts) |
+| U-72 | Connect a Vault or OpenBao server and read its posture (preview) | PKI admin | EXTERNAL |
 
 ### U-01: Sign in and find your way around
 
@@ -998,6 +1000,32 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
   4. buttons "Export JSON", "Export CSV", "Export Markdown" -> a file with the same SHA-256
 - **Capture:** empty page; snapshot list; a host panel with commands; the export buttons
 - **States exercised:** none yet (add `S-privilege-plan` with the next capture run)
+
+### U-71: See disk, database and key file encryption on your hosts (preview)
+
+- **Persona / role:** Security engineer (signs in as a PKI admin)
+- **Preconditions:** enrolled agents. One with the opt-in from `docs/ops/HOST_ENCRYPTION.md` (`KRYPTKEEPER_STORAGE_POSTURE=true`, the sudoers line, `NoNewPrivileges=false`) so the hub holds LUKS header facts, and one without, which shows the steps. Capture on a throwaway hub posts agent inventory pushes with a fixture `storage` block and key file facts (invented hosts and paths only); the screens are not from real machines.
+- **Flags:** LAB (a real run needs Linux, Windows and Kubernetes hosts; see `docs/release/LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md`)
+- **Steps:**
+  1. `/host-encryption` ("Host encryption", Crypto estate group, Preview badge) -> totals for unencrypted data volumes, databases with no encryption at rest, clusters storing Secrets in plain text and Vault servers; tab "Disks" with one table per host: Mount, Role, Encryption, Layer, Cipher, Key size, Unlock methods, Findings
+  2. tab "Databases" -> Host, Technology, Port, Data directory, Volume, Native encryption, Key manager, Findings
+  3. tab "Key files" -> Host, Path, Kind, Protection, Keystore, Findings (`KEYFILE_*`, `KEYSTORE_*`)
+  4. tab "Kubernetes" -> Source, Cluster, Managed by, Secrets encryption, Provider order, Config, Findings
+  5. `/agents` · panel "Encryption" on a host that has not opted in -> Storage report and Disk headers status, the volume table with Unknown cipher, and the numbered opt-in steps
+- **Capture:** the page with the Disks tab; the Databases, Key files and Kubernetes tabs; the opt-in steps
+- **States exercised:** none yet (add `S-host-encryption` with the next capture run)
+
+### U-72: Connect a Vault or OpenBao server and read its posture (preview)
+
+- **Persona / role:** PKI admin
+- **Preconditions:** a stored credential of type `api_token` (a token holding `docs/ops/policies/vault-posture.hcl`) or an AppRole `cloud_iam` credential. A real run needs a server reachable over https; the capture only fills the form and does not submit it.
+- **Flags:** EXTERNAL
+- **Steps:**
+  1. `/crypto-sources` · button "Add source" -> dialog; provider "Vault or OpenBao"
+  2. inputs "Name", "Server address", "KV mounts", "Transit mounts", "Path prefixes", "Most secrets" · select "Credential" -> the form for a metadata-only source
+  3. "Add source" -> the row waits for its first refresh; `/host-encryption` · tab "Secret managers" -> servers, stored secrets by manager and transit keys
+- **Capture:** the sources page; the dialog; the filled Vault form (steps 1 and 2 only)
+- **States exercised:** none yet (add `S-crypto-sources` with the next capture run)
 
 ## 2. Element claim table
 

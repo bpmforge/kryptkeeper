@@ -1,0 +1,3 @@
+KKBL	BEGIN	1
+KKBL	ERR	nonamespace
+KKBL	END

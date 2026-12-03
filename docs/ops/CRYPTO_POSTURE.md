@@ -100,6 +100,28 @@ project id (key rings optional: otherwise every location is read). A custom role
 `bigquery.datasets.get`, `bigquery.datasets.list`, `cloudsql.instances.list`.
 *Built against the Google REST reference and fixtures; not yet run against a live project.*
 
+## Secrets and managed clusters (1.6, preview)
+
+Five more services read metadata only (D-368, D-367). They are **opt-in**: a source reads one only when its
+`scope.services` names it, because the permission is new and a refused call would make every run of an existing
+source partial. None returns a secret value; the collectors have no code path to fetch or access one.
+
+| Service | Provider | Reads | Extra permission |
+|---|---|---|---|
+| `eks` | AWS | `ListClusters`, `DescribeCluster`: `encryptionConfig` key and resources, version | add `"eks:ListClusters", "eks:DescribeCluster"` to the statement above |
+| `keyvault_secrets` | Azure | `GET {vault}/secrets` (id, enabled, created, updated, expiry, not-before, recovery level, content type present, managed) | vault access policy secret `list`, or RBAC data action `Microsoft.KeyVault/vaults/secrets/readMetadata/action` (the Key Vault Reader role has it; never `getSecret`) |
+| `aks` | Azure | managed clusters list: `securityProfile.azureKeyVaultKms` | `Microsoft.ContainerService/managedClusters/read` at the subscription |
+| `secretmanager` | GCP | `projects.secrets.list`, `projects.secrets.versions.list` (replication, CMEK key names, rotation, topics count, version times and states) | `secretmanager.secrets.list`, `secretmanager.versions.list` (never `secretmanager.versions.access`) |
+| `gke` | GCP | `projects.locations.clusters.list`: `databaseEncryption` | `container.clusters.list` |
+
+Each cluster is a `protected_resource` of subtype `k8s-cluster` with `managed=true`, `provider` and
+`secrets_encryption`: `kms` (a customer key is named; the key is linked `protects` the cluster), `provider_default`
+(EKS on Kubernetes 1.28 or later with no customer key: AWS envelope-encrypts all API data with an AWS-owned key,
+see the EKS user guide "Default envelope encryption"), `off` (EKS before 1.28 with no config, AKS without Azure Key
+Vault KMS, GKE with `databaseEncryption` not `ENCRYPTED`) or `unknown` (the cluster could not be described). Secrets
+carry `created_at` and `last_changed_at` (so `secret.stale` applies), `expires_at` (for `secret.no_expiry`) and, for
+Secret Manager, version counts by state, `latest_enabled_version_at`, `next_rotation_at` and `kms_keys`.
+
 ## Findings
 
 | Code | Severity | Raised when |
@@ -153,6 +175,12 @@ algorithm does not break it. The response shape of `GET /api/v1/inventory/keys` 
 | `invalid_source` | the source was edited during the run, or its settings no longer pass validation |
 
 Only the class is shown; the provider's own message stays in the hub log.
+
+## See also (1.6)
+
+The `eks`, `keyvault_secrets`, `aks`, `secretmanager` and `gke` services above feed the Host encryption page. Disks,
+databases, key files and Kubernetes control planes on hosts are in [HOST_ENCRYPTION.md](HOST_ENCRYPTION.md). Vault and
+OpenBao sources are in [VAULT_POSTURE.md](VAULT_POSTURE.md).
 
 ## Testing against an emulator
 

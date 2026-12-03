@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"kryptkeeper/internal/btposture"
+	"kryptkeeper/internal/hostcrypto"
 )
 
 // AgentType is the platform/OS of a satellite agent.
@@ -74,6 +75,29 @@ type HostFile struct {
 	UID              int      `json:"uid"`
 	GID              int      `json:"gid"`
 	CertFingerprints []string `json:"cert_fingerprints,omitempty"`
+	// KeyProtection is how a private key file is stored (W44-06, D-360),
+	// from its PEM header lines only: none, pem_legacy, pkcs8, openssh,
+	// der_or_other or unreadable; "" when not a key file or not read.
+	KeyProtection string `json:"key_protection,omitempty"`
+	// KeyProtectionDetail is the DEK-Info cipher name of a pem_legacy key
+	// (never its IV), else "".
+	KeyProtectionDetail string `json:"key_protection_detail,omitempty"`
+	// Keystore is a PKCS#12, JKS or JCEKS file's protection facts.
+	Keystore *KeystoreProtection `json:"keystore,omitempty"`
+}
+
+// KeystoreProtection holds a keystore's protection algorithms (W44-06). The
+// algorithm identifiers are not secret; no password, salt or MAC value is kept.
+type KeystoreProtection struct {
+	Format string `json:"format"` // pkcs12, jks, jceks
+	// BagAlgorithms are the PKCS#12 bag encryption algorithms, e.g.
+	// "pbeWithSHAAnd40BitRC2-CBC", "pbeWithSHAAnd3-KeyTripleDES-CBC",
+	// "pbes2-aes-256-cbc".
+	BagAlgorithms []string `json:"bag_algorithms,omitempty"`
+	MACAlgorithm  string   `json:"mac_algorithm,omitempty"`
+	MACIterations int      `json:"mac_iterations,omitempty"`
+	// DefaultPassword is true when "changeit" or the empty password opened it.
+	DefaultPassword bool `json:"default_password,omitempty"`
 }
 
 // HostListener is one process holding one listening TCP port (W34-07 shape).
@@ -113,6 +137,9 @@ type HostInventory struct {
 	// disabled/not_permitted/failed status when the host did not or could not
 	// collect it. It carries only salted device references (D-359).
 	Bluetooth *btposture.Report `json:"bluetooth,omitempty"`
+	// Storage is the W44 host encryption block: volumes, swap, databases and
+	// a Kubernetes encryption config. nil from a pre-1.6 agent.
+	Storage *hostcrypto.Report `json:"storage,omitempty"`
 }
 
 // ServerType identifies the web server software serving a TLS endpoint.

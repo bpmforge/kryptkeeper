@@ -50,6 +50,7 @@ describe("navigation", () => {
       "/history",
       "/crypto-posture",
       "/bluetooth",
+      "/host-encryption",
       "/automation-accounts",
       "/privilege-plan",
       "/reports/pqc-migration",
@@ -116,6 +117,7 @@ describe("navigation", () => {
       "/ct-findings",
       "/data-encryption",
       "/enrollment",
+      "/host-encryption",
       "/integrations",
       "/inventory/keys",
       "/policies",
@@ -160,6 +162,7 @@ describe("navigation", () => {
       "/crypto-sources",
       "/code",
       "/bluetooth",
+      "/host-encryption",
     ]);
     const analysis = navSections.find((s) => s.label === "Analysis");
     expect(analysis?.items.map((i) => i.to)).not.toContain("/inventory/keys");

@@ -176,6 +176,7 @@ func renderComplianceEvidencePDF(report ComplianceEvidenceReport, certCount int,
 	}
 
 	renderCryptoEstateSection(pdf, tr, report.CryptoEstate)
+	renderHostEncryptionSection(pdf, tr, report.HostEncryption)
 	renderPrivilegePlanSection(pdf, tr, report.PrivilegePlan)
 	renderAcceptedRisksSection(pdf, tr, report.AcceptedRisks)
 	renderKeyCustodySection(pdf, tr, report.KeyCustody, report.KeyCustodyNote)
@@ -341,6 +342,11 @@ func renderExecutiveSummaryPDF(s ExecutiveSummary, createdAt time.Time) ([]byte,
 	if c := s.CryptoEstate; c != nil {
 		pdf.CellFormat(0, 6, tr(cryptoEstateLine(c)), "", 1, "L", false, 0, "")
 		pdf.CellFormat(0, 6, tr(fmt.Sprintf("Open key and encryption findings: %d critical · %d high", c.OpenCritical, c.OpenHigh)), "", 1, "L", false, 0, "")
+	}
+	if h := s.HostEncryption; h != nil {
+		for _, line := range hostEncryptionLines(*h) {
+			pdf.CellFormat(0, 6, tr(line), "", 1, "L", false, 0, "")
+		}
 	}
 	if pc := s.PrivilegedCredentials; pc != nil {
 		pdf.CellFormat(0, 6, tr(fmt.Sprintf("Privileged credentials: %d in use on %d hosts", pc.Count, pc.HostCount)), "", 1, "L", false, 0, "")
@@ -582,4 +588,66 @@ func renderPrivilegePlanSection(pdf *fpdf.Fpdf, tr func(string) string, p *Evide
 	pdf.MultiCell(0, 5, tr(fmt.Sprintf("Snapshot %s, taken %s. SHA-256 %s", p.ID, p.CreatedAt, p.SHA256)), "", "L", false)
 	pdf.MultiCell(0, 5, tr(fmt.Sprintf("%d accounts on %d hosts · %d with standing super-admin · %d hosts lose root",
 		sum.Accounts, sum.Hosts, sum.StandingSuperuser, sum.HostsLosingRoot)), "", "L", false)
+}
+
+// hostEncryptionLines are the three headline facts with their totals; the
+// executive summary and the evidence pack print the same sentences.
+func hostEncryptionLines(h HostEncryptionSummary) []string {
+	return []string{
+		fmt.Sprintf("Host encryption (preview): %d of %d hosts reporting storage have unencrypted data volumes", h.HostsWithUnencryptedVolumes, h.HostsReportingStorage),
+		fmt.Sprintf("Databases with no encryption at rest: %d of %d", h.DatabasesNoEncryptionAtRest, h.Databases),
+		fmt.Sprintf("Kubernetes clusters storing Secrets in plain text: %d of %d", h.KubernetesPlainSecrets, h.KubernetesClusters),
+	}
+}
+
+// maxHostEncryptionPDFRows keeps the printed listing short; the JSON report
+// carries every row.
+const maxHostEncryptionPDFRows = 40
+
+// renderHostEncryptionSection is the evidence pack's host encryption section.
+// It is left out when nothing is inventoried.
+func renderHostEncryptionSection(pdf *fpdf.Fpdf, tr func(string) string, h *HostEncryptionEvidence) {
+	if h == nil {
+		return
+	}
+	pdf.Ln(4)
+	pdf.SetTextColor(15, 23, 42)
+	pdf.SetFont("Helvetica", "B", 13)
+	pdf.CellFormat(0, 9, tr("Host encryption (preview)"), "", 1, "L", false, 0, "")
+	pdf.SetFont("Helvetica", "", 9)
+	pdf.SetTextColor(51, 65, 85)
+	for _, line := range hostEncryptionLines(h.HostEncryptionSummary) {
+		pdf.MultiCell(0, 5, tr(line), "", "L", false)
+	}
+	rows := make([]string, 0, len(h.VolumeRows)+len(h.DatabaseRows)+len(h.ClusterRows))
+	for _, v := range h.VolumeRows {
+		rows = append(rows, hostRowLine(v.Host, "volume "+v.Mount, v.Encryption, v.LayerFormat, v.Cipher, v.Findings))
+	}
+	for _, d := range h.DatabaseRows {
+		rows = append(rows, hostRowLine(d.Host, "database "+d.Name, d.Encryption, "", "", d.Findings))
+	}
+	for _, c := range h.ClusterRows {
+		rows = append(rows, hostRowLine(c.Host, "cluster "+c.Name, c.Encryption, "", "", c.Findings))
+	}
+	for i, r := range rows {
+		if i == maxHostEncryptionPDFRows {
+			pdf.MultiCell(0, 4, tr(fmt.Sprintf("and %d more in the JSON report", len(rows)-i)), "", "L", false)
+			break
+		}
+		pdf.MultiCell(0, 4, tr(r), "", "L", false)
+	}
+}
+
+func hostRowLine(host, what, enc, format, cipher string, findings []string) string {
+	parts := []string{host + " " + what, "encryption " + enc}
+	if format != "" {
+		parts = append(parts, format)
+	}
+	if cipher != "" {
+		parts = append(parts, cipher)
+	}
+	if len(findings) > 0 {
+		parts = append(parts, "findings "+strings.Join(findings, ", "))
+	}
+	return strings.Join(parts, " · ")
 }

@@ -85,13 +85,17 @@ func (d *dbAccessGraphDeps) AccessFiles(ctx context.Context, tenant string) ([]A
 	var out []AccessFileRow
 	idx := map[string]int{}
 	err := d.query(ctx, `SELECT id, COALESCE(tenant, ''), COALESCE(target_id, ''), host, path, kind, COALESCE(owner_name, ''),
- COALESCE(group_name, ''), COALESCE(mode, ''), COALESCE(service_tech, ''), COALESCE(service_name, ''), service_uid
+ COALESCE(group_name, ''), COALESCE(mode, ''), COALESCE(service_tech, ''), COALESCE(service_name, ''), service_uid,
+ COALESCE(key_protection, ''), COALESCE(key_protection_detail, ''), COALESCE(keystore_protection, '')
  FROM discovered_files WHERE `+tenantClause, func(r *sql.Rows) error {
 		var f AccessFileRow
 		var uid sql.NullInt64
-		if err := r.Scan(&f.ID, &f.Tenant, &f.TargetID, &f.Host, &f.Path, &f.Kind, &f.Owner, &f.Group, &f.Mode, &f.ServiceTech, &f.ServiceName, &uid); err != nil {
+		var ks string
+		if err := r.Scan(&f.ID, &f.Tenant, &f.TargetID, &f.Host, &f.Path, &f.Kind, &f.Owner, &f.Group, &f.Mode, &f.ServiceTech, &f.ServiceName, &uid,
+			&f.KeyProtection.Protection, &f.KeyProtection.Detail, &ks); err != nil {
 			return err
 		}
+		f.KeyProtection.Keystore = parseKeystoreProtection(ks)
 		if uid.Valid {
 			u := int(uid.Int64)
 			f.ServiceUID = &u

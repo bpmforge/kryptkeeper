@@ -1,0 +1,210 @@
+{
+  "task": "U-71",
+  "title": "See disk, database and key file encryption on your hosts (preview)",
+  "sourceStory": "STORIES.md#u-71",
+  "persona": "ada.admin (pki-admin)",
+  "steps": [
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/host-encryption"
+      },
+      "caption": "Open /host-encryption: the totals, then the Disks tab with each volume and its swap",
+      "slug": "host-encryption-page",
+      "expect": {
+        "text": "Hosts with unencrypted data volumes"
+      },
+      "n": 1,
+      "capture": {
+        "file": "docs/guide/screenshots/U-71/01-host-encryption-page.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "tab",
+        "name": "Databases"
+      },
+      "caption": "Open the Databases tab: where each database keeps its data and whether it encrypts it",
+      "slug": "databases-tab",
+      "expect": {
+        "text": "Native encryption"
+      },
+      "n": 2,
+      "capture": {
+        "file": "docs/guide/screenshots/U-71/02-databases-tab.png",
+        "annotated": "docs/guide/screenshots/U-71/02-databases-tab-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 309,
+          "y": 338,
+          "w": 96,
+          "h": 44
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "tab",
+        "name": "Key files"
+      },
+      "caption": "Open the Key files tab: how each private key file and keystore is protected",
+      "slug": "key-files-tab",
+      "expect": {
+        "text": "Protection"
+      },
+      "n": 3,
+      "capture": {
+        "file": "docs/guide/screenshots/U-71/03-key-files-tab.png",
+        "annotated": "docs/guide/screenshots/U-71/03-key-files-tab-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 405,
+          "y": 338,
+          "w": 82,
+          "h": 44
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "tab",
+        "name": "Kubernetes"
+      },
+      "caption": "Open the Kubernetes tab: whether Secrets are encrypted in etcd and by which provider",
+      "slug": "kubernetes-tab",
+      "expect": {
+        "text": "Provider order"
+      },
+      "n": 4,
+      "capture": {
+        "file": "docs/guide/screenshots/U-71/04-kubernetes-tab.png",
+        "annotated": "docs/guide/screenshots/U-71/04-kubernetes-tab-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 487,
+          "y": 338,
+          "w": 101,
+          "h": 44
+        }
+      }
+    },
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/agents"
+      },
+      "caption": "Open /agents",
+      "slug": "agents-page",
+      "capture": false
+    },
+    {
+      "action": "find",
+      "target": {
+        "text": "To opt a host in"
+      },
+      "caption": "A host that has not opted in shows the steps, not \"no encryption\"",
+      "slug": "opt-in-steps",
+      "expect": {
+        "text": "KRYPTKEEPER_STORAGE_POSTURE=true"
+      },
+      "n": 5,
+      "capture": {
+        "file": "docs/guide/screenshots/U-71/05-opt-in-steps.png",
+        "annotated": "docs/guide/screenshots/U-71/05-opt-in-steps-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 316,
+          "y": 440,
+          "w": 1028,
+          "h": 20
+        }
+      }
+    }
+  ],
+  "lastRun": {
+    "at": "2026-12-03T00:22:53.687Z",
+    "base": "http://127.0.0.1:14944",
+    "theme": "light",
+    "viewport": "1440x900",
+    "task": "U-71",
+    "steps": 6,
+    "shots": 5,
+    "annotated": 4,
+    "blocked": 0,
+    "retries": 0,
+    "errors": [],
+    "finalUrl": "/agents"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-71/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
+  }
+}

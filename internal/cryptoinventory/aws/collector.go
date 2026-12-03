@@ -121,6 +121,9 @@ type Collector struct {
 	// Now is a test seam.
 	Now     func() time.Time
 	connect func(ctx context.Context, src inv.Source, creds inv.Credentials, region string) (clients, error)
+	// connectEKS is separate from clients: EKS has no SDK module here, and a
+	// source reads it only when its scope names "eks".
+	connectEKS func(ctx context.Context, src inv.Source, creds inv.Credentials, region string) (eksAPI, error)
 }
 
 // New returns a collector that talks to AWS.
@@ -355,11 +358,39 @@ func (c *Collector) Collect(ctx context.Context, src inv.Source, creds inv.Crede
 			}
 			cancel()
 		}
+		// Opt-in: a source created before EKS was read has no eks:ListClusters
+		// permission, and a refused call would make every run partial.
+		if slices.Contains(src.Scope.Services, "eks") {
+			sctx, cancel := context.WithTimeout(ctx, timeout)
+			if err := r.readEKS(sctx, c, src, creds, keys); err != nil {
+				r.fail("eks", err)
+			}
+			cancel()
+		}
 	}
 	if ebsRead {
 		r.result.Facts = inv.Attributes{"ebs_encrypts_by_default": slices.Clip(append([]string{}, defaultEncrypted...))}
 	}
 	return r.result, nil
+}
+
+func (r *run) readEKS(ctx context.Context, c *Collector, src inv.Source, creds inv.Credentials, keys *keyIndex) error {
+	connect := c.connectEKS
+	if connect == nil {
+		connect = connectEKS
+	}
+	api, err := connect(ctx, src, creds, r.region)
+	if err != nil {
+		return err
+	}
+	return r.clusters(ctx, api, keys)
+}
+
+func (c *Collector) nowFunc() func() time.Time {
+	if c.Now != nil {
+		return c.Now
+	}
+	return time.Now
 }
 
 var errTooManyPages = errors.New("more pages than the collector reads")

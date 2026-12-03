@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AESHardware</key>
+	<true/>
+	<key>APFSContainerReference</key>
+	<string>disk3</string>
+	<key>APFSSnapshot</key>
+	<false/>
+	<key>BusProtocol</key>
+	<string>PCI-Express</string>
+	<key>DeviceIdentifier</key>
+	<string>disk3s6</string>
+	<key>Encryption</key>
+	<false/>
+	<key>FileVault</key>
+	<false/>
+	<key>FilesystemType</key>
+	<string>apfs</string>
+	<key>Internal</key>
+	<true/>
+	<key>Locked</key>
+	<false/>
+	<key>MountPoint</key>
+	<string>/System/Volumes/VM</string>
+	<key>RemovableMediaOrExternalDevice</key>
+	<false/>
+	<key>Sealed</key>
+	<string>No</string>
+	<key>Size</key>
+	<integer>1995218165760</integer>
+	<key>VolumeName</key>
+	<string>VM</string>
+	<key>VolumeUUID</key>
+	<string>26526158-F2DD-4709-8144-575B9C499332</string>
+	<key>Writable</key>
+	<true/>
+</dict>
+</plist>

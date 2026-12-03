@@ -8,6 +8,23 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-03
+
+Release notes: [docs/release/RELEASE_NOTES_v1.6.0.md](docs/release/RELEASE_NOTES_v1.6.0.md).
+
+### Added
+
+- Host encryption posture (preview): Linux volumes and swap with LUKS1/LUKS2 headers behind an opt-in root half, BitLocker over WMI and WinRM, FileVault; database native encryption and key placement from host configs; private key file and keystore protection (agent only); Kubernetes Secrets encryption from static pods, k3s, RKE2 and EKS/AKS/GKE; a Host Encryption page, `disk.*`, `db.*`, `k8s.*` and key file findings, a report section and evidence.
+- Vault and OpenBao crypto source (preview): seal, audit, transit keys and KV metadata through a method and path allowlist; Azure Key Vault and Google Secret Manager secret age, expiry and rotation; `vault.*`, `key.*` and `secret.*` findings.
+
+### Changed
+
+- Migrations 000401 to 000403 add host encryption policy fields, key protection on discovered files and the `vault` source provider.
+
+### Fixed
+
+- BitLocker reads failed on real Windows (a PowerShell variable clash); PostgreSQL clusters other than `main` were not found by an agent that does not run as root.
+
 ## [1.5.0] - 2026-12-02
 
 Release notes: [docs/release/RELEASE_NOTES_v1.5.0.md](docs/release/RELEASE_NOTES_v1.5.0.md).

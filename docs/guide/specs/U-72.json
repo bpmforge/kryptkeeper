@@ -1,0 +1,206 @@
+{
+  "task": "U-72",
+  "title": "Connect a Vault or OpenBao server and read its posture (preview)",
+  "sourceStory": "STORIES.md#u-72",
+  "persona": "ada.admin (pki-admin)",
+  "steps": [
+    {
+      "action": "goTo",
+      "target": {
+        "url": "/crypto-sources"
+      },
+      "caption": "Open /crypto-sources",
+      "slug": "sources-page",
+      "expect": {
+        "role": "button",
+        "name": "Add source"
+      },
+      "n": 1,
+      "capture": {
+        "file": "docs/guide/screenshots/U-72/01-sources-page.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    },
+    {
+      "action": "click",
+      "target": {
+        "role": "button",
+        "name": "Add source"
+      },
+      "caption": "Click **Add source**",
+      "slug": "add-source-dialog",
+      "expect": {
+        "label": "Provider"
+      },
+      "n": 2,
+      "capture": {
+        "file": "docs/guide/screenshots/U-72/02-add-source-dialog.png",
+        "annotated": "docs/guide/screenshots/U-72/02-add-source-dialog-annotated.png",
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        },
+        "boundingBox": {
+          "x": 489,
+          "y": 708,
+          "w": 104,
+          "h": 38
+        }
+      }
+    },
+    {
+      "action": "select",
+      "target": {
+        "label": "Provider"
+      },
+      "value": "Vault or OpenBao",
+      "caption": "Choose the provider",
+      "slug": "provider",
+      "capture": false
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Name"
+      },
+      "value": "prod-openbao",
+      "caption": "Name",
+      "slug": "name",
+      "capture": false
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Server address"
+      },
+      "value": "https://openbao.acme.test:8200",
+      "caption": "Server address",
+      "slug": "server",
+      "capture": false
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "KV mounts"
+      },
+      "value": "secret",
+      "caption": "KV mounts",
+      "slug": "kv",
+      "capture": false
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Transit mounts"
+      },
+      "value": "transit",
+      "caption": "Transit mounts",
+      "slug": "transit",
+      "capture": false
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Path prefixes"
+      },
+      "value": "prod/",
+      "caption": "Path prefixes",
+      "slug": "prefixes",
+      "capture": false
+    },
+    {
+      "action": "fill",
+      "target": {
+        "label": "Most secrets"
+      },
+      "value": "10000",
+      "caption": "Most secrets",
+      "slug": "cap",
+      "capture": false
+    },
+    {
+      "action": "select",
+      "target": {
+        "label": "Credential"
+      },
+      "value": "vault-posture-reader",
+      "caption": "Credential",
+      "slug": "credential",
+      "capture": false
+    },
+    {
+      "action": "screenshot",
+      "target": {},
+      "caption": "Fill in the server address, the mounts to read, a path prefix and a cap, and choose the token credential. The source reads metadata only; the form is not submitted",
+      "slug": "vault-source-form",
+      "expect": {
+        "label": "Most secrets"
+      },
+      "n": 3,
+      "capture": {
+        "file": "docs/guide/screenshots/U-72/03-vault-source-form.png",
+        "annotated": null,
+        "gates": {
+          "A": "PASS",
+          "B": "PASS",
+          "C": "PASS",
+          "attempts": 1
+        },
+        "viewport": {
+          "width": 1440,
+          "height": 900,
+          "deviceScaleFactor": 1
+        }
+      }
+    }
+  ],
+  "lastRun": {
+    "at": "2026-12-03T00:23:06.898Z",
+    "base": "http://127.0.0.1:14944",
+    "theme": "light",
+    "viewport": "1440x900",
+    "task": "U-72",
+    "steps": 11,
+    "shots": 3,
+    "annotated": 1,
+    "blocked": 0,
+    "retries": 0,
+    "errors": [],
+    "finalUrl": "/crypto-sources"
+  },
+  "finals": {
+    "dark-1440": {
+      "file": "docs/guide/screenshots/U-72/final-dark-1440.png",
+      "annotated": null,
+      "gates": {
+        "A": "PASS",
+        "B": "PASS",
+        "C": "PASS",
+        "attempts": 1
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900,
+        "deviceScaleFactor": 1
+      }
+    }
+  }
+}

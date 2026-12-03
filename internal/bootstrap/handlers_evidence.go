@@ -144,6 +144,7 @@ func renderEvidencePackWithExceptions(ctx context.Context, certProvider Certific
 	report.KeyCustody, report.KeyCustodyNote = loadPackCustody(ctx)
 	// The pack is fleet-wide, like the certificates above (W41-10).
 	report.CryptoEstate = estateCountsIfWired(ctx, cryptoinventory.Scope{All: true}, createdAt)
+	report.HostEncryption = hostEncryptionIfWired(ctx, cryptoinventory.Scope{All: true}, createdAt)
 	report.AcceptedRisks = append(report.AcceptedRisks, cryptoAcceptedRisks(ctx, keyInventoryCrypto, store, cryptoinventory.Scope{All: true}, createdAt)...)
 	report.AcceptedRisks = append(report.AcceptedRisks, automationAccounts.credentialAcceptedRisks(ctx, store, cryptoinventory.Scope{All: true}, createdAt)...)
 	// The pack is fleet-wide; its plan is the default tenant's, the only one a

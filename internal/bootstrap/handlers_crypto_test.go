@@ -232,7 +232,7 @@ func TestCryptoAssetsListFilterAndDetail(t *testing.T) {
 		Findings []CryptoFinding `json:"findings"`
 		Codes    []string        `json:"codes"`
 	}](t, e.do(admin, http.MethodGet, "/api/v1/crypto/findings", nil))
-	if len(fs.Findings) != 2 || fs.Findings[0].Code != "resource.unencrypted" || len(fs.Codes) != 13 {
+	if len(fs.Findings) != 2 || fs.Findings[0].Code != "resource.unencrypted" || len(fs.Codes) != 13+len(cryptoinventory.HostEncryptionFindingCodes) {
 		t.Fatalf("findings: %+v", fs)
 	}
 	if got := decode[struct {

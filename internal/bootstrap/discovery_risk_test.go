@@ -181,6 +181,11 @@ func TestEndpointIsRiskyRule(t *testing.T) {
 		"privileged path medium":  {DiscoveryEndpoint{Issues: []string{"PRIVILEGED_INSTALL_PATH: path=/a"}}, false},
 		"privileged path high":    {DiscoveryEndpoint{Issues: []string{"PRIVILEGED_INSTALL_PATH: severity=high; path=/a"}}, true},
 		"home dir keystore":       {DiscoveryEndpoint{Issues: []string{"HOME_DIR_KEYSTORE: path=/home/a"}}, false},
+		"keyfile unencrypted":     {DiscoveryEndpoint{Issues: []string{"KEYFILE_UNENCRYPTED: path=/a"}}, false},
+		"legacy pem medium":       {DiscoveryEndpoint{Issues: []string{"KEYFILE_LEGACY_PEM_ENCRYPTION: path=/a cipher=AES-128-CBC"}}, false},
+		"legacy pem des high":     {DiscoveryEndpoint{Issues: []string{"KEYFILE_LEGACY_PEM_ENCRYPTION: severity=high; path=/a cipher=DES-CBC"}}, true},
+		"keystore weak":           {DiscoveryEndpoint{Issues: []string{"KEYSTORE_WEAK_PROTECTION: path=/a format=jks"}}, false},
+		"keystore default pw":     {DiscoveryEndpoint{Issues: []string{"KEYSTORE_DEFAULT_PASSWORD: path=/a"}}, true},
 	}
 	for name, c := range cases {
 		if got := endpointIsRisky(c.ep); got != c.want {

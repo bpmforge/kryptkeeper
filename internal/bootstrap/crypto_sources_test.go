@@ -141,10 +141,10 @@ func TestCryptoCredentialsStayInTheirTenant(t *testing.T) {
 		}
 	}
 	// The default tenant's rows are stamped "".
-	if err := cryptoCredentialUsable(context.Background(), creds, "", "default"); err != nil {
+	if err := cryptoCredentialUsable(context.Background(), creds, "", cryptoinventory.ProviderAWS, "default"); err != nil {
 		t.Errorf("default tenant: %v", err)
 	}
-	if err := cryptoCredentialUsable(context.Background(), creds, "", "mine"); err == nil {
+	if err := cryptoCredentialUsable(context.Background(), creds, "", cryptoinventory.ProviderAWS, "mine"); err == nil {
 		t.Error("default tenant must not use acme's credential")
 	}
 }

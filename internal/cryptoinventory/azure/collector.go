@@ -23,6 +23,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -436,9 +437,14 @@ func (c *Collector) Collect(ctx context.Context, src inv.Source, creds inv.Crede
 		{"storage", r.storage},
 		{"disks", r.disks},
 		{"sql", r.sqlServers},
+		// Opt-in services: see ServiceKeyVaultSecrets.
+		{ServiceKeyVaultSecrets, r.keyvaultSecrets},
+		{ServiceAKS, r.aksClusters},
 	}
 	for _, step := range steps {
-		if !src.Scope.Wants(step.service) || env && step.service != "keyvault" {
+		optIn := step.service == ServiceKeyVaultSecrets || step.service == ServiceAKS
+		if optIn && !slices.Contains(src.Scope.Services, step.service) || !src.Scope.Wants(step.service) ||
+			env && step.service != "keyvault" && step.service != ServiceKeyVaultSecrets {
 			continue
 		}
 		sctx, cancel := context.WithTimeout(ctx, timeout)

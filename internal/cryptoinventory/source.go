@@ -28,14 +28,28 @@ const (
 	// ProviderHost marks a source made by an agent's host report (W43-04): one
 	// per agent, with no collector, no credential and no schedule.
 	ProviderHost = "host"
+	// ProviderVault is a HashiCorp Vault or OpenBao server (W44-11, D-366):
+	// one provider for both, which share an API.
+	ProviderVault = "vault"
 )
 
-// Services each provider's collector can read.
+// Services each provider's collector can read. eks, keyvault_secrets, aks,
+// secretmanager and gke are opt-in: a source reads them only when its scope
+// names them, because they need permissions older sources were not given.
 var providerServices = map[string][]string{
-	ProviderAWS:   {"kms", "s3", "ebs", "rds", "dynamodb", "secretsmanager", "sqs", "sns", "efs"},
-	ProviderAzure: {"keyvault", "storage", "disks", "sql"},
-	ProviderGCP:   {"kms", "storage", "disks", "bigquery", "sql"},
+	ProviderAWS:   {"kms", "s3", "ebs", "rds", "dynamodb", "secretsmanager", "sqs", "sns", "efs", "eks"},
+	ProviderAzure: {"keyvault", "storage", "disks", "sql", "keyvault_secrets", "aks"},
+	ProviderGCP:   {"kms", "storage", "disks", "bigquery", "sql", "secretmanager", "gke"},
+	// server is seal status, keyring, rotation and audit devices.
+	ProviderVault: {"server", "kv", "transit"},
 }
+
+// DefaultMaxVaultSecrets caps the KV secrets one Vault run reads; hitting it
+// ends the run as partial.
+const DefaultMaxVaultSecrets = 10000
+
+// MaxVaultSecretsLimit is the highest cap a source may ask for.
+const MaxVaultSecretsLimit = 200000
 
 // ProviderServices lists the services a provider's source may read.
 func ProviderServices(provider string) []string { return slices.Clone(providerServices[provider]) }
@@ -61,6 +75,12 @@ type SourceScope struct {
 	KeyRings       []string `json:"key_rings,omitempty"`       // gcp
 	Repository     string   `json:"repository,omitempty"`      // repository: host/owner/name
 	AgentID        string   `json:"agent_id,omitempty"`        // host: the reporting agent
+	// Vault: mounts to read and the KV path prefixes under them. No mounts
+	// listed means every kv and transit mount sys/mounts shows.
+	KVMounts      []string `json:"kv_mounts,omitempty"`
+	TransitMounts []string `json:"transit_mounts,omitempty"`
+	PathPrefixes  []string `json:"path_prefixes,omitempty"`
+	MaxSecrets    int      `json:"max_secrets,omitempty"`
 	// FromEnvironment marks a read-only source made from the 1.2 variables.
 	FromEnvironment bool `json:"from_environment,omitempty"`
 }
@@ -100,7 +120,11 @@ var (
 	azureGUIDRe    = regexp.MustCompile(`^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$`)
 	azureVaultHost = regexp.MustCompile(`^[a-zA-Z0-9-]{3,127}\.(vault\.azure\.net|managedhsm\.azure\.net|vault\.usgovcloudapi\.net|vault\.azure\.cn)$`)
 	gcpProjectRe   = regexp.MustCompile(`^[a-z][a-z0-9-]{4,28}[a-z0-9]$`)
-	gcpKeyRingRe   = regexp.MustCompile(`^projects/[a-z][a-z0-9-]{4,28}[a-z0-9]/locations/[a-z0-9-]{2,40}/keyRings/[A-Za-z0-9_-]{1,63}$`)
+	// A Vault mount or KV prefix is a path under the API root; the collector's
+	// allowlist holds it to the same shape.
+	vaultPathRe   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}(/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}){0,7}$`)
+	vaultReserved = []string{"sys", "auth", "identity", "cubbyhole"}
+	gcpKeyRingRe  = regexp.MustCompile(`^projects/[a-z][a-z0-9-]{4,28}[a-z0-9]/locations/[a-z0-9-]{2,40}/keyRings/[A-Za-z0-9_-]{1,63}$`)
 )
 
 // ErrInvalidSource wraps every validation refusal; the message names the field
@@ -136,7 +160,7 @@ func EndpointAllowed(raw, allow string) bool {
 func (s Source) Validate(endpointAllow string) error {
 	services, ok := providerServices[s.Provider]
 	if !ok {
-		return invalid("provider must be aws, azure or gcp")
+		return invalid("provider must be aws, azure, gcp or vault")
 	}
 	name := strings.TrimSpace(s.Name)
 	if name == "" || len(name) > 120 || strings.ContainsFunc(name, unicode.IsControl) {
@@ -150,7 +174,7 @@ func (s Source) Validate(endpointAllow string) error {
 			return invalid("scope.services has a service this provider does not have")
 		}
 	}
-	if s.EndpointURL != "" {
+	if s.EndpointURL != "" && s.Provider != ProviderVault {
 		if s.Provider != ProviderAWS {
 			return invalid("endpoint_url is supported for aws only")
 		}
@@ -206,6 +230,10 @@ func (s Source) Validate(endpointAllow string) error {
 				return invalid("cloud_identity must equal scope.subscription_id")
 			}
 		}
+	case ProviderVault:
+		if err := s.validateVault(); err != nil {
+			return err
+		}
 	case ProviderGCP:
 		sc := s.Scope
 		if !gcpProjectRe.MatchString(sc.ProjectID) {
@@ -235,11 +263,52 @@ func (s Source) Validate(endpointAllow string) error {
 	return nil
 }
 
+// ValidVaultMount reports whether m is a mount path the Vault collector may
+// build a request from: plain segments, no dot segments, and not one of
+// Vault's system mounts.
+func ValidVaultMount(m string) bool {
+	return vaultPathRe.MatchString(m) && !slices.Contains(vaultReserved, strings.SplitN(m, "/", 2)[0])
+}
+
+// validateVault holds a Vault source to a bare https origin and path-safe
+// mounts. There is no ambient identity to fall back on and no http exception:
+// the token goes to this host in a header.
+func (s Source) validateVault() error {
+	u, err := url.Parse(s.EndpointURL)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || (u.Path != "" && u.Path != "/") ||
+		u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+		return invalid("endpoint_url must be a bare https address")
+	}
+	if s.CredentialRef == "" {
+		return invalid("credential_ref is required")
+	}
+	sc := s.Scope
+	if len(sc.KVMounts) > 50 || len(sc.TransitMounts) > 50 || len(sc.PathPrefixes) > 200 {
+		return invalid("scope lists too many mounts or prefixes")
+	}
+	for i, m := range slices.Concat(sc.KVMounts, sc.TransitMounts, sc.PathPrefixes) {
+		isMount := i < len(sc.KVMounts)+len(sc.TransitMounts)
+		if !vaultPathRe.MatchString(m) || isMount && slices.Contains(vaultReserved, strings.SplitN(m, "/", 2)[0]) {
+			return invalid("scope.kv_mounts, transit_mounts and path_prefixes must be plain paths, not system mounts")
+		}
+		if slices.Contains(strings.Split(m, "/"), "..") || slices.Contains(strings.Split(m, "/"), ".") {
+			return invalid("scope paths may not hold dot segments")
+		}
+	}
+	if sc.MaxSecrets < 0 || sc.MaxSecrets > MaxVaultSecretsLimit {
+		return invalid("scope.max_secrets must be between 0 and %d", MaxVaultSecretsLimit)
+	}
+	if s.CloudIdentity != "" && !strings.EqualFold(s.CloudIdentity, strings.ToLower(u.Host)) {
+		return invalid("cloud_identity must equal the endpoint host")
+	}
+	return nil
+}
+
 const sourceSchema = `
 CREATE TABLE IF NOT EXISTS crypto_sources (
     id               TEXT PRIMARY KEY,
     tenant           TEXT NOT NULL DEFAULT '',
-    provider         TEXT NOT NULL CHECK (provider IN ('aws', 'azure', 'gcp', 'repository', 'host')),
+    provider         TEXT NOT NULL CHECK (provider IN ('aws', 'azure', 'gcp', 'repository', 'host', 'vault')),
     name             TEXT NOT NULL,
     scope            TEXT NOT NULL,
     credential_ref   TEXT NOT NULL DEFAULT '',

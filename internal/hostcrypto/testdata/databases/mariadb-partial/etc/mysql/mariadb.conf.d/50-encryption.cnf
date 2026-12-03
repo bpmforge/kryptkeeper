@@ -1,0 +1,4 @@
+[mysqld]
+plugin_load_add = hashicorp_key_management
+innodb_encrypt_tables = ON
+log_bin = mariadb-bin

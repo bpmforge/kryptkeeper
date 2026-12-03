@@ -35,9 +35,16 @@
 //	--generate-bluetooth-sudoers [--user=<name>]  Print the separate, opt-in sudoers drop-in for Bluetooth posture
 //	--bluetooth-bonds    Root half of Bluetooth posture (reached only through sudo; takes no other argument)
 //
+//	--generate-storage-sudoers [--user=<name>]  Print the separate, opt-in sudoers drop-in for LUKS header reading
+//	--storage-headers    Root half of disk encryption posture (reached only through sudo; takes no other argument)
+//
 // Trust store push (W40-03) is off unless KRYPTKEEPER_TRUST_STORE_PUSH=true.
 // Bluetooth posture (W43-03, Linux) is off unless KRYPTKEEPER_BLUETOOTH_POSTURE=true;
 // it also needs the --generate-bluetooth-sudoers drop-in and NoNewPrivileges=false.
+// LUKS header reading (W44-03, Linux) is off unless KRYPTKEEPER_STORAGE_POSTURE=true;
+// opt in with: set it in the agent's settings file, install the
+// --generate-storage-sudoers drop-in, and set NoNewPrivileges=false. Volume
+// and swap encryption is reported without it.
 package main
 
 import (
@@ -111,6 +118,20 @@ func main() {
 				os.Exit(2)
 			}
 			os.Exit(runBluetoothBonds(os.Stdin, os.Stdout, btposture.DefaultPaths()))
+		case "--generate-storage-sudoers":
+			out, err := storageSudoers(btUserFlag(os.Args[1:]))
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(2)
+			}
+			fmt.Print(out)
+			os.Exit(0)
+		case storageHeadersArg:
+			if !storageHeadersArgsOK(os.Args) {
+				fmt.Fprintln(os.Stderr, storageHeadersArg+" takes no other argument")
+				os.Exit(2)
+			}
+			os.Exit(runStorageHeaders(os.Stdin, os.Stdout, defaultStoragePaths()))
 		case "--version":
 			fmt.Printf("kryptkeeper-agent %s (commit %s, built %s)\n", version, commit, date)
 			os.Exit(0)
@@ -261,9 +282,10 @@ func run(ctx context.Context) {
 	guard := newRenewGuard()
 	guard.enableHTTP01Preflight(runtime.GOOS, webRoot)
 	bt := newBTCollector(os.Getenv)
+	st := newStorageCollector(os.Getenv)
 	trust := newTrustPusher(trustStorePushEnabled(os.Getenv), newTrustApplier(runtime.GOOS))
 	for {
-		runCycle(client, guard, bt, disc, scanPaths, configPaths, webRoot, hubRootCAs)
+		runCycle(client, guard, bt, st, disc, scanPaths, configPaths, webRoot, hubRootCAs)
 		tctx, tcancel := context.WithTimeout(ctx, 5*time.Minute)
 		trust.poll(tctx, client)
 		tcancel()
@@ -275,7 +297,7 @@ func run(ctx context.Context) {
 	}
 }
 
-func runCycle(client *agentclient.Client, guard *renewGuard, bt *btCollector, disc hostDiscovery, scanPaths, configPaths []string, webRoot string, hubRootCAs *x509.CertPool) {
+func runCycle(client *agentclient.Client, guard *renewGuard, bt *btCollector, st *storageCollector, disc hostDiscovery, scanPaths, configPaths []string, webRoot string, hubRootCAs *x509.CertPool) {
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
@@ -312,6 +334,19 @@ func runCycle(client *agentclient.Client, guard *renewGuard, bt *btCollector, di
 	// Bluetooth posture (W43-03) rides the same push whether or not the host
 	// pass ran. A disabled block alone never triggers a push.
 	btReport := bt.collect(ctx)
+	// Storage posture (W44-03) is attached to the host block; every push
+	// carries it. A host pass that did not run still needs a carrier.
+	// Database posture starts from the listeners the host pass found.
+	var listeners []agentclient.HostListener
+	if host != nil {
+		listeners = host.Listeners
+	}
+	if storage := st.collectWith(ctx, listeners); storage != nil {
+		if host == nil {
+			host = &agentclient.HostInventory{}
+		}
+		host.Storage = storage
+	}
 	btWorth := btReport != nil && btReport.Status != btposture.StatusDisabled
 	if len(certs) > 0 || len(endpoints) > 0 || host != nil || btWorth {
 		accepted, err := client.PostInventoryBluetooth(ctx, certs, endpoints, host, btReport)

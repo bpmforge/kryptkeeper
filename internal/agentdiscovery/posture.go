@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"kryptkeeper/internal/agentclient"
 	"kryptkeeper/internal/agentinstall"
 )
 
@@ -68,10 +69,15 @@ type FileFact struct {
 	// CertFingerprints are the certificates parsed out of this file, before
 	// cross-file de-duplication, so one cert in two files links to both.
 	CertFingerprints []string
-	ServiceTech      string
-	ServiceName      string
-	ServiceUID       int
-	Posture          string
+	// KeyProtection, KeyProtectionDetail and Keystore are the W44-06 facts,
+	// filled by the agent walk only.
+	KeyProtection       string
+	KeyProtectionDetail string
+	Keystore            *agentclient.KeystoreProtection
+	ServiceTech         string
+	ServiceName         string
+	ServiceUID          int
+	Posture             string
 	// Findings are "CODE: detail" strings.
 	Findings []string
 }
@@ -83,6 +89,8 @@ type foundFile struct {
 	path  string
 	kind  string
 	certs []string
+	// keystore is set for a keystore the agent walk parsed (W44-06).
+	keystore *agentclient.KeystoreProtection
 }
 
 func kindOfFile(file string, hadKey bool) string {

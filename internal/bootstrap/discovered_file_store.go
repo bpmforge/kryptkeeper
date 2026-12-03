@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"kryptkeeper/internal/agentclient"
 	"kryptkeeper/internal/logging"
 
 	"kryptkeeper/internal/discovery/scanner"
@@ -41,6 +42,8 @@ type DiscoveryInstallPosture struct {
 	// exception on this file (W34): still listed in Findings, no longer
 	// counted as open by the UI.
 	AcceptedFindings []string `json:"accepted_findings,omitempty"`
+	// FileKeyProtection is how the file's key is protected (W44-13).
+	FileKeyProtection
 }
 
 func nullID(v int) any {
@@ -194,7 +197,8 @@ func attachInstallPosture(ctx context.Context, db *sql.DB, postgres bool, endpoi
 		active = "true"
 	}
 	q := `SELECT ce.endpoint_id, ce.certificate_fingerprint, f.id, f.path, f.host, f.posture, COALESCE(f.owner_name, ''), COALESCE(f.mode, ''),
-       COALESCE(f.service_tech, ''), f.findings
+       COALESCE(f.service_tech, ''), f.findings,
+       COALESCE(f.key_protection, ''), COALESCE(f.key_protection_detail, ''), COALESCE(f.keystore_protection, '')
 FROM certificate_endpoints ce
 JOIN certificate_files cf ON cf.certificate_fingerprint = ce.certificate_fingerprint
 JOIN discovered_files f ON f.id = cf.file_id
@@ -210,12 +214,14 @@ WHERE ce.currently_active = ` + active + ` AND ce.endpoint_id IN (` + strings.Jo
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var endpointID, fp, findingsJSON string
+		var endpointID, fp, findingsJSON, ks string
 		var p DiscoveryInstallPosture
-		if err := rows.Scan(&endpointID, &fp, &p.FileID, &p.Path, &p.Host, &p.Posture, &p.Owner, &p.Mode, &p.ServiceTech, &findingsJSON); err != nil {
+		if err := rows.Scan(&endpointID, &fp, &p.FileID, &p.Path, &p.Host, &p.Posture, &p.Owner, &p.Mode, &p.ServiceTech, &findingsJSON,
+			&p.Protection, &p.Detail, &ks); err != nil {
 			logging.Infof("install posture join skipped: %v", err)
 			return
 		}
+		p.Keystore = parseKeystoreProtection(ks)
 		if !leaf[endpointID][fp] {
 			continue
 		}
@@ -286,4 +292,96 @@ func recordTargetScanState(ctx context.Context, db *sql.DB, postgres bool, obs *
 		obs.PrivilegeClass, now, obs.TargetID); err != nil {
 		logging.Infof("host scan class %s: not recorded: %v", obs.TargetID, err)
 	}
+}
+
+// validKeyProtection is the closed set the agent's header reader reports
+// (W44-06, D-360); anything else is stored as unreadable rather than echoed.
+var validKeyProtection = map[string]bool{
+	"": true, "none": true, "pem_legacy": true, "pkcs8": true, "openssh": true, "der_or_other": true, "unreadable": true,
+}
+
+// FileKeyProtection is how one discovered file's private key or keystore is
+// protected. Detail is a cipher name, Keystore the algorithm facts as JSON.
+type FileKeyProtection struct {
+	Protection string                          `json:"key_protection,omitempty"`
+	Detail     string                          `json:"key_protection_detail,omitempty"`
+	Keystore   *agentclient.KeystoreProtection `json:"keystore,omitempty"`
+}
+
+func clipText(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
+}
+
+// persistKeyProtection records the protection facts of files an agent
+// reported, on the rows that already exist for (tenant, host, path). It never
+// inserts: the file row and its posture belong to the posture pass.
+func persistKeyProtection(ctx context.Context, db *sql.DB, postgres bool, tenant, host string, files []agentclient.HostFile) error {
+	upd := dialectQuery(postgres, `UPDATE discovered_files SET key_protection = ?, key_protection_detail = ?, keystore_protection = ?
+WHERE tenant = ? AND host = ? AND path = ?`)
+	for _, f := range files {
+		if f.KeyProtection == "" && f.Keystore == nil && f.KeyProtectionDetail == "" {
+			continue
+		}
+		prot := f.KeyProtection
+		if !validKeyProtection[prot] {
+			prot = "unreadable"
+		}
+		ks := "{}"
+		if f.Keystore != nil {
+			k := *f.Keystore
+			if len(k.BagAlgorithms) > 16 {
+				k.BagAlgorithms = k.BagAlgorithms[:16]
+			}
+			for i, a := range k.BagAlgorithms {
+				k.BagAlgorithms[i] = clipText(a, 64)
+			}
+			k.Format, k.MACAlgorithm = clipText(k.Format, 16), clipText(k.MACAlgorithm, 64)
+			b, err := json.Marshal(k)
+			if err != nil {
+				return err
+			}
+			ks = string(b)
+		}
+		if _, err := db.ExecContext(ctx, upd, prot, clipText(f.KeyProtectionDetail, 64), ks, tenant, host, f.Path); err != nil {
+			return fmt.Errorf("record key protection %s:%s: %w", host, f.Path, err)
+		}
+	}
+	return nil
+}
+
+// parseKeystoreProtection decodes the stored keystore facts; an empty or
+// unreadable value is nil, never an error that hides the row.
+func parseKeystoreProtection(raw string) *agentclient.KeystoreProtection {
+	if raw == "" || raw == "{}" {
+		return nil
+	}
+	var k agentclient.KeystoreProtection
+	if json.Unmarshal([]byte(raw), &k) != nil {
+		return nil
+	}
+	return &k
+}
+
+// loadKeyProtection reads the protection facts of a host's files by path.
+func loadKeyProtection(ctx context.Context, db *sql.DB, postgres bool, tenant, host string) (map[string]FileKeyProtection, error) {
+	rows, err := db.QueryContext(ctx, dialectQuery(postgres, `SELECT path, key_protection, key_protection_detail, keystore_protection
+FROM discovered_files WHERE tenant = ? AND host = ?`), tenant, host)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]FileKeyProtection{}
+	for rows.Next() {
+		var path, ks string
+		var p FileKeyProtection
+		if err := rows.Scan(&path, &p.Protection, &p.Detail, &ks); err != nil {
+			return nil, err
+		}
+		p.Keystore = parseKeystoreProtection(ks)
+		out[path] = p
+	}
+	return out, rows.Err()
 }

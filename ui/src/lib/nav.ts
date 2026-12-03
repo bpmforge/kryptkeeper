@@ -45,6 +45,7 @@ import {
   Cable,
   FileCode2,
   Bluetooth,
+  HardDrive,
 } from "lucide-react";
 import {
   canManageUsers,
@@ -218,6 +219,12 @@ export const navSections: NavSection[] = [
         to: "/bluetooth",
         label: "Bluetooth",
         icon: Bluetooth,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/host-encryption",
+        label: "Host encryption",
+        icon: HardDrive,
         permission: canReadKeyInventory,
       },
     ],

@@ -63,9 +63,30 @@ const (
 	// FindingHomeDirKeystore: a keystore a service uses lives under /root or /home.
 	FindingHomeDirKeystore = "HOME_DIR_KEYSTORE"
 
+	// Key file and keystore protection findings (W44-10, D-365), raised from
+	// the header and algorithm facts the agent reports. They are the
+	// UPPER_SNAKE form of the design's dotted names keyfile.unencrypted,
+	// keyfile.legacy_pem_encryption, keystore.weak_protection and
+	// keystore.default_password.
+	//
+	// FindingKeyfileUnencrypted: info, normal for a service key; never high.
+	FindingKeyfileUnencrypted = "KEYFILE_UNENCRYPTED"
+	// FindingKeyfileLegacyPEM: Proc-Type 4,ENCRYPTED. Medium; high when the
+	// DEK-Info cipher is DES or 3DES, marked in the detail
+	// (LegacyPEMHighPrefix) as PRIVILEGED_INSTALL_PATH is.
+	FindingKeyfileLegacyPEM = "KEYFILE_LEGACY_PEM_ENCRYPTION"
+	// FindingKeystoreWeakProtection: medium. RC2, RC4 or 3DES bags, a MAC
+	// under the policy iteration count, or any JKS file.
+	FindingKeystoreWeakProtection = "KEYSTORE_WEAK_PROTECTION"
+	// FindingKeystoreDefaultPassword: high. A keystore opened with changeit or
+	// an empty password.
+	FindingKeystoreDefaultPassword = "KEYSTORE_DEFAULT_PASSWORD"
+
 	// PrivilegedHighPrefix opens the detail of a PRIVILEGED_INSTALL_PATH that
 	// is high severity.
 	PrivilegedHighPrefix = FindingPrivilegedInstallPath + ": severity=high"
+	// LegacyPEMHighPrefix opens a KEYFILE_LEGACY_PEM_ENCRYPTION that is high.
+	LegacyPEMHighPrefix = FindingKeyfileLegacyPEM + ": severity=high"
 )
 
 // FindingCode returns the code of an endpoint finding: everything before the
@@ -110,13 +131,14 @@ var FindingCertFlags = append(append(append([]string{}, HighSeverityCertFlags...
 // ports expected to speak TLS (implicit or via STARTTLS/SSLRequest/X.224), so
 // a failed negotiation there is a finding, not noise.
 var HighSeverityEndpointFindings = []string{FindingDeprecatedTLS, FindingNotTLS, FindingTLSHandshakeFailed, FindingPostgresTLSDisabled, FindingMSSQLTLSDisabled, FindingMySQLTLSDisabled,
-	FindingServiceRunsAsRoot, FindingKeyWorldReadable}
+	FindingServiceRunsAsRoot, FindingKeyWorldReadable, FindingKeystoreDefaultPassword}
 
 // IsHighSeverityFinding reports whether an endpoint finding makes its endpoint
 // risky: a code in HighSeverityEndpointFindings, or a PRIVILEGED_INSTALL_PATH
 // the hub marked high.
 func IsHighSeverityFinding(finding string) bool {
-	return slices.Contains(HighSeverityEndpointFindings, FindingCode(finding)) || strings.HasPrefix(finding, PrivilegedHighPrefix)
+	return slices.Contains(HighSeverityEndpointFindings, FindingCode(finding)) ||
+		strings.HasPrefix(finding, PrivilegedHighPrefix) || strings.HasPrefix(finding, LegacyPEMHighPrefix)
 }
 
 // MarkPrivilegedPathHigh rewrites a PRIVILEGED_INSTALL_PATH finding as high

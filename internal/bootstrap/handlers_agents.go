@@ -1003,8 +1003,12 @@ func registerAgentHandlers(mux routeRegistrar, auth *Authenticator, store AgentS
 		}
 		store.setVersion(agentID, sanitizeAgentVersion(r.Header.Get("X-Agent-Version")))
 		now := time.Now()
-		hostReport := buildAgentHostReport(req.agentHostPush, now)
+		hostReport := buildAgentHostReportFor(req.agentHostPush, now, btIngest.keystoreMinMAC(r.Context(), store, agentID))
 		hostReport.BluetoothStatus = btIngest.record(r.Context(), store, agentID, req.Bluetooth, now)
+		hostReport.StorageStatus = btIngest.recordStorage(r.Context(), store, agentID, req.Storage, now)
+		if req.Storage != nil && hostReport.StorageStatus != "invalid" {
+			hostReport.StorageHeadersStatus = req.Storage.HeadersStatus
+		}
 		store.setHostReport(agentID, hostReport)
 		for _, t := range store.tasksFor(agentID) {
 			if _, existed := before[t.TaskID]; !existed && isInstallTask(t) {

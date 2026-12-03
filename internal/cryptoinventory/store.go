@@ -110,6 +110,11 @@ type Refresh struct {
 	SourceID string
 	Result   Result
 	At       time.Time
+	// Subtypes limits retirement to existing assets of these subtypes, and to
+	// relations that touch one. Several blocks (Bluetooth, host storage) share
+	// the agent's one source; without a scope each would retire the other's
+	// assets. nil means the whole source.
+	Subtypes []string
 }
 
 // Stats summarizes what a refresh changed.
@@ -126,8 +131,9 @@ type Stats struct {
 type assetKey struct{ kind, native string }
 
 type existingAsset struct {
-	id     string
-	active bool
+	id      string
+	subtype string
+	active  bool
 }
 
 type relationKey struct{ fromType, fromID, relation, toType, toID string }
@@ -266,8 +272,21 @@ func (s *Store) Apply(ctx context.Context, r Refresh) (Stats, error) {
 		for _, id := range seen {
 			kept[id] = true
 		}
+		var scoped map[string]bool
+		if r.Subtypes != nil {
+			scoped = map[string]bool{}
+			for _, st := range r.Subtypes {
+				scoped[st] = true
+			}
+		}
+		inScope := map[string]bool{}
 		for _, prev := range existing {
-			if !prev.active || kept[prev.id] {
+			if scoped == nil || scoped[prev.subtype] {
+				inScope[prev.id] = true
+			}
+		}
+		for _, prev := range existing {
+			if !prev.active || kept[prev.id] || !inScope[prev.id] {
 				continue
 			}
 			if _, err := tx.ExecContext(ctx, s.q(`UPDATE crypto_assets SET currently_active = ?, removed_at = ?
@@ -276,7 +295,7 @@ func (s *Store) Apply(ctx context.Context, r Refresh) (Stats, error) {
 			}
 			stats.Retired++
 		}
-		n, err := s.retireRelations(ctx, tx, r.Tenant, r.SourceID, seenRelations)
+		n, err := s.retireRelations(ctx, tx, r.Tenant, r.SourceID, seenRelations, scoped == nil, inScope)
 		if err != nil {
 			return stats, err
 		}
@@ -289,7 +308,7 @@ func (s *Store) Apply(ctx context.Context, r Refresh) (Stats, error) {
 }
 
 func (s *Store) existingAssets(ctx context.Context, tx *sql.Tx, tenant, sourceID string) (map[assetKey]existingAsset, error) {
-	rows, err := tx.QueryContext(ctx, s.q(`SELECT id, kind, native_id, currently_active FROM crypto_assets
+	rows, err := tx.QueryContext(ctx, s.q(`SELECT id, kind, native_id, subtype, currently_active FROM crypto_assets
 		WHERE tenant = ? AND source_id = ?`), tenant, sourceID)
 	if err != nil {
 		return nil, err
@@ -299,7 +318,7 @@ func (s *Store) existingAssets(ctx context.Context, tx *sql.Tx, tenant, sourceID
 	for rows.Next() {
 		var k assetKey
 		var e existingAsset
-		if err := rows.Scan(&e.id, &k.kind, &k.native, &e.active); err != nil {
+		if err := rows.Scan(&e.id, &k.kind, &k.native, &e.subtype, &e.active); err != nil {
 			return nil, err
 		}
 		out[k] = e
@@ -307,7 +326,7 @@ func (s *Store) existingAssets(ctx context.Context, tx *sql.Tx, tenant, sourceID
 	return out, rows.Err()
 }
 
-func (s *Store) retireRelations(ctx context.Context, tx *sql.Tx, tenant, sourceID string, keep map[relationKey]bool) (int, error) {
+func (s *Store) retireRelations(ctx context.Context, tx *sql.Tx, tenant, sourceID string, keep map[relationKey]bool, whole bool, inScope map[string]bool) (int, error) {
 	rows, err := tx.QueryContext(ctx, s.q(`SELECT from_type, from_id, relation, to_type, to_id FROM crypto_asset_relations
 		WHERE tenant = ? AND source_id = ?`), tenant, sourceID)
 	if err != nil {
@@ -320,7 +339,10 @@ func (s *Store) retireRelations(ctx context.Context, tx *sql.Tx, tenant, sourceI
 			_ = rows.Close()
 			return 0, err
 		}
-		if !keep[k] {
+		// A scoped run owns a relation only through an end it may retire; a
+		// certificate end is never in scope.
+		owned := whole || (k.fromType == TypeAsset && inScope[k.fromID]) || (k.toType == TypeAsset && inScope[k.toID])
+		if owned && !keep[k] {
 			gone = append(gone, k)
 		}
 	}

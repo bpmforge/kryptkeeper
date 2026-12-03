@@ -1,0 +1,4 @@
+KKBL	BEGIN	1
+KKBL	V	C:	\\?\Volume{11111111-2222-3333-4444-555555555555}\	0	0	0	0	0	0	-	0
+KKBL	V	D:	\\?\Volume{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}\	1	1	1	100	7	0	3,3,1	0
+KKBL	END

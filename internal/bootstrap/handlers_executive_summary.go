@@ -47,6 +47,9 @@ type ExecutiveSummary struct {
 	// CryptoEstate is the cloud key and data-encryption block (W41-10),
 	// scoped to the principal's tenant; omitted when nothing is inventoried.
 	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
+	// HostEncryption is the W44-15 block (preview), scoped to the principal's
+	// tenant; omitted when no host, database or cluster is inventoried.
+	HostEncryption *HostEncryptionSummary `json:"host_encryption,omitempty"`
 	// Code is the code-scan block (W42-14), scoped to the principal's tenant;
 	// omitted when no repository is connected.
 	Code *CodeSummary `json:"code,omitempty"`
@@ -240,6 +243,7 @@ func registerExecutiveSummaryHandlerWithTrend(mux *http.ServeMux, auth *Authenti
 		summary := computeExecutiveSummary(r.Context(), certs, reportScopeCAs(r.Context(), pd, cas.Items), activeFindingExceptions(r.Context(), findingExceptionStore))
 		summary.PrivilegedCredentials = buildPrivilegedCredentialsSummary(r.Context(), pd, credSources.creds, credSources.targets)
 		summary.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
+		summary.HostEncryption = hostEncryptionSummaryIfWired(r.Context(), cryptoScope(pd), time.Now())
 		summary.Code = codeSummaryIfWired(r.Context(), cryptoScope(pd))
 		summary.AutomationAccounts = automationAccounts.Section(r.Context(), pd, time.Now())
 		if tenantBypass(pd) {

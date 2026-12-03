@@ -226,6 +226,9 @@ func (c *Client) PostInventoryBluetooth(ctx context.Context, certs []DiscoveredC
 		payload["files"] = host.Files
 		payload["listeners"] = host.Listeners
 		payload["config_refs"] = host.ConfigRefs
+		if host.Storage != nil {
+			payload["storage"] = host.Storage
+		}
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {

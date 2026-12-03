@@ -519,6 +519,7 @@ func (s *AgentlessWinRMScanner) Scan(ctx context.Context) AgentlessScanResult {
 		res.Parsed = append(res.Parsed, cert)
 	}
 	s.scanPosture(ctx, &res)
+	s.scanStorage(ctx, &res)
 	return res
 }
 

@@ -7249,6 +7249,23 @@ export interface components {
                     posture: "standard" | "privileged" | "root_service" | "unknown";
                     service_tech?: string;
                     findings?: string[];
+                    /**
+                     * @description How a private key file is stored, from its PEM header lines only (W44-06); absent for a non-key file or a pre-1.6 agent.
+                     * @enum {string}
+                     */
+                    key_protection?: "none" | "pem_legacy" | "pkcs8" | "openssh" | "der_or_other" | "unreadable";
+                    /** @description The DEK-Info cipher name of a pem_legacy key; never its IV. */
+                    key_protection_detail?: string;
+                    /** @description Protection algorithms of a PKCS#12, JKS or JCEKS file; no password, salt or MAC value. */
+                    keystore?: {
+                        /** @enum {string} */
+                        format: "pkcs12" | "jks" | "jceks";
+                        bag_algorithms?: string[];
+                        mac_algorithm?: string;
+                        mac_iterations?: number;
+                        /** @description Opened with changeit or the empty password. */
+                        default_password?: boolean;
+                    };
                 }[];
                 posture_counts?: {
                     [key: string]: number;
@@ -7261,6 +7278,16 @@ export interface components {
                  * @enum {string}
                  */
                 bluetooth_status?: "ok" | "partial" | "disabled" | "not_permitted" | "no_adapter" | "unsupported" | "failed" | "invalid";
+                /**
+                 * @description Status of the agent's last storage encryption block (W44, unprivileged pass); absent from a pre-1.6 agent. `invalid` means the hub refused the block.
+                 * @enum {string}
+                 */
+                storage_status?: "ok" | "partial" | "disabled" | "not_permitted" | "unsupported" | "failed" | "invalid";
+                /**
+                 * @description Status of the storage root half (LUKS headers, root-only database configs, Kubernetes encryption config). `disabled` and `not_permitted` mean the host has not opted in.
+                 * @enum {string}
+                 */
+                headers_status?: "ok" | "partial" | "disabled" | "not_permitted" | "unsupported" | "failed";
             };
         };
         /** @description A certificate observed in CT for an owned domain and absent from the inventory (W24-19). `ours` is true when the issuer is one of this hub's CAs; `revoke_url` then points at the Certificates page, where the operator revokes through the normal (dual-control) dialog. This API never revokes. */
@@ -7426,7 +7453,7 @@ export interface components {
             /** @description ARN */
             native_id?: string;
             name?: string;
-            /** @description For example aws-kms-key, s3-bucket, ebs-volume */
+            /** @description For example aws-kms-key, s3-bucket, ebs-volume. Host encryption (W44): host-volume, host-swap, luks-volume-key, bitlocker-fvek, filevault-volume-key, db-* (databases), k8s-cluster, vault-server, vault-kv2-secret, vault-transit-key, vault-seal-key. Keys carry an algorithm and strength, never a value. */
             subtype?: string;
             account?: string;
             region?: string;
@@ -7439,7 +7466,7 @@ export interface components {
             /** @enum {string} */
             custody?: "provider_owned" | "provider_managed" | "customer_managed" | "imported" | "hsm" | "external" | "";
             /** @enum {string} */
-            encryption?: "none" | "provider_default" | "kms" | "dsse" | "unknown" | "";
+            encryption?: "none" | "provider_default" | "kms" | "dsse" | "host_fde" | "unknown" | "";
             /** @description Null where rotation does not apply or is unknown */
             rotation_enabled?: boolean | null;
             rotation_days?: number | null;
@@ -7601,10 +7628,10 @@ export interface components {
             id?: string;
             tenant?: string;
             /**
-             * @description `repository` is made by a code scan upload and cannot be created here
+             * @description `repository` is made by a code scan upload and cannot be created here. `vault` is a HashiCorp Vault or OpenBao server (`endpoint_url`, https only)
              * @enum {string}
              */
-            provider?: "aws" | "azure" | "gcp" | "repository";
+            provider?: "aws" | "azure" | "gcp" | "vault" | "repository";
             name?: string;
             scope?: components["schemas"]["CryptoSourceScope"];
             credential_ref?: string;
@@ -7635,18 +7662,27 @@ export interface components {
         };
         CryptoSourceScope: {
             regions?: string[];
-            /** @description Empty means every service the provider has */
+            /** @description Empty means every default service the provider has. Opt-in services (named here only): aws eks; azure keyvault_secrets, aks; gcp secretmanager, gke. vault: server, kv, transit */
             services?: string[];
             subscription_id?: string;
             vault_urls?: string[];
             project_id?: string;
             key_rings?: string[];
+            /** @description Vault: KV v2 mounts to read; empty means every mount the token can list */
+            kv_mounts?: string[];
+            /** @description Vault: transit mounts to read */
+            transit_mounts?: string[];
+            /** @description Vault: KV path prefixes under the mounts; only metadata is read, never a secret value */
+            path_prefixes?: string[];
+            /** @description Vault: cap on KV secrets read in one run; 0 means 10000 */
+            max_secrets?: number;
         };
         CryptoSourceRequest: {
             /** @enum {string} */
-            provider: "aws" | "azure" | "gcp";
+            provider: "aws" | "azure" | "gcp" | "vault";
             name: string;
             scope?: components["schemas"]["CryptoSourceScope"];
+            /** @description A cloud_iam credential of this tenant. For `vault` also an api_token credential holding a read-only posture token; an AppRole is a cloud_iam credential with client_id and client_secret. Required for vault. */
             credential_ref?: string;
             cloud_identity?: string;
             endpoint_url?: string;
@@ -7673,9 +7709,60 @@ export interface components {
             account_secret_max_age_days?: number;
             /** @description Days without successful use after which an account is unused (default 90) */
             account_unused_days?: number;
+            /** @description Smallest Argon2 memory a disk key slot may use */
+            disk_min_argon2_mib?: number;
+            /** @description Fewest PKCS#12 MAC iterations accepted (default 2048) */
+            keystore_min_mac_iterations?: number;
+            /** @description Age after which an unrotated Vault keyring is stale (default 365) */
+            vault_keyring_max_age_days?: number;
+            /** @description Turns on secret.no_expiry for Azure Key Vault secrets (default false) */
+            secret_require_expiry?: boolean;
             readonly profiles?: string[];
         };
+        /** @description How the private key or keystore of a discovered file is protected (W44, agent reader). Facts only; never key material. */
+        FileKeyProtection: {
+            /**
+             * @description Empty when the agent did not read the file
+             * @enum {string}
+             */
+            key_protection?: "none" | "pem_legacy" | "pkcs8" | "openssh" | "der_or_other" | "unreadable";
+            /** @description A cipher name */
+            key_protection_detail?: string;
+            keystore?: {
+                /** @description pkcs12, jks or jceks */
+                format?: string;
+                bag_algorithms?: string[];
+                mac_algorithm?: string;
+                mac_iterations?: number;
+                /** @description A default password ("changeit" or empty) opened it */
+                default_password?: boolean;
+            };
+        };
         CryptoSummary: {
+            /** @description Encryption at rest of hosts, databases, Kubernetes clusters and Vault servers (preview). Volumes are local os and data volumes only. */
+            host_encryption?: {
+                volumes?: {
+                    total?: number;
+                    encrypted?: number;
+                    unencrypted?: number;
+                    unknown?: number;
+                };
+                databases?: {
+                    total?: number;
+                    /** @description Open db.unencrypted_at_rest facts */
+                    no_encryption_at_rest?: number;
+                };
+                kubernetes?: {
+                    clusters?: number;
+                    /** @description Open k8s.secrets_not_encrypted findings */
+                    secrets_not_encrypted?: number;
+                };
+                vault_servers?: number;
+                /** @description Open host-encryption findings by severity */
+                findings_by_severity?: {
+                    [key: string]: number;
+                };
+            };
             /** Format: date-time */
             generated_at?: string;
             preview?: boolean;
@@ -7751,6 +7838,10 @@ export interface components {
             service_name?: string;
             /** @description Uid of that process when the scan saw it. */
             service_uid?: number;
+            /** @enum {string} */
+            key_protection?: "none" | "pem_legacy" | "pkcs8" | "openssh" | "der_or_other" | "unreadable";
+            key_protection_detail?: string;
+            keystore?: components["schemas"]["FileKeyProtection"]["keystore"];
         };
         AccessHost: {
             target_id: string;
@@ -7912,6 +8003,41 @@ export interface components {
             sources?: number;
             sources_failing?: number;
         };
+        /** @description Host encryption block of the executive summary (preview), tenant-scoped. The three headline counts come from open findings, so an accepted risk is not counted. Absent when no host, database or cluster is inventoried. */
+        HostEncryptionSummary: {
+            /** @description Distinct hosts with an open disk.unencrypted finding. */
+            hosts_with_unencrypted_volumes: number;
+            hosts_reporting_storage: number;
+            databases_no_encryption_at_rest: number;
+            databases: number;
+            kubernetes_clusters_plain_secrets: number;
+            kubernetes_clusters: number;
+        };
+        HostVolumeRow: {
+            /** @description Name of the host source. */
+            host: string;
+            mount: string;
+            role?: string;
+            encryption: string;
+            layer_format?: string;
+            cipher?: string;
+            /** @description Open host encryption finding codes. */
+            findings: string[];
+        };
+        HostResourceRow: {
+            host: string;
+            name: string;
+            /** @description The database technology */
+            type: string;
+            encryption: string;
+            findings: string[];
+        };
+        /** @description Host encryption block of the evidence pack (preview): the summary counts and one row per volume, database and cluster. Inventory fields only, never key material. */
+        HostEncryptionEvidence: components["schemas"]["HostEncryptionSummary"] & {
+            volume_rows: components["schemas"]["HostVolumeRow"][];
+            database_rows: components["schemas"]["HostResourceRow"][];
+            cluster_rows: components["schemas"]["HostResourceRow"][];
+        };
         /** @description Code-scan block of the executive summary (preview). Counts come from the inventory as the default branches last left it; absent when no repository is connected. Tenant-scoped. */
         CodeSummary: {
             repositories: number;
@@ -8068,6 +8194,7 @@ export interface components {
             privileged_credentials?: components["schemas"]["PrivilegedCredentialsSummary"];
             automation_accounts?: components["schemas"]["AutomationAccountsSection"];
             crypto_estate?: components["schemas"]["CryptoEstateCounts"];
+            host_encryption?: components["schemas"]["HostEncryptionSummary"];
             code?: components["schemas"]["CodeSummary"];
             /** @description Post-quantum readiness of cloud KMS and SSH keys from the unified key inventory. Omitted for tenant-scoped principals (keys are hub-wide). JSON only; the PDF one-pager does not render it. */
             key_pqc?: {
@@ -8244,6 +8371,7 @@ export interface components {
             /** @description Why key_custody is absent */
             key_custody_note?: string;
             crypto_estate?: components["schemas"]["CryptoEstateCounts"];
+            host_encryption?: components["schemas"]["HostEncryptionEvidence"];
             privilege_plan?: components["schemas"]["EvidencePrivilegePlan"];
             /** @description Every active accepted-risk exception in the caller's scope (tenant-scoped); [] when none. */
             accepted_risks?: components["schemas"]["AcceptedRisk"][];
@@ -13054,6 +13182,10 @@ export interface operations {
                                     /** @description Octal permission bits. */
                                     mode?: string;
                                     service_tech?: string;
+                                    /** @enum {string} */
+                                    key_protection?: "none" | "pem_legacy" | "pkcs8" | "openssh" | "der_or_other" | "unreadable";
+                                    key_protection_detail?: string;
+                                    keystore?: components["schemas"]["FileKeyProtection"]["keystore"];
                                     /** @description PRIVILEGED_INSTALL_PATH, SERVICE_RUNS_AS_ROOT, KEY_WORLD_READABLE, HOME_DIR_KEYSTORE as "CODE: detail". */
                                     findings?: string[];
                                 };
@@ -21447,7 +21579,7 @@ export interface operations {
                 /** @description Source id */
                 source?: string;
                 custody?: "provider_owned" | "provider_managed" | "customer_managed" | "imported" | "hsm" | "external";
-                encryption?: "none" | "provider_default" | "kms" | "dsse" | "unknown";
+                encryption?: "none" | "provider_default" | "kms" | "dsse" | "host_fde" | "unknown";
                 /** @description A finding code or `any` */
                 finding?: string;
                 severity?: "critical" | "high" | "medium" | "low" | "info";
@@ -21568,6 +21700,7 @@ export interface operations {
                     "application/json": {
                         data?: {
                             findings?: components["schemas"]["CryptoFinding"][];
+                            /** @description Includes the host encryption codes (disk.*, db.*, k8s.*, vault.*, key.exportable, secret.no_expiry) */
                             codes?: string[];
                         };
                     };

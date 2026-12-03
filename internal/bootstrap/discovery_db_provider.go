@@ -2348,6 +2348,8 @@ CREATE TABLE IF NOT EXISTS discovered_files (
     service_tech TEXT, service_uid INTEGER, service_name TEXT,
     posture TEXT NOT NULL CHECK (posture IN ('standard', 'privileged', 'root_service', 'unknown')),
     findings TEXT NOT NULL DEFAULT '[]',
+    key_protection TEXT NOT NULL DEFAULT '', key_protection_detail TEXT NOT NULL DEFAULT '',
+    keystore_protection TEXT NOT NULL DEFAULT '{}',
     observed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
     UNIQUE (tenant, host, path)
 );
@@ -2368,6 +2370,8 @@ CREATE TABLE IF NOT EXISTS discovered_files (
     service_tech TEXT, service_uid INTEGER, service_name TEXT,
     posture TEXT NOT NULL CHECK (posture IN ('standard', 'privileged', 'root_service', 'unknown')),
     findings TEXT NOT NULL DEFAULT '[]',
+    key_protection TEXT NOT NULL DEFAULT '', key_protection_detail TEXT NOT NULL DEFAULT '',
+    keystore_protection TEXT NOT NULL DEFAULT '{}',
     observed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (tenant, host, path)
 );

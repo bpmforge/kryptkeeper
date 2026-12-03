@@ -1,0 +1,8 @@
+[mariadb]
+plugin_load_add = file_key_management
+file_key_management_filename = /etc/mysql/encryption/keyfile.enc
+innodb_encrypt_tables = FORCE
+innodb_encrypt_log = ON
+innodb_encrypt_temporary_tables = ON
+log_bin = /var/log/mysql/mariadb-bin
+encrypt_binlog = ON

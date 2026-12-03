@@ -6,6 +6,7 @@ import type { AgentInfo, AgentStatus } from "../lib/models";
 import { Badge, Button, Panel, StateMessage } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { TrustStoresPanel } from "./TrustStores";
+import { HostEncryptionPanel } from "../components/HostEncryptionPanel";
 
 type StatusTone = "success" | "warning" | "danger" | "neutral";
 
@@ -70,6 +71,9 @@ function AgentRow({ agent }: { agent: AgentInfo }) {
       </div>
 
       <AgentHostReportView report={agent.host_report} />
+      <div className="mt-3">
+        <HostEncryptionPanel agent={agent} />
+      </div>
     </div>
   );
 }

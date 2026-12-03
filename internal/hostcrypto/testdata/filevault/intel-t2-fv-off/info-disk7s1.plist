@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>APFSContainerReference</key>
+	<string>disk7</string>
+	<key>APFSSnapshot</key>
+	<false/>
+	<key>BusProtocol</key>
+	<string>USB</string>
+	<key>DeviceIdentifier</key>
+	<string>disk7s1</string>
+	<key>Encryption</key>
+	<false/>
+	<key>FileVault</key>
+	<false/>
+	<key>FilesystemType</key>
+	<string>apfs</string>
+	<key>Internal</key>
+	<false/>
+	<key>Locked</key>
+	<false/>
+	<key>MountPoint</key>
+	<string>/Volumes/External Disk</string>
+	<key>RemovableMediaOrExternalDevice</key>
+	<true/>
+	<key>Sealed</key>
+	<string>No</string>
+	<key>Size</key>
+	<integer>511900434432</integer>
+	<key>VolumeName</key>
+	<string>External Disk</string>
+	<key>VolumeUUID</key>
+	<string>C0145DF0-FAAE-42D3-BAF8-90ECF6A6CD8D</string>
+	<key>Writable</key>
+	<true/>
+</dict>
+</plist>

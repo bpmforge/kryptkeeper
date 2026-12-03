@@ -142,6 +142,55 @@ describe("CryptoSources", () => {
     );
   });
 
+  it("creates a Vault or OpenBao source with its scope and a credential", async () => {
+    vi.mocked(api.createCryptoSource).mockResolvedValue({ data: src() } as never);
+    vi.mocked(api.credentials).mockResolvedValue({
+      data: { items: [{ id: "c9", name: "vault-reader" }] },
+    } as never);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole("button", { name: /Add source/ }));
+    // The provider change resets the form, so it comes first.
+    await user.selectOptions(screen.getByLabelText("Provider"), "vault");
+    await user.type(screen.getByLabelText("Name"), "prod-bao");
+    expect(screen.getByLabelText("Server address")).toBeInTheDocument();
+    expect(screen.getByLabelText("KV mounts")).toBeInTheDocument();
+    expect(screen.getByLabelText("Transit mounts")).toBeInTheDocument();
+    expect(screen.getByLabelText("Path prefixes")).toBeInTheDocument();
+    expect(screen.getByLabelText("Most secrets")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Regions")).not.toBeInTheDocument();
+    const submit = within(screen.getByRole("dialog")).getByRole("button", { name: "Add source" });
+    expect(submit).toBeDisabled(); // no server address or credential yet
+    await user.type(screen.getByLabelText("Server address"), "https://bao.example.com:8200");
+    expect(submit).toBeDisabled(); // still no credential
+    await user.type(screen.getByLabelText("KV mounts"), "secret, apps");
+    await user.type(screen.getByLabelText("Transit mounts"), "transit");
+    await user.type(screen.getByLabelText("Path prefixes"), "prod/");
+    await user.type(screen.getByLabelText("Most secrets"), "500");
+    await user.selectOptions(
+      await screen.findByRole("option", { name: "vault-reader" }).then((o) => o.closest("select")!),
+      "c9",
+    );
+    await user.click(submit);
+    await waitFor(() =>
+      expect(api.createCryptoSource).toHaveBeenCalledWith({
+        provider: "vault",
+        name: "prod-bao",
+        scope: {
+          services: [],
+          kv_mounts: ["secret", "apps"],
+          transit_mounts: ["transit"],
+          path_prefixes: ["prod/"],
+          max_secrets: 500,
+        },
+        credential_ref: "c9",
+        endpoint_url: "https://bao.example.com:8200",
+        schedule_minutes: 360,
+        enabled: true,
+      }),
+    );
+  });
+
   it("gives read-only sources no edit or delete", async () => {
     vi.mocked(api.cryptoSources).mockResolvedValue({
       data: [src({ read_only: true })],

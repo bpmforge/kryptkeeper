@@ -472,6 +472,7 @@ func registerReportsHandlers(mux *http.ServeMux, auth *Authenticator, certProvid
 		report.AcceptedRisks = buildAcceptedRisks(r.Context(), findingExceptionStore, certs, cas.Items, time.Now())
 		report.KeyCustody, report.KeyCustodyNote = packKeyCustody(r.Context(), pd, keys, auditProvider)
 		report.CryptoEstate = estateCountsIfWired(r.Context(), cryptoScope(pd), time.Now())
+		report.HostEncryption = hostEncryptionIfWired(r.Context(), cryptoScope(pd), time.Now())
 		report.AcceptedRisks = append(report.AcceptedRisks, cryptoAcceptedRisks(r.Context(), keyInventoryCrypto, findingExceptionStore, cryptoScope(pd), time.Now())...)
 		report.AcceptedRisks = append(report.AcceptedRisks, automationAccounts.credentialAcceptedRisks(r.Context(), findingExceptionStore, cryptoScope(pd), time.Now())...)
 		report.PrivilegePlan = automationAccounts.EvidencePlan(r.Context(), pd.Tenant)
@@ -1202,6 +1203,9 @@ type ComplianceEvidenceReport struct {
 	// CryptoEstate (W41-10): the cloud key and data-encryption section, scoped
 	// like the rest of the report; nil when no cloud account is inventoried.
 	CryptoEstate *CryptoEstateCounts `json:"crypto_estate,omitempty"`
+	// HostEncryption (W44-15): volumes, databases and clusters with their
+	// encryption; nil when none is inventoried in scope.
+	HostEncryption *HostEncryptionEvidence `json:"host_encryption,omitempty"`
 	// PrivilegePlan (W43-15): the tenant's latest privilege plan snapshot and
 	// its SHA-256, or a note that there is none.
 	PrivilegePlan *EvidencePrivilegePlan `json:"privilege_plan,omitempty"`

@@ -3,6 +3,38 @@
   "public_releases": { "1.0.0": "e0d82a4", "1.1.0": "6ca9f70", "1.1.1": "f5e8011", "1.1.2": "08ccc8d", "1.1.3": "aa931b7", "1.2.0": "f58af7e", "1.2.1": "3adb276", "1.2.2": "43aedc0", "1.3.0": "0638d61" },
   "records": [
     {
+      "id": "host-encryption",
+      "area": "Keys and KMS",
+      "title": "Disk, database, Kubernetes and OpenBao encryption posture",
+      "environment": "One Ubuntu 24.04 lab VM with LUKS2 loop volumes, PostgreSQL 16, MariaDB 10.11, k3s v1.37 and OpenBao 2.6.6 in a container. Hub on SQLite, agent as a dedicated user under systemd.",
+      "what_ran": "The agent reported volumes, swap, databases and the Kubernetes encryption config with and without the root opt-in; OpenBao posture was read with a least-privilege token; a leak check searched the hub database, logs and API answers for 16 secret values.",
+      "result": "partial",
+      "against": "real",
+      "counts": "every case passed except PostgreSQL under a dedicated agent user and BitLocker as shipped; both fixed after the run",
+      "date": "2026-12-03",
+      "version": "feat/v1.6-host-encryption (b407f381)",
+      "not_proven": [
+        "PostgreSQL under a dedicated agent user failed; the config-glob fix landed after the run and was not re-run live.",
+        "Windows BitLocker failed as shipped (a script variable clash); the fix was proven with a build overlay, not re-run on the VM.",
+        "Agentless SSH and WinRM disk reads are not stored by the hub in 1.6.",
+        "macOS, self-encrypting drives, and real EKS, AKS, GKE, Azure Key Vault and Google Secret Manager accounts.",
+        "HashiCorp Vault itself; only OpenBao ran."
+      ],
+      "evidence": [
+        {
+          "label": "Verdict line",
+          "source": "docs/release/LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md",
+          "text": "- Result: **PASS for volumes, swap, MariaDB, Kubernetes, OpenBao and the leak check. One product bug found (PostgreSQL, below): two of the expected PostgreSQL results do not hold for the recommended deployment (a dedicated agent user), and hold only when the agent runs as root.**"
+        },
+        {
+          "label": "PostgreSQL row",
+          "source": "docs/release/LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md",
+          "text": "| Linux, PostgreSQL on the plain volume `db.unencrypted_at_rest` | **FAIL for a dedicated agent user; PASS when the agent runs as root** |"
+        }
+      ],
+      "record": "docs/release/LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md"
+    },
+    {
       "id": "account-access-containers",
       "area": "Automation accounts (preview)",
       "title": "Account access report, privilege plan and bootstrap expiry in a container lab",

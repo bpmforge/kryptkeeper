@@ -73,7 +73,8 @@ func HostInventoryFrom(res AgentlessScanResult, user, mode string) *agentclient.
 			break
 		}
 		h.Files = append(h.Files, agentclient.HostFile{Path: f.Path, Kind: f.Kind, Owner: f.Owner, Group: f.Group, Mode: f.Mode,
-			UID: f.UID, GID: f.GID, CertFingerprints: f.CertFingerprints})
+			UID: f.UID, GID: f.GID, CertFingerprints: f.CertFingerprints,
+			KeyProtection: f.KeyProtection, KeyProtectionDetail: f.KeyProtectionDetail, Keystore: f.Keystore})
 	}
 	for _, l := range res.Listeners {
 		if len(h.Listeners) >= maxReportedListeners {

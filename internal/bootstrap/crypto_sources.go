@@ -19,6 +19,7 @@ import (
 	cryptoaws "kryptkeeper/internal/cryptoinventory/aws"
 	cryptoazure "kryptkeeper/internal/cryptoinventory/azure"
 	cryptogcp "kryptkeeper/internal/cryptoinventory/gcp"
+	cryptovault "kryptkeeper/internal/cryptoinventory/vault"
 	"kryptkeeper/internal/logging"
 )
 
@@ -138,15 +139,25 @@ var errCryptoCredential = errors.New("credential_ref does not name a cloud crede
 // cryptoCredentialUsable reports whether a tenant may bind the credential: it
 // exists, is a cloud credential and belongs to exactly that tenant. Failures
 // are uniform, so the answer discloses nothing about other tenants.
-func cryptoCredentialUsable(ctx context.Context, creds OutboundCredentialStore, tenant, ref string) error {
+func cryptoCredentialUsable(ctx context.Context, creds OutboundCredentialStore, tenant, provider, ref string) error {
+	_, err := cryptoCredentialMeta(ctx, creds, tenant, provider, ref)
+	return err
+}
+
+// cryptoCredentialMeta is cryptoCredentialUsable that also returns the
+// credential's metadata. A Vault token is an api_token credential and AppRole
+// is a JSON secret, so Vault alone accepts api_token; no cloud provider does.
+func cryptoCredentialMeta(ctx context.Context, creds OutboundCredentialStore, tenant, provider, ref string) (OutboundCredentialMeta, error) {
 	if creds == nil {
-		return errCryptoCredential
+		return OutboundCredentialMeta{}, errCryptoCredential
 	}
 	meta, err := creds.Get(ctx, ref)
-	if err != nil || cryptoTenant(meta.Tenant) != cryptoTenant(tenant) || meta.CredentialType != CredentialTypeCloudIAM {
-		return errCryptoCredential
+	typeOK := meta.CredentialType == CredentialTypeCloudIAM ||
+		(provider == cryptoinventory.ProviderVault && meta.CredentialType == CredentialTypeAPIToken)
+	if err != nil || cryptoTenant(meta.Tenant) != cryptoTenant(tenant) || !typeOK {
+		return OutboundCredentialMeta{}, errCryptoCredential
 	}
-	return nil
+	return meta, nil
 }
 
 // cryptoCredentialResolver returns a source's secret for one run, checking
@@ -166,12 +177,21 @@ func cryptoCredentialResolver(creds OutboundCredentialStore) func(context.Contex
 		if src.CredentialRef == "" {
 			return out, nil
 		}
-		if err := cryptoCredentialUsable(ctx, creds, src.Tenant, src.CredentialRef); err != nil {
+		meta, err := cryptoCredentialMeta(ctx, creds, src.Tenant, src.Provider, src.CredentialRef)
+		if err != nil {
 			return out, err
 		}
 		raw, err := creds.Resolve(ctx, src.CredentialRef)
 		if err != nil {
 			return out, fmt.Errorf("resolve credential: %w", err)
+		}
+		// A bare Vault token is stored as the raw string; a JSON object
+		// (token or AppRole) is read as for the cloud providers.
+		if meta.CredentialType == CredentialTypeAPIToken && !json.Valid(raw) {
+			if tok := strings.TrimSpace(string(raw)); tok != "" {
+				return cryptoinventory.Credentials{Token: tok}, nil
+			}
+			return out, errors.New("credential holds no cloud secret")
 		}
 		if err := json.Unmarshal(raw, &out); err != nil {
 			// The decoder's message can quote the payload.
@@ -253,6 +273,7 @@ func NewCryptoInventoryService(audit AuditProvider) (*CryptoInventoryService, er
 		Store: store,
 		Collectors: map[string]cryptoinventory.Collector{
 			cryptoinventory.ProviderAWS: cryptoaws.New(), cryptoinventory.ProviderAzure: cryptoazure.New(), cryptoinventory.ProviderGCP: cryptogcp.New(),
+			cryptoinventory.ProviderVault: cryptovault.New(),
 		},
 		Resolve: cryptoCredentialResolver(creds),
 		Report:  cryptoRefreshReport(audit),

@@ -18,6 +18,7 @@ import (
 
 	"kryptkeeper/internal/agentclient"
 	"kryptkeeper/internal/agentinstall"
+	"kryptkeeper/internal/hostcrypto"
 )
 
 // W14-01: agentless Linux/Unix discovery. Reuses the hardened
@@ -95,6 +96,9 @@ type AgentlessScanResult struct {
 	// apart from Errors so a posture failure never fails the certificate scan.
 	WinBindings []WinBinding `json:"-"`
 	PostureErr  string       `json:"-"`
+	// Storage is the unprivileged volume and swap pass (W44-01). Nil when the
+	// scan ran as the agent, which reads its own host directly.
+	Storage *hostcrypto.Report `json:"-"`
 }
 
 // AgentlessSSHScanner walks a remote host through an Executor.
@@ -143,6 +147,9 @@ func (s *AgentlessSSHScanner) Scan(ctx context.Context) AgentlessScanResult {
 	// Listeners first: a running process names keystore directories the
 	// default roots do not cover (/opt/tomcat/conf).
 	s.sweepListeners(ctx, &res)
+	if !s.agent {
+		s.scanStorage(ctx, &res)
+	}
 	roots := append(append([]string{}, s.paths...), extraScanRoots(res.Listeners, s.paths)...)
 
 	for _, root := range roots {
@@ -197,6 +204,7 @@ func (s *AgentlessSSHScanner) Scan(ctx context.Context) AgentlessScanResult {
 			var certs []agentclient.DiscoveredCert
 			var parsed []*x509.Certificate
 			hadKeyBlock := false
+			var keystore *agentclient.KeystoreProtection
 			if s.agent && keystoreCandidate(file) && !hasPEMCertificates(raw) {
 				var ks KeystoreScanResult
 				ScanKeystoreFile(file, raw, nil, &ks)
@@ -204,6 +212,7 @@ func (s *AgentlessSSHScanner) Scan(ctx context.Context) AgentlessScanResult {
 					res.Errors = append(res.Errors, s.host+":"+u)
 				}
 				certs = ks.Certs
+				keystore = ks.Protection
 			} else if kind := keystoreKind(file); kind != "" && hasPEMCertificates(raw) {
 				// The privilege helper reads keystores with keytool on the host
 				// and returns their certificates as PEM; parsing that as the
@@ -232,7 +241,7 @@ func (s *AgentlessSSHScanner) Scan(ctx context.Context) AgentlessScanResult {
 					res.KeyFilePaths = append(res.KeyFilePaths, file)
 				}
 			}
-			ff := foundFile{path: file, kind: kindOfFile(file, hadKeyBlock)}
+			ff := foundFile{path: file, kind: kindOfFile(file, hadKeyBlock), keystore: keystore}
 			for _, c := range certs {
 				ff.certs = append(ff.certs, c.Fingerprint)
 			}
@@ -282,6 +291,11 @@ func (s *AgentlessSSHScanner) scanPosture(ctx context.Context, res *AgentlessSca
 			fact = FileFact{UID: UnknownID, GID: UnknownID}
 		}
 		fact.Path, fact.Kind, fact.CertFingerprints, fact.ServiceUID = f.path, f.kind, f.certs, UnknownID
+		fact.Keystore = f.keystore
+		if s.agent && f.kind == FileKindKey {
+			// D-360: header lines only; agentless scans never read key files.
+			fact.KeyProtection, fact.KeyProtectionDetail = ReadKeyHeader(f.path)
+		}
 		files[i] = fact
 	}
 	res.ConfigRefs = configRefs(ctx, plain, res.Listeners)

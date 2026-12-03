@@ -60,10 +60,12 @@ func (s *CryptoInventoryService) evaluateAll(ctx context.Context, scope cryptoin
 		return nil, err
 	}
 	protected := cryptoinventory.ProtectedCounts(assets, relations)
+	// A swap is judged against the volumes of its own host source.
+	hostEnc := cryptoinventory.HostEncryptedSources(assets)
 	settings := &cryptoSettingsCache{svc: s, by: map[string]cryptopolicy.Settings{}}
 	var out []CryptoFinding
 	for _, a := range assets {
-		ctxEval := cryptoinventory.EvalContext{Now: now, Settings: settings.get(ctx, a.Tenant), Protected: protected}
+		ctxEval := cryptoinventory.EvalContext{Now: now, Settings: settings.get(ctx, a.Tenant), Protected: protected, HostEncrypted: hostEnc}
 		for _, f := range cryptoinventory.Evaluate(a, ctxEval) {
 			out = append(out, CryptoFinding{Finding: f, Tenant: a.Tenant})
 		}

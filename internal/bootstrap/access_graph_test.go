@@ -166,7 +166,9 @@ func TestAccessGraphNeverCarriesSecrets(t *testing.T) {
 		}
 	}
 	// No field of any output type may be shaped like secret material.
-	allowed := map[string]bool{"SecretChangedAt": true, "SecretChangedApprox": true}
+	// DefaultPassword is a boolean fact (a default password opened a keystore,
+	// W44-13), not the password.
+	allowed := map[string]bool{"SecretChangedAt": true, "SecretChangedApprox": true, "DefaultPassword": true}
 	bad := []string{"secret", "envelope", "token", "password", "passphrase", "privatekey", "plaintext", "payload", "static", "reference"}
 	seen := map[reflect.Type]bool{}
 	var walk func(reflect.Type)

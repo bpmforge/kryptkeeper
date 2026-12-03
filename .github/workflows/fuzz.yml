@@ -67,6 +67,13 @@ jobs:
           - { pkg: bootstrap, name: FuzzCodeScanUploadDecode }
           - { pkg: btposture, name: FuzzBondRecord }
           - { pkg: btposture, name: FuzzMgmtResponse }
+          - { pkg: hostcrypto, name: FuzzLUKS1Header }
+          - { pkg: hostcrypto, name: FuzzLUKS2Header }
+          - { pkg: hostcrypto, name: FuzzMySQLConfig }
+          - { pkg: hostcrypto, name: FuzzPostgresConfig }
+          - { pkg: hostcrypto, name: FuzzMongoConfig }
+          - { pkg: hostcrypto, name: FuzzK8sEncryptionConfig }
+          - { pkg: agentdiscovery, name: FuzzKeyHeader }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Setup Go
@@ -78,7 +85,7 @@ jobs:
       - name: Fuzz ${{ matrix.target.pkg }}/${{ matrix.target.name }}
         env:
           FUZZTIME: ${{ inputs.fuzztime || '5m' }}
-        run: go test -run='^$' -fuzz="^${{ matrix.target.name }}\$" -fuzztime="$FUZZTIME" ./internal/${{ matrix.target.pkg }}/
+        run: go test -run='^$' -fuzz="^${{ matrix.target.name }}\$" -fuzztime="$FUZZTIME" -fuzzminimizetime=10s ./internal/${{ matrix.target.pkg }}/
       - name: Upload crashers
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

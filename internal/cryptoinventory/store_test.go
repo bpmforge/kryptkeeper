@@ -366,3 +366,40 @@ func TestNewIDSortsByTime(t *testing.T) {
 		t.Fatalf("ids: %q %q", a, b)
 	}
 }
+
+func TestApplyScopeLimitsRetirement(t *testing.T) {
+	forEachEngine(t, func(t *testing.T, s *Store) {
+		ctx := context.Background()
+		res := Result{
+			Assets: []Asset{
+				{Kind: KindResource, NativeID: "a", Subtype: "scoped-a"},
+				{Kind: KindResource, NativeID: "b", Subtype: "scoped-b"},
+				{Kind: KindResource, NativeID: "o", Subtype: "other"},
+			},
+			Links: []Link{
+				{From: Endpoint{Kind: KindResource, NativeID: "a"}, Relation: RelStoredIn, To: Endpoint{Kind: KindResource, NativeID: "b"}},
+				{From: Endpoint{Kind: KindResource, NativeID: "o"}, Relation: RelStoredIn, To: Endpoint{Kind: KindResource, NativeID: "o"}},
+			},
+		}
+		apply(t, s, "", res, t0)
+		// A scoped run that sees nothing retires its own subtypes and relations only.
+		stats, err := s.Apply(ctx, Refresh{SourceID: "src-1", At: t0.Add(time.Hour), Subtypes: []string{"scoped-a", "scoped-b"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if stats.Retired != 2 || stats.RelationsRetired != 1 {
+			t.Errorf("scoped run: %+v", stats)
+		}
+		if got := list(t, s, Filter{}); len(got) != 1 || got[0].NativeID != "o" {
+			t.Errorf("active after scoped retire: %+v", got)
+		}
+		if rels := relations(t, s, Scope{}, ""); len(rels) != 1 {
+			t.Errorf("%d relations survive, want the out-of-scope one", len(rels))
+		}
+		// The unscoped run still retires the whole source.
+		stats = apply(t, s, "", Result{}, t0.Add(2*time.Hour))
+		if stats.Retired != 1 || stats.RelationsRetired != 1 {
+			t.Errorf("whole-source run: %+v", stats)
+		}
+	})
+}
