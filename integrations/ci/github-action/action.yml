@@ -40,7 +40,7 @@ inputs:
     description: >-
       Scanner image, pinned by digest (ghcr.io/bpmforge/kryptkeeper-scan@sha256:...). The release
       workflow rewrites the placeholder default to the digest it published.
-    default: ghcr.io/bpmforge/kryptkeeper-scan@sha256:0f9e6244198545d2186f71e74f7e32bbb08a3c09cb6b3a32043f1d1109e8f490
+    default: ghcr.io/bpmforge/kryptkeeper-scan@sha256:c61fb187d587e12375f8430a902990bddfc6d51126763571e1dd6c779d2b5e58
 
 outputs:
   sarif:

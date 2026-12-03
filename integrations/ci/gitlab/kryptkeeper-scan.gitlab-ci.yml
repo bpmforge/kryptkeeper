@@ -15,7 +15,7 @@
 # ingests dependency SBOMs (CycloneDX 1.4), which a CBOM is not.
 
 variables:
-  KRYPTKEEPER_SCAN_IMAGE: ghcr.io/bpmforge/kryptkeeper-scan@sha256:0f9e6244198545d2186f71e74f7e32bbb08a3c09cb6b3a32043f1d1109e8f490
+  KRYPTKEEPER_SCAN_IMAGE: ghcr.io/bpmforge/kryptkeeper-scan@sha256:c61fb187d587e12375f8430a902990bddfc6d51126763571e1dd6c779d2b5e58
   KRYPTKEEPER_FAIL_ON: high
   DOCKER_HOST: tcp://docker:2375
   DOCKER_TLS_CERTDIR: ""
