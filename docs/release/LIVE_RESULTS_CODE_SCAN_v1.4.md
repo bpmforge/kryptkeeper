@@ -123,3 +123,24 @@ Apple M4 Max, scanner built from this branch, while the repository gate ran alon
   needs the public sync.
 - The scanner container image was published by the public `scan-image` workflow on 2026-12-02 and
   pinned in the CI wrappers at `sha256:a8f5c3b3…9990`; no CI run of the pinned wrappers is recorded here.
+
+## Re-run for 1.7 (W45-08)
+
+Three scanner changes landed after the figures above: `.tsx` files parse with their own grammar,
+the deprecated-dependency message names the catalogue's replacement, and KK0402 (no post-quantum
+path) is raised only where code calls the library's signatures or key exchange.
+
+**The sixteen-repository corpus was not re-run, and the 99.6% and 94.8% figures are not
+re-measured.** The corpus is not on this machine (it needs sixteen full clones, bc-java and traefik
+among them, because the record pins short hashes), and the sample is hand-triaged. By construction
+none of the changes can move the high and critical sample: KK0401 is medium, KK0402 is info, and
+the corpus has almost no `.tsx` (crypto libraries and their tests). The figures above stay the
+latest measured ones. A reviewer who has the corpus should rerun it and either confirm or replace
+them.
+
+What was measured, on the Kryptkeeper `ui/` tree (355 files), scanner before and after:
+
+| | Degraded files | Findings |
+|---|---|---|
+| Before (`.tsx` on the TypeScript grammar) | 115, all `.tsx` | 1 (KK0402 on a lock file, library never called) |
+| After | 0 | 0 |

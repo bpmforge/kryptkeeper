@@ -479,6 +479,10 @@ func (s *AgentlessWinRMScanner) Scan(ctx context.Context) AgentlessScanResult {
 	res := AgentlessScanResult{Host: s.host}
 	out, err := s.shell.Run(ctx, "powershell", "-NonInteractive", "-EncodedCommand", powerShellEncode(certEnumScript))
 	if err != nil {
+		if msg, ok := accessDeniedMessage(err); ok {
+			res.Errors = append(res.Errors, s.host+": "+msg)
+			return res
+		}
 		res.Errors = append(res.Errors, s.host+": "+err.Error())
 		return res
 	}
@@ -520,6 +524,7 @@ func (s *AgentlessWinRMScanner) Scan(ctx context.Context) AgentlessScanResult {
 	}
 	s.scanPosture(ctx, &res)
 	s.scanStorage(ctx, &res)
+	s.scanPrivilege(ctx, &res)
 	return res
 }
 

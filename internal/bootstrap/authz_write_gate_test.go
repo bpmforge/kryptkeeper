@@ -236,7 +236,7 @@ var readOnlyAPIRoutes = map[string]bool{
 	"/api/v1/audit/export":                  true,
 	"/api/v1/audit/transparency/checkpoint": true, "/api/v1/audit/transparency/consistency": true,
 	"/api/v1/audit/transparency/inclusion": true, "/api/v1/authz-check": true, "/api/v1/blast-radius": true,
-	"/api/v1/cbom": true, "/api/v1/certificates/x": true, "/api/v1/certificates/quota": true, "/api/v1/certificates/x/download": true, "/api/v1/ct/findings": true, "/api/v1/events": true, "/api/v1/meta": true, "/api/v1/demo/status": true, "/api/v1/openapi.yaml": true,
+	"/api/v1/cbom": true, "/api/v1/certificates/x": true, "/api/v1/certificates/quota": true, "/api/v1/certificates/x/download": true, "/api/v1/ct/findings": true, "/api/v1/events": true, "/api/v1/meta": true, "/api/v1/demo/status": true, "/api/v1/system/upgrade-readiness": true, "/api/v1/openapi.yaml": true,
 	"/api/v1/pending-actions/x": true, "/api/v1/protected/certs/summary": true, "/api/v1/protected/config": true,
 	"/api/v1/protected/ping": true, "/api/v1/protected/whoami": true, "/api/v1/reports/algorithm-sunset": true,
 	"/api/v1/reports/anomalies": true, "/api/v1/reports/ca-health": true, "/api/v1/reports/change-audit": true,

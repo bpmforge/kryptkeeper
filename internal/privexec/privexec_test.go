@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const testPassword = "S3cr3t-Pa55w0rd!"
@@ -441,5 +442,37 @@ func TestHelperReadFallsBackForPathsOutsideItsCharset(t *testing.T) {
 	}
 	if b, err := e.ReadFile("/etc/ssl/x.pem"); err == nil {
 		t.Fatalf("a denied path must stay denied, got %q", b)
+	}
+}
+
+type verifyRunner struct {
+	Executor
+	err   error
+	block bool
+}
+
+func (v verifyRunner) RunStdin(ctx context.Context, _ []byte, _ string, _ ...string) ([]byte, error) {
+	if v.block {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
+	return []byte("secret-pw sorry"), v.err
+}
+
+func TestVerifySudoPassword(t *testing.T) {
+	cfg := Config{Mode: ModePassword, Password: []byte("secret-pw")}
+	if err := VerifySudoPassword(context.Background(), verifyRunner{}, cfg, time.Second); err != nil {
+		t.Fatalf("good password: %v", err)
+	}
+	err := VerifySudoPassword(context.Background(), verifyRunner{err: errors.New("exit status 1")}, cfg, time.Second)
+	if !errors.Is(err, ErrSudoAuth) || strings.Contains(err.Error(), "secret-pw") {
+		t.Fatalf("rejected password: %v", err)
+	}
+	err = VerifySudoPassword(context.Background(), verifyRunner{block: true}, cfg, 20*time.Millisecond)
+	if err == nil || !strings.Contains(err.Error(), "sudo_auth_failed") {
+		t.Fatalf("hung sudo must fail: %v", err)
+	}
+	if VerifySudoPassword(context.Background(), verifyRunner{}, Config{Mode: ModePassword}, time.Second) == nil {
+		t.Fatal("empty password must be refused")
 	}
 }

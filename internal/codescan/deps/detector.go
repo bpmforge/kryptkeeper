@@ -8,7 +8,9 @@ import (
 	"context"
 	"errors"
 	"path"
+	"path/filepath"
 	"strings"
+	"sync"
 
 	"kryptkeeper/internal/codescan"
 	"kryptkeeper/internal/codescan/catalogue"
@@ -53,21 +55,29 @@ func formatOf(p string) (format, bool) {
 	return format{}, false
 }
 
-type detector struct{ cat *catalogue.Catalogue }
+type detector struct {
+	cat *catalogue.Catalogue
+	// calls caches the call paths found under a directory, so a repository
+	// with several lock files reads its source once per directory.
+	mu    sync.Mutex
+	calls map[string][]string
+}
 
 // New returns the dependency detector. It reads files only; it runs no tool
 // and makes no network call, and it looks up no vulnerability data.
-func New(cat *catalogue.Catalogue) codescan.Detector { return detector{cat: cat} }
+func New(cat *catalogue.Catalogue) codescan.Detector {
+	return &detector{cat: cat, calls: map[string][]string{}}
+}
 
-func (detector) Name() string { return "deps" }
+func (*detector) Name() string { return "deps" }
 
-func (detector) Accepts(f *codescan.File) bool {
+func (*detector) Accepts(f *codescan.File) bool {
 	_, ok := formatOf(f.Path)
 	return ok
 }
 
 // Detect never returns an error that carries file content.
-func (d detector) Detect(ctx context.Context, f *codescan.File, _ *rules.Set) (hits []codescan.Hit, err error) {
+func (d *detector) Detect(ctx context.Context, f *codescan.File, rs *rules.Set) (hits []codescan.Hit, err error) {
 	defer func() {
 		if recover() != nil {
 			hits, err = nil, errors.New("deps: internal error")
@@ -102,25 +112,47 @@ func (d detector) Detect(ctx context.Context, f *codescan.File, _ *rules.Set) (h
 			continue
 		}
 		judged[e.Ecosystem+"\x00"+e.Name] = true
-		var rs []string
+		var ids []string
 		if e.Status == catalogue.StatusDeprecated || e.Status == catalogue.StatusUnmaintained {
-			rs = append(rs, ruleDeprecated)
+			ids = append(ids, ruleDeprecated)
 		}
-		if e.PQC == catalogue.PQCNone && (e.HasPurpose("signature") || e.HasPurpose("key_exchange")) {
-			rs = append(rs, ruleNoPQC)
+		if e.PQC == catalogue.PQCNone && (e.HasPurpose("signature") || e.HasPurpose("key_exchange")) &&
+			callsKeyAPI(e, d.sourceCalls(ctx, f)) {
+			ids = append(ids, ruleNoPQC)
 		}
-		if len(rs) == 0 {
+		if len(ids) == 0 {
 			hits = append(hits, base)
 			continue
 		}
-		for i, r := range rs {
+		for i, r := range ids {
 			h := base
 			h.RuleID, h.Statement = r, r+":"+fm.ecosystem+":"+e.Name
 			if i > 0 {
 				h.Usage = nil // one usage per dependency
 			}
+			if r == ruleDeprecated {
+				if rule, ok := rs.ByID(r); ok {
+					h.Message = e.WithReplacement(rule.Message)
+				}
+			}
 			hits = append(hits, h)
 		}
 	}
 	return hits, nil
+}
+
+// sourceCalls is the call paths of the source beside the manifest and below
+// it, read once per directory.
+func (d *detector) sourceCalls(ctx context.Context, f *codescan.File) []string {
+	dir := filepath.Dir(f.Abs)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if c, ok := d.calls[dir]; ok {
+		return c
+	}
+	c := calledPaths(ctx, dir)
+	if ctx.Err() == nil {
+		d.calls[dir] = c
+	}
+	return c
 }

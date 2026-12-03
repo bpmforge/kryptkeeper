@@ -47,6 +47,30 @@ const DefaultHelperPath = "/usr/local/sbin/kryptkeeper-helper"
 var ErrHelperTampered = errors.New("privexec: HELPER_TAMPERED: installed helper sha256 does not match the pinned value")
 
 // ErrNotHelperVerb is returned by helper mode for a command the helper does not implement.
+var ErrSudoAuth = errors.New("privexec: sudo_auth_failed: sudo rejected the password (or the account may not use sudo)")
+
+// VerifySudoPassword runs one bounded `sudo -v` so a wrong password fails the
+// caller once, up front. Without it every later privileged command re-prompts
+// and fails slowly, and a scan of dozens of paths looks hung. The password
+// and sudo's own output never appear in the returned error.
+func VerifySudoPassword(ctx context.Context, inner Executor, cfg Config, budget time.Duration) error {
+	r, ok := inner.(StdinRunner)
+	if !ok || len(cfg.Password) == 0 {
+		return errors.New("privexec: password mode needs a sudo password and an SSH transport")
+	}
+	pw := append(append([]byte{}, cfg.Password...), '\n')
+	defer zero(pw)
+	pctx, cancel := context.WithTimeout(ctx, budget)
+	defer cancel()
+	if _, err := r.RunStdin(pctx, pw, cfg.sudo(), "-S", "-p", "", "-k", "-v"); err != nil {
+		if pctx.Err() != nil {
+			return fmt.Errorf("privexec: sudo_auth_failed: sudo did not answer within %s", budget)
+		}
+		return ErrSudoAuth
+	}
+	return nil
+}
+
 var ErrNotHelperVerb = errors.New("privexec: helper mode only runs helper verbs")
 
 // ParseMode validates s; the empty string is ModeNone.

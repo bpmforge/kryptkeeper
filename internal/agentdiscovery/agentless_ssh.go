@@ -68,6 +68,9 @@ type AgentlessScanResult struct {
 	// Windows box with no IIS gets no IIS recommendation just because it
 	// answered on WinRM.
 	IISService string `json:"iis_service,omitempty"`
+	// PrivilegeClass is "admin" or "limited" for a WinRM scan (W45-10, D-358),
+	// empty when the read-only probe did not run or could not be read.
+	PrivilegeClass string `json:"-"`
 	// Parsed carries the full certificates behind Certs (WinRM and SSH), in
 	// lockstep with Certs, so the
 	// hub can persist them through the discovery store's normal upsert,

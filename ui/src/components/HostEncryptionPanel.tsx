@@ -20,7 +20,7 @@ import {
   unlockText,
 } from "../lib/hostEncryption";
 import { Badge, Panel } from "./ui";
-import { FindingsCell, PreviewBadge } from "./CryptoBadges";
+import { FindingsCell, MacOSPreviewNote } from "./CryptoBadges";
 
 export function OptInSteps() {
   return (
@@ -156,7 +156,7 @@ export function HostEncryptionPanel({ agent }: { agent: AgentInfo }) {
     >
       <div className="space-y-4" data-testid="host-encryption-panel">
         <p className="flex flex-wrap items-center gap-2 text-sm">
-          <PreviewBadge />
+          <MacOSPreviewNote />
           <span className="text-muted-foreground">Storage report</span>
           <Badge tone={status === "ok" ? "success" : "neutral"}>
             {statusLabel(status)}

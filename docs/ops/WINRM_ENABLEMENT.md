@@ -78,34 +78,85 @@ winrm get winrm/config/service            # Basic=true, AllowUnencrypted STILL f
 `AllowBasic` is the **client**-side setting (`winrm/config/client/auth`) and
 has no effect on a Go client. Do not change it.
 
-## Step 3b — a non-administrator discovery account (elevated)
+## Step 3b — a standard (non-administrator) discovery account
 
-Discovery needs only reads, so the credential Kryptkeeper stores for
-`discovery_mode=winrm` should be a **standard** local user. Two things stand
-between such a user and a WinRM shell, and both were captured live on
-2026-09-10 against Windows 11 22621:
-
-```powershell
-Add-LocalGroupMember -Group "Remote Management Users" -Member <user>
-winrm get winrm/config/service | findstr /i RootSDDL
-```
-
-If the `RootSDDL` line does **not** contain `(A;;GA;;;RM)`, the group grants
-nothing on this host — Windows **client** editions ship a descriptor that
-admits only Administrators. Add the group:
+Discovery needs reads only, so the account Kryptkeeper stores for
+`discovery_mode=winrm` should be a **standard** user, local or domain. The lab
+record `docs/release/LIVE_RESULTS_WINRM_NONADMIN_v1.7.md` (W45-09: Windows
+Server 2022, Windows Server 2025, Windows 11; one local and one domain
+standard user; HTTP 5985 with sealed NTLM) found what it takes. Run the script
+on the target, elevated, in Windows PowerShell 5.1. Preview first:
 
 ```powershell
-Set-Item WSMan:\localhost\Service\RootSDDL -Value "O:NSG:BAD:P(A;;GA;;;BA)(A;;GR;;;IU)(A;;GA;;;RM)S:P(AU;FA;GA;;;WD)(AU;SA;GXGW;;;WD)"
+.\Enable-KryptkeeperDiscovery.ps1 -Account 'CORP\svc-kk-discovery' -WhatIf
+.\Enable-KryptkeeperDiscovery.ps1 -Account 'CORP\svc-kk-discovery'
+.\Enable-KryptkeeperDiscovery.ps1 -Account 'CORP\svc-kk-discovery' -Undo
 ```
 
-What the hub sees for each way a credential can be wrong — the first row is
-the one to know about, because the wire cannot tell its two causes apart:
+The script is `docs/ops/windows/Enable-KryptkeeperDiscovery.ps1`. You run it;
+Kryptkeeper does not. It changes only what the table lists, for the one named
+account, prints each change with before and after, saves the original
+`RootSDDL` and namespace descriptor to a state file beside the script, and
+`-Undo` restores them. It refuses to run unelevated or on a domain controller,
+refuses a group or built-in identity as the account, and does not enable
+WinRM or install the BitLocker feature.
+
+| Step | Grant | Without it |
+|---|---|---|
+| A | The account is a member of the local **Remote Management Users** group. This is the only group change. | `HTTP 401`, the same as a wrong password. |
+| B | The WinRM service `RootSDDL` has an Allow entry for the account (the script writes the account's own SID; the W45-15 lab run on Windows Server 2025 confirmed that membership plus this entry alone opens the shell, with no group entry). | `HTTP 500`, WSManFault code 5 "Access is denied" on the shell `Create`. All three editions ship a `RootSDDL` with no such entry, servers included. |
+| D | Enable Account + Execute Methods + Remote Enable (mask `0x23`) for the account on `root\cimv2\Security\MicrosoftVolumeEncryption` only. `-SkipBitLocker` leaves it out. | BitLocker reads as unknown, "needs an administrator". |
+
+`-RootSddlForGroup` is an explicit fallback for step B. The lab did not need
+it: the account's own entry admitted the account. It writes the entry for the **Remote
+Management Users group**, so every member of that group is admitted to WinRM on
+that host, and the script prints a warning saying so. If the host already has
+that group entry, the script adds nothing and records nothing.
+
+Not needed: Remote Enable on `root\cimv2`, and Remote Enable alone on the
+BitLocker namespace. `LocalAccountTokenFilterPolicy` is not touched. The
+account does not become an administrator and holds no administrator token: its
+`whoami /groups` has no Administrators line and its integrity level is
+Medium, which Kryptkeeper records as privilege class **limited**.
+
+### What a standard account can and cannot read
+
+| Read | Standard account with A + B (+ D for BitLocker) |
+|---|---|
+| Certificate stores `My`, `Root`, `CA`, `TrustedPublisher` | Yes, the same certificates as an administrator |
+| BitLocker volume state | Only with D (all three bits). Without D: no volumes, scan partial, "needs an administrator". Servers also need the BitLocker feature installed |
+| Posture script (listeners) | Runs to its end, but the service section is empty: the Service Control Manager refuses the account, so ports are not mapped to services or their logon accounts. An empty section here is not "no listeners" |
+| IIS service state | Not readable: the certificate script reports `W3SVC=absent` where IIS is running, so an install recommendation drawn from it is wrong for this account |
+| Service identities | Not obtainable without a machine-wide Service Control Manager descriptor change, which the script does not make |
+
+Treat the empty service data and the absent IIS state as "not readable" for a
+`limited` account, not as findings. Not distinguished in the lab: `netsh http
+show sslcert` (no bindings on those hosts), private-key file ACLs and IIS HTTPS
+bindings.
+
+### Why there is no JEA endpoint
+
+A JEA endpoint is a PowerShell session configuration, and the shell
+Kryptkeeper opens is the WinRM command shell. The lab found a command shell
+cannot be bound to a session configuration (the resource URI is found but its
+plugin does not create a command shell), and a role capability does not
+restrict what a command shell starts: `powershell.exe` ran in `FullLanguage`
+under the account's own identity. Only the grants above bound the account.
+Reaching a JEA endpoint needs a PowerShell remoting client in Kryptkeeper
+(about 1,500 to 2,500 lines of Go); 1.7 does not have one and sizing it is a 2.0
+design question. Register or remove session configurations from a console, not
+over WinRM: doing it inside a WinRM session restarted WinRM in the lab.
+
+### What the hub sees
 
 | Host state | Hub-side error |
 |---|---|
-| Wrong password **or** valid password for an account outside the RootSDDL | bare `HTTP 401`, identical in both cases |
-| Admitted by the RootSDDL, but not permitted to create a shell | `HTTP 500` with WSManFault `Code="5"` on Create |
+| Wrong password, or the account is not in the Remote Management Users group (step A) | bare `HTTP 401`, identical in every case |
+| Member of the group, but `RootSDDL` has no entry for it (or the account) | `HTTP 500` with WSManFault `Code="5"` on Create |
 | Shell works, account is not a local Administrator | install fails at the ProgramData staging write with `HRESULT 0x80070005`; the error says the credential authenticated and names the operation (W18-10) |
+
+Where the 401 follows a correct password and step A is done, check step B.
+Preflight names the step that is missing when the shell is refused.
 
 ## Step 4 — teach the hub to trust the listener (on the hub)
 
@@ -150,8 +201,9 @@ time rather than here.
 | `discovery_mode` | `winrm` |
 | `install_mode` | `iis`, `sqlserver` or `rdp` (see "Rights each install mode needs") |
 
-**Privilege**: discovery needs only a standard user — reads succeed
-unprivileged. **Install needs a local Administrator**: the ProgramData staging
+**Privilege**: discovery needs only a standard user set up as in Step 3b
+(certificates read; BitLocker needs the namespace grant; services and IIS state
+are not readable). **Install needs a local Administrator**: the ProgramData staging
 write, the LocalMachine store import and `netsh http add sslcert` all require
 elevation. Kryptkeeper reports that distinctly from a bad password (W18-10),
 and the credential's **Test credential** button in Target Setup says up front
@@ -289,7 +341,7 @@ unsealed reply is refused.
   sealed path returned 17 certificates (one legacy root skipped as unparseable,
   as on HTTPS), and a wrong password was a 401. Repeated the same day against a
   domain-joined Windows 11 Enterprise 26100 listener: same three results (18 certs). A 401 after a correct password
-  usually means the account is not admitted by the RootSDDL, as with HTTPS.
+  usually means the account is not in the Remote Management Users group (Step 3b), as with HTTPS.
 
 ## The better end state
 

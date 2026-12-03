@@ -275,7 +275,7 @@ func budgetMS(ctx context.Context) uint64 {
 	return uint64(min(max(ms, 1), maxBudget))
 }
 
-// Parse parses src as lang ("java", "python", "javascript", "typescript",
+// Parse parses src as lang ("java", "python", "javascript", "typescript", "tsx",
 // "csharp"). It returns ErrDeadline or ErrTrap when the parser could not
 // finish, so the caller can fall back to the lexer.
 func (e *Engine) Parse(ctx context.Context, lang string, src []byte) (*Tree, error) {

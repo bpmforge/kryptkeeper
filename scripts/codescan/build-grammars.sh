@@ -56,9 +56,10 @@ build java tree-sitter-java/src tree_sitter_java
 build python tree-sitter-python/src tree_sitter_python
 build javascript tree-sitter-javascript/src tree_sitter_javascript
 build typescript tree-sitter-typescript/typescript/src tree_sitter_typescript
+build tsx tree-sitter-typescript/tsx/src tree_sitter_tsx
 build csharp tree-sitter-c-sharp/src tree_sitter_c_sharp
 
 # Embedded form (W42-04): deterministic gzip and a manifest of the
 # uncompressed SHA-256, which CI compares after a rebuild.
-( cd "$OUT" && for f in java python javascript typescript csharp; do gzip -9 -n -c "$f.wasm" > "$f.wasm.gz"; done \
-  && shasum -a 256 java.wasm python.wasm javascript.wasm typescript.wasm csharp.wasm > grammars.sha256 )
+( cd "$OUT" && for f in java python javascript typescript tsx csharp; do gzip -9 -n -c "$f.wasm" > "$f.wasm.gz"; done \
+  && shasum -a 256 java.wasm python.wasm javascript.wasm typescript.wasm tsx.wasm csharp.wasm > grammars.sha256 )

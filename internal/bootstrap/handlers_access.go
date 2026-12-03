@@ -85,7 +85,7 @@ func codesOf(m map[string][]string, id string) []string {
 }
 
 // accessClassRank orders privilege classes so a list row can show the widest.
-var accessClassRank = map[string]int{"": 0, "none": 1, "read_only": 2, "helper": 3, "sudo_limited": 4, "sudo_broad": 5, "sudo_all": 6, "admin": 6, "root": 7}
+var accessClassRank = map[string]int{"": 0, "none": 1, "limited": 1, "read_only": 2, "helper": 3, "sudo_limited": 4, "sudo_broad": 5, "sudo_all": 6, "admin": 6, "root": 7}
 
 func topClass(a AccessAccount) string {
 	best := ""

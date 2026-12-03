@@ -37,7 +37,9 @@ A fact the reader could not see is shown as **Unknown**, never as **Not encrypte
   own for that target (named `target: <name>`, in the target's tenant), so the volumes and `disk.*` findings appear on
   the Host Encryption page. There is no per-host card on the Agents page, which lists agents only. SSH gives only what
   any user can read (mounts, swap and the device stack: "encrypted or not" and the layer format); WinRM gives BitLocker
-  for an administrator account. A failed or unsupported read stores nothing and keeps what was known.
+  for an administrator account, or for a standard account that holds the BitLocker namespace grant below. A standard
+  account without it gets no volumes and the scan is partial, with "needs an administrator" as the reason; that is
+  Unknown, not "not encrypted". A failed or unsupported read stores nothing and keeps what was known.
 - **Key files and keystores: agent only** (D-360). Agentless reading would need a new verb in the privilege helper, which
   changes its pinned hash for every install (ROADMAP, Later).
 - **SQL Server.** Whether TDE is on needs a login, so it reads Unknown. Its data directory is read from `mssql.conf` on
@@ -76,7 +78,7 @@ record. The LUKS, Kubernetes, database config and key header parsers have fuzz t
 | Linux agent, without opt-in | Mount, swap and device stack; database configs the agent account can read; key file headers the agent can open | The agent's own account. Files it cannot read report `unreadable`. |
 | Linux agent, with opt-in | Adds LUKS headers, root-only database configs and the Kubernetes encryption config | One sudoers command for the root half (below). |
 | Windows agent | BitLocker over WMI | The service runs as LocalSystem, which can read the class. No opt-in step. |
-| Windows, agentless WinRM | The same calls (stored from 1.6.1) | A **local administrator**: the built-in Administrator, or another local admin account where `LocalAccountTokenFilterPolicy` is 1 (remote UAC otherwise filters its token and WinRM answers 401). An account WinRM refuses gives a failed read, never "not encrypted". |
+| Windows, agentless WinRM | The same calls (stored from 1.6.1) | Either a **local administrator** (the built-in Administrator, or another local admin account where `LocalAccountTokenFilterPolicy` is 1; remote UAC otherwise filters its token and WinRM answers 401), or a **standard account** that `docs/ops/windows/Enable-KryptkeeperDiscovery.ps1` has granted Enable Account, Execute Methods and Remote Enable (mask 0x23) on `root\cimv2\Security\MicrosoftVolumeEncryption`. The standard account is not an administrator and its privilege class reads limited. All three bits are needed: with fewer, the read is denied for every volume (or, with 0x21, the volumes are listed but each method is denied and the values read Unknown). Without the grant the scan is partial with no volumes. On Windows Server the BitLocker feature must be installed (one restart) or the namespace does not exist and every read ends "not available on this edition", administrator included. Lab record: `docs/release/LIVE_RESULTS_WINRM_NONADMIN_v1.7.md` (Windows Server 2022, Windows Server 2025, Windows 11). |
 | macOS agent | `fdesetup` and `diskutil` | The agent's own account. |
 | Linux, agentless SSH | Mounts, swap and device stack (stored from 1.6.1) | Any account that can read `/proc` and `/sys/class/block`. |
 

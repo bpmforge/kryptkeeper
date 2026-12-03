@@ -239,6 +239,18 @@ func newSSHTargetScanner(targets ManagedTargetStore, creds OutboundCredentialSto
 		}
 		defer endPrivilege()
 
+		// A wrong password must fail the job now. Left to the scan, each of
+		// its many sudo commands re-prompts and fails slowly while the job
+		// stays running.
+		if mode, _ := privexec.ParseMode(payload.SudoMode); mode == privexec.ModePassword {
+			pw := []byte(payload.SudoPassword)
+			verr := privexec.VerifySudoPassword(ctx, exec, privexec.Config{Mode: mode, Password: pw}, sudoVerifyBudget)
+			zeroize(pw)
+			if verr != nil {
+				return fail(t.Host, verr)
+			}
+		}
+
 		res := agentdiscovery.NewAgentlessSSHScanner(elevated, t.Host, nil).WithUnprivileged(exec).Scan(ctx)
 		out := sshScanResult(t, port, started, res)
 		// Stored even when the scan found no certs: volume encryption does not
@@ -292,6 +304,9 @@ func recordPrivilegeClass(ctx context.Context, r *scanner.ScanResult, exec agent
 }
 
 const privilegeClassBudget = 20 * time.Second
+
+// sudoVerifyBudget bounds the up-front password check.
+const sudoVerifyBudget = 20 * time.Second
 
 // sshScanResult maps one host's agentless output onto the scanner result
 // shape. Per-path failures are warnings: only a scan that found nothing AND

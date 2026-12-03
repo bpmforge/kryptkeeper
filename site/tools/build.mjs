@@ -252,10 +252,9 @@ function hubPage(hub) {
   <p class="lede">${esc(hub.tagline)}</p>
   <p class="intro">${esc(hub.intro)}</p>
 </header>
-${hero}${points}${pending}<section aria-labelledby="how"><h2 id="how">How it works</h2><ol class="card-grid wt-grid">
+${hero}${points}${pending}${cards.length ? `<section aria-labelledby="how"><h2 id="how">How it works</h2><ol class="card-grid wt-grid">
 ${cards.join("\n")}
-</ol></section>
-${docs}${usedBy}`;
+</ol></section>\n` : ""}${docs}${usedBy}`;
   return page({ title: hub.title, description: `${hub.tagline} ${hub.intro}`.slice(0, 300), url: hubUrl(hub), body });
 }
 
@@ -448,7 +447,7 @@ function proofPage() {
   <span class="label">Lab records</span>
   <h1>Tested environments and proof</h1>
   <p class="lede">For each area: where it ran, what ran, how it ended, and a link to the record. The gaps are listed too.</p>
-  <p class="intro">Commit hashes on this page are from the development repository. Where a version has a public release, the public tag and commit are shown beside it. Every entry comes from a record kept in the repository. A pass means the test exited cleanly on the named build. "Stand-ins" means the other side was a local copy or emulator, not the real service. Each record names the build it ran on. Some are from earlier releases and say so.</p>
+  <p class="intro">Commit hashes on this page are from the development repository. Where a version has a public release, the public tag and commit are shown beside it. Every entry comes from a record kept in the repository. A pass means the test exited cleanly on the named build. "Stand-ins" means the other side was a local copy or emulator, not the real service. Each record names the build it ran on. Some are from earlier releases and say so. Features that have not yet been run on a real system keep a Preview label in the console; the <a href="https://github.com/${release.repo}/blob/main/docs/release/PREVIEW_REGISTER.md">preview register</a> lists each one and the proof that removes it.</p>
   ${statsList("Results at a glance")}
   <nav class="band-jump" aria-label="Jump to a section"><a href="#records">Lab records</a><a href="#gaps">Not proven yet</a></nav>
 </header>

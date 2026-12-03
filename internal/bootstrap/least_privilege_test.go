@@ -183,8 +183,12 @@ func TestLeastPrivilegeWindowsKubernetesCloudConnectors(t *testing.T) {
 		byTarget[h.TargetID] = h
 	}
 	w := byTarget["tw"]
-	if !w.NotLabProven || w.Platform != AccessPlatformWindows || len(w.Guidance) < 3 || len(w.Removes) != 1 || len(w.Commands) != 0 {
+	if w.NotLabProven || w.Platform != AccessPlatformWindows || len(w.Guidance) < 3 || len(w.Removes) != 1 || len(w.Commands) != 1 {
 		t.Fatalf("windows host = %+v", w)
+	}
+	all := strings.Join(w.Guidance, "\n") + w.Commands[0].Text
+	if !strings.Contains(w.Commands[0].Text, "Enable-KryptkeeperDiscovery.ps1 -Account 'kk-iis1'") || strings.Contains(all, "gMSA") || strings.Contains(strings.ToLower(all), "create a jea") {
+		t.Fatalf("windows guidance = %q", all)
 	}
 	k := byTarget["tk"]
 	if len(k.Commands) != 2 {

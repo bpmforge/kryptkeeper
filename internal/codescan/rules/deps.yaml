@@ -4,7 +4,7 @@
 
 # Dependency rules KK0400-KK0499, interpreted by internal/codescan/deps from
 # internal/codescan/catalogue. The catalogue entry, not the rule, names the
-# replacement; the rule message is fixed text.
+# replacement: the detector appends it to the message below.
 ruleset_version: "2026.12.0"
 rules:
   - id: KK0401
@@ -21,17 +21,17 @@ rules:
     references: []
     patterns: []
 
-  # D-349 asks for this only where the code uses the library's key exchange or
-  # signatures. Linking a dependency to API use needs W42-04's import data, so
-  # 1.4 raises it on the catalogue purpose alone, at info, and it never fails a
-  # build.
+  # D-349: raised only where the source beside the manifest calls the library's
+  # signatures or key exchange, which the detector reads from the code's imports
+  # and calls. A dependency nobody calls raises nothing; Rust is not scanned, so
+  # a Cargo dependency never raises it.
   - id: KK0402
     code: code.dependency_no_pqc_path
     languages: [any]
     severity: info
     confidence: medium
     title: Cryptographic library with no post-quantum path
-    message: A dependency provides signatures or key exchange and the catalogue lists no post-quantum path for it.
+    message: The code calls the signatures or key exchange of a dependency for which the catalogue lists no post-quantum path.
     guidance:
       default: >-
         Plan a migration to a library with an ML-KEM or ML-DSA path before the

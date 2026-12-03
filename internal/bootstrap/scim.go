@@ -977,7 +977,7 @@ func addSCIMGroupMember(ctx context.Context, groupStore scimGroupStore, userProv
 		logging.Warnf("scim: group %q maps to role %q, not applied to %q: %s", group.DisplayName, role, userID, msg)
 		if auditProvider != nil {
 			e := AuditEntry{
-				Timestamp: time.Now().UTC().Format(time.RFC3339), Action: "scim.groups.role_withheld", ActorType: "scim", ActorID: "scim",
+				Timestamp: time.Now().UTC().Format(time.RFC3339), Action: "scim.groups.role_withheld", ActorType: "system", ActorID: "scim",
 				ResourceType: "scim-user", ResourceID: userID, Outcome: AuditOutcomeDenied,
 				ChangeSummary: fmt.Sprintf("group=%s role=%s", group.DisplayName, role),
 			}

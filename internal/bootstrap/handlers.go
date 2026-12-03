@@ -227,7 +227,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	// W41-08: the stored crypto inventory behind it (D-340: preview).
 	registerCryptoHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
 	// W42-12 (D-346): code scan upload and the repository read API.
-	registerCodeScanHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
+	registerCodeScanHandlers(mux, auth, roleStore, cfg.crypto, auditProvider, codeScanOptions{Config: configStore, Enqueuer: cfg.codeScan.enqueuer()})
 	// W43-13 (D-355, D-356): who reaches what, and privilege plan snapshots.
 	accessDeps, accessPlans := accessAPIFromEnv(newOutboundCredentialStoreFromEnv(), userProvider, roleStore, configStore)
 	registerAccessHandlers(mux, auth, roleStore, accessDeps, accessPlans, auditProvider, accountFindingsFunc(accessDeps, cfg.crypto))
@@ -265,6 +265,8 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	registerDeliveryPluginHandlers(mux, auth, cfg.plugins, auditProvider)
 	// W38-11: install first-party plugins from the signed catalogue.
 	registerPluginCatalogueHandlers(mux, auth, cfg.plugins, auditProvider)
+	// W45-13 (D-375): what 2.0 changes for this install.
+	registerUpgradeReadinessHandler(mux, auth, newUpgradeReadiness(upgradeReadinessSources{notifications: notificationProvider, connectors: connectorStore, credentials: connectorCreds, agents: agentStore, plugins: cfg.plugins, tenants: tenantStore, trust: pluginTrustOf(cfg.plugins)}, nil), auditProvider)
 	// v2.1: SPIFFE SVID mint + trust bundle (enabled when a CA engine + trust domain are set).
 	registerSPIFFEHandlers(mux, auth, caProvider, auditProvider)
 	// W7-01: workload attestation (join-token) extending the SVID mint.

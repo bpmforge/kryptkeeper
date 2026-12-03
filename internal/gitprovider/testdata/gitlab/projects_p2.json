@@ -1,0 +1,18 @@
+[
+ {
+  "path_with_namespace": "acme/team/fork-of-x",
+  "web_url": "https://gitlab.example.test/acme/team/fork-of-x",
+  "default_branch": "trunk",
+  "archived": false,
+  "empty_repo": false,
+  "permissions": {
+   "project_access": {
+    "access_level": 20
+   },
+   "group_access": null
+  },
+  "forked_from_project": {
+   "id": 9
+  }
+ }
+]

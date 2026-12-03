@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"kryptkeeper/internal/codescan"
@@ -49,7 +50,7 @@ func (d *detector) Detect(ctx context.Context, f *codescan.File, rs *rules.Set) 
 		pctx, cancel = context.WithDeadline(ctx, time.Now().Add(time.Duration(float64(time.Until(dl))*parseShare)))
 		defer cancel()
 	}
-	tree, perr := d.e.Parse(pctx, f.Language, f.Content)
+	tree, perr := d.e.Parse(pctx, grammarFor(f), f.Content)
 	if perr == nil && len(tree.Nodes) > 0 && tree.Nodes[0].Type != "ERROR" {
 		facts, ferr := treeFacts(ctx, f.Language, tree)
 		if ferr != nil {
@@ -65,6 +66,16 @@ func (d *detector) Detect(ctx context.Context, f *codescan.File, rs *rules.Set) 
 	}
 	facts := FromTokens(f.Language, Lex(f.Language, f.Content), f.Content)
 	return Apply(f.Language, rs, facts, f.Content, true), codescan.ErrDegraded
+}
+
+// grammarFor names the grammar module for a file. A .tsx file is TypeScript
+// as far as the rules go, but `<T>x` is a cast in .ts and the start of an
+// element in .tsx, so it needs its own grammar to parse without errors.
+func grammarFor(f *codescan.File) string {
+	if f.Language == "typescript" && strings.HasSuffix(strings.ToLower(f.Path), ".tsx") {
+		return "tsx"
+	}
+	return f.Language
 }
 
 func treeFacts(ctx context.Context, lang string, t *Tree) ([]Fact, error) {

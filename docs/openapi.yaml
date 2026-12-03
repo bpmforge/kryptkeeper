@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "1.6.1"
+  version: "1.7.0"
   description: Enterprise PKI and Crypto Trust Platform REST API
   license:
     name: Apache-2.0
@@ -1644,6 +1644,118 @@ components:
         quantum_vulnerable: { type: integer, description: Usages of quantum-vulnerable algorithms }
         profile_differs: { type: boolean, description: The last scan ran under a profile other than the tenant's policy profile }
         tenant_profile: { type: string }
+        scan_mode: { type: string, enum: [upload, scheduled, both], description: "How the repository is scanned: by pipeline upload, by a Git connection, or both" }
+        connection_id: { type: string, description: The Git connection that scans it, when scheduled }
+        last_upload: { type: string, format: date-time, description: Newest pipeline upload (of the last 50 scans) }
+        last_scheduled: { type: string, format: date-time, description: Newest hub-scheduled scan }
+    CodeConnectionRequest:
+      type: object
+      description: Every field is optional on update; name, provider, owners and a token or credential_ref are required on create.
+      properties:
+        name: { type: string }
+        provider: { type: string, enum: [github, gitlab, forge] }
+        base_url: { type: string, description: "https URL of a self-hosted instance; required for forge" }
+        token: { type: string, writeOnly: true, description: "Read-only access token. Sealed in the credential store; never returned." }
+        credential_ref: { type: string, description: "Id of an api_token credential of this tenant, instead of a token" }
+        owners: { type: array, items: { type: string }, description: Organisations, groups or users to list }
+        include: { type: array, items: { type: string }, description: Name patterns }
+        exclude: { type: array, items: { type: string } }
+        include_archived: { type: boolean }
+        include_forks: { type: boolean }
+        max_repos: { type: integer, description: "Default 500" }
+        schedule: { type: string, enum: ["off", daily, weekly] }
+        schedule_hour: { type: integer, minimum: 0, maximum: 23 }
+        max_archive_mb: { type: integer, description: "Default 500" }
+        enabled: { type: boolean }
+    CodeConnection:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        provider: { type: string, enum: [github, gitlab, forge] }
+        base_url: { type: string }
+        credential_ref: { type: string, description: The credential's id; the token itself is never returned }
+        owners: { type: array, items: { type: string } }
+        include: { type: array, items: { type: string } }
+        exclude: { type: array, items: { type: string } }
+        include_archived: { type: boolean }
+        include_forks: { type: boolean }
+        max_repos: { type: integer }
+        schedule: { type: string, enum: ["off", daily, weekly] }
+        schedule_hour: { type: integer }
+        max_archive_mb: { type: integer }
+        enabled: { type: boolean }
+        last_listing_status: { type: string }
+        last_listing_at: { type: string, format: date-time }
+        last_listing_error_class: { type: string }
+        repository_count: { type: integer }
+        not_visible_count: { type: integer, description: Repositories missing from three listings in a row }
+        repositories:
+          type: array
+          description: Only on the single-connection read
+          items:
+            type: object
+            properties:
+              repository: { type: string }
+              source_id: { type: string }
+              default_branch: { type: string }
+              not_visible: { type: boolean }
+              consecutive_misses: { type: integer }
+              last_scheduled_commit: { type: string }
+              last_scheduled_at: { type: string, format: date-time }
+              scanner_version: { type: string }
+              ruleset_version: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CodeConnectionTest:
+      type: object
+      properties:
+        ok: { type: boolean }
+        error_class: { type: string, description: A fixed word such as access_denied; never provider text }
+        token_can_write: { type: boolean, description: True only when write_known is true and the provider says the token can write }
+        write_known: { type: boolean, description: False when the provider does not report the token's scope (for example the self-hosted forge); the result then carries code.connection_token_scope_unverified }
+        write_detection: { type: string }
+        owners:
+          type: array
+          items:
+            type: object
+            properties:
+              owner: { type: string }
+              listed: { type: integer }
+              matched: { type: integer }
+              error_class: { type: string }
+        matched: { type: integer }
+        capped: { type: boolean, description: More repositories matched than max_repos }
+        warnings:
+          type: array
+          items:
+            type: object
+            properties:
+              code: { type: string, enum: [code.connection_token_can_write, code.connection_token_scope_unverified] }
+              message: { type: string }
+    CodeScanJob:
+      type: object
+      properties:
+        id: { type: string }
+        connection_id: { type: string }
+        repository: { type: string, description: Empty for a connection-level failure, a listing that failed before any repository was queued }
+        source_id: { type: string }
+        commit: { type: string }
+        status: { type: string, enum: [queued, running, ok, partial, unchanged, failed] }
+        error_class: { type: string, description: "The W41 classes plus too_large and scan_timeout" }
+        files: { type: integer }
+        bytes: { type: integer }
+        skipped_links: { type: integer }
+        skipped_special: { type: integer }
+        skipped_large: { type: integer }
+        submodules: { type: integer }
+        lfs_pointers: { type: integer }
+        findings: { type: integer }
+        scanner_version: { type: string }
+        ruleset_version: { type: string }
+        queued_at: { type: string, format: date-time }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
     CryptoSource:
       type: object
       properties:
@@ -3146,6 +3258,64 @@ paths:
           description: Unauthorized
         "503":
           description: Config store unavailable
+
+  /system/upgrade-readiness:
+    get:
+      operationId: getUpgradeReadiness
+      summary: What 2.0 changes for this install (D-375, W45-13)
+      description: >-
+        Lists, for the caller's tenant scope, what 2.0 removes or changes and what
+        to do about it: notification rules that deliver through the Opsgenie
+        plugin, API keys that called the old `GET /inventory/keys` shape in the
+        last 30 days, agents old enough to be on a plain http hub URL, plugin
+        versions signed by a key the hub no longer trusts, and connectors bound to
+        another tenant's credential or one of the wrong type. Agents and plugins
+        are instance-wide, so only a platform super-admin (or a single-tenant hub)
+        sees those lines. A finding lists at most 50 names; `count` is the total.
+        Names are display names or ids, never secrets. A check that could not run
+        is named in `unchecked`, so an empty list never hides a broken check.
+        Requires the `pki-admin` role; every read is audited as
+        `system.upgrade_readiness.read`. `kryptkeeper doctor upgrade` prints the
+        same list for the whole install.
+      tags: [Meta]
+      responses:
+        "200":
+          description: Readiness findings; `findings` is empty when nothing is affected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [findings, unchecked]
+                    properties:
+                      findings:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, title, count, names, action]
+                          properties:
+                            id:
+                              type: string
+                              description: Stable check id, for example `opsgenie_channels`.
+                            title: { type: string }
+                            count: { type: integer, minimum: 1 }
+                            names:
+                              type: array
+                              items: { type: string }
+                            action:
+                              type: string
+                              description: What to do about it.
+                      unchecked:
+                        type: array
+                        items: { type: string }
+                        description: Ids of checks that could not run.
+        "401":
+          description: Unauthorized
+        "403":
+          description: The pki-admin role is required
 
   # ── Certificates ──────────────────────────────────────────────────────────
 
@@ -12141,8 +12311,12 @@ paths:
   /inventory/keys:
     get:
       operationId: getCloudKeyInventory
+      deprecated: true
       summary: Unified key inventory across cloud KMS, SSH host keys and SSH user keys
       description: >-
+        Deprecated (D-375): 2.0 removes this response shape (planned sunset 2027-06-30).
+        Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation`,
+        `Sunset` and `Link; rel="successor-version"` headers; the body is unchanged.
         Each provider runs concurrently under a 3 s timeout. SSH host keys
         come from discovery (algorithms only); SSH user keys from the
         in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the
@@ -12154,6 +12328,16 @@ paths:
       responses:
         "200":
           description: Aggregated key inventory with PQC readiness rollup
+          headers:
+            Deprecation:
+              description: RFC 9745 structured date, "@" and Unix seconds
+              schema: { type: string, example: "@1796256000" }
+            Sunset:
+              description: RFC 8594 HTTP-date of the planned removal
+              schema: { type: string, example: "Wed, 30 Jun 2027 23:59:59 GMT" }
+            Link:
+              description: Replacement route, rel="successor-version"
+              schema: { type: string }
           content:
             application/json:
               schema:
@@ -12740,6 +12924,248 @@ paths:
         "401": { description: Unauthenticated }
         "403": { description: Requires key.manage or report.read }
         "404": { description: Not found, or in another tenant }
+
+  /code/connections:
+    get:
+      operationId: listCodeConnections
+      summary: Git connections of the tenant (preview)
+      description: >-
+        Requires `key.manage` or `report.read`; a `code-scan:upload` key is
+        refused. Answers `501 not_supported` while the setting
+        `code_scan.scheduled.enabled` is off. The token is never returned.
+        Audited as `code_connection.list`.
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: Connections by name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/CodeConnection" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
+        "503": { description: Code inventory unavailable }
+    post:
+      operationId: createCodeConnection
+      summary: Connect GitHub, GitLab or the self-hosted forge for scheduled scans (preview)
+      description: >-
+        Requires `key.manage`. `token` is write-only: it is sealed in the
+        outbound credential store and only the credential's id is kept as
+        `credential_ref`; no response, audit row or log line carries it. Give a
+        `token` or the `credential_ref` of an `api_token` credential of this
+        tenant, not both. `owners` is required: a connection never scans
+        everything a token can see. Audited as `code_connection.create`.
+      tags: [Crypto estate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeConnectionRequest" }
+      responses:
+        "201":
+          description: The new connection
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CodeConnection" }
+        "400": { description: A field is invalid (the message names the field, never its value) }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage }
+        "409": { description: A connection with that name exists }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
+        "503": { description: Code inventory or credential store unavailable }
+
+  /code/connections/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string } }
+    get:
+      operationId: getCodeConnection
+      summary: One Git connection with its repositories (preview)
+      tags: [Crypto estate]
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CodeConnection" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+        "404": { description: Not found, or in another tenant }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
+    patch:
+      operationId: updateCodeConnection
+      summary: Change a Git connection (preview)
+      description: >-
+        Only the fields named change. A new `token` replaces the stored one and
+        removes the credential this API made. Changing `provider` or `base_url`
+        needs a new `token` or `credential_ref` in the same request, so a
+        stored token never follows a connection to a host the caller chose.
+        Requires `key.manage`. Audited as `code_connection.update`.
+      tags: [Crypto estate]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CodeConnectionRequest" }
+      responses:
+        "200":
+          description: The updated connection
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CodeConnection" }
+        "400": { description: A field is invalid }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage }
+        "404": { description: Not found, or in another tenant }
+        "409": { description: A connection with that name exists }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
+    delete:
+      operationId: deleteCodeConnection
+      summary: Remove a Git connection (preview)
+      description: >-
+        Removes the connection, its repository links, its job history and the
+        credential this API made for it. The repositories' findings stay.
+        Requires `key.manage`. Audited as `code_connection.delete`.
+      tags: [Crypto estate]
+      responses:
+        "204": { description: Removed }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage }
+        "404": { description: Not found, or in another tenant }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
+
+  /code/connections/{id}/test:
+    post:
+      operationId: testCodeConnection
+      summary: Test a Git connection (preview)
+      description: >-
+        Lists each owner through the egress-guarded client and reports how many
+        repositories match the connection's filters. A token that can write is
+        accepted with a `code.connection_token_can_write` warning, but only
+        when the provider reports the token's scope (`write_known` true). When
+        it cannot (`write_known` false) the result carries the softer
+        `code.connection_token_scope_unverified` note and `token_can_write`
+        is false. A provider failure
+        answers 200 with `ok: false` and an `error_class`, never provider text.
+        Requires `key.manage`. Audited as `code_connection.test`.
+      tags: [Crypto estate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The test result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/CodeConnectionTest" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage }
+        "404": { description: Not found, or in another tenant }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
+
+  /code/connections/{id}/scan:
+    post:
+      operationId: scanCodeConnection
+      summary: Scan a connection now (preview)
+      description: >-
+        Queues a job for every repository of the connection, or for the one in
+        `repository`. Answers `501 not_supported` when the scheduler is not
+        running. When listing the connection's repositories fails, answers
+        `502 bad_gateway` (provider refused, unreachable or timed out) or
+        `409 conflict` (credential unavailable, invalid connection), with
+        the error class as the last word of the message, never provider text;
+        a failed connection-level job (empty `repository`) is recorded.
+        Requires `key.manage`. Audited as `code_connection.scan`.
+      tags: [Crypto estate]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                repository: { type: string, description: "owner/name as the provider lists it; empty for every repository" }
+      responses:
+        "202":
+          description: Jobs queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      queued: { type: integer }
+                      jobs:
+                        type: array
+                        items: { $ref: "#/components/schemas/CodeScanJob" }
+        "400": { description: Invalid body }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage }
+        "404": { description: Not found, or in another tenant }
+        "409": { description: The connection's credential or definition cannot be used (listing failed; the class is in the message) }
+        "501": { description: Scheduled code scans are off or the scheduler is not running (error code `not_supported`) }
+        "502": { description: The provider refused the token, was unreachable or timed out while listing (the class is in the message) }
+
+  /code/jobs:
+    get:
+      operationId: listCodeScanJobs
+      summary: Scheduled scan jobs (preview)
+      description: >-
+        Newest first, for the caller's tenant. `failures_by_class` counts the
+        tenant's failed jobs by error class since `since` (default 90 days),
+        whatever the other filters. Requires `key.manage` or `report.read`.
+      tags: [Crypto estate]
+      parameters:
+        - { name: connection, in: query, schema: { type: string } }
+        - { name: repository, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [queued, running, ok, partial, unchanged, failed] } }
+        - { name: error_class, in: query, schema: { type: string } }
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
+      responses:
+        "200":
+          description: Jobs and failure counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      jobs:
+                        type: array
+                        items: { $ref: "#/components/schemas/CodeScanJob" }
+                      failures_by_class:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            error_class: { type: string }
+                            count: { type: integer }
+        "400": { description: A filter is invalid }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
+        "501": { description: Scheduled code scans are off (error code `not_supported`) }
 
   /codesign/issue:
     post:

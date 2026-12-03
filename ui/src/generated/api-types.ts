@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/upgrade-readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What 2.0 changes for this install (D-375, W45-13)
+         * @description Lists, for the caller's tenant scope, what 2.0 removes or changes and what to do about it: notification rules that deliver through the Opsgenie plugin, API keys that called the old `GET /inventory/keys` shape in the last 30 days, agents old enough to be on a plain http hub URL, plugin versions signed by a key the hub no longer trusts, and connectors bound to another tenant's credential or one of the wrong type. Agents and plugins are instance-wide, so only a platform super-admin (or a single-tenant hub) sees those lines. A finding lists at most 50 names; `count` is the total. Names are display names or ids, never secrets. A check that could not run is named in `unchecked`, so an empty list never hides a broken check. Requires the `pki-admin` role; every read is audited as `system.upgrade_readiness.read`. `kryptkeeper doctor upgrade` prints the same list for the whole install.
+         */
+        get: operations["getUpgradeReadiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/certificate-requests": {
         parameters: {
             query?: never;
@@ -4667,7 +4687,8 @@ export interface paths {
         };
         /**
          * Unified key inventory across cloud KMS, SSH host keys and SSH user keys
-         * @description Each provider runs concurrently under a 3 s timeout. SSH host keys come from discovery (algorithms only); SSH user keys from the in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the certificate-side inventory. Read-only: a provider that cannot be reached degrades the result and is named in `errors` rather than failing the request, so one dead cloud never hides the others. Requires `key.manage` or `report.read`.
+         * @deprecated
+         * @description Deprecated (D-375): 2.0 removes this response shape (planned sunset 2027-06-30). Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation`, `Sunset` and `Link; rel="successor-version"` headers; the body is unchanged. Each provider runs concurrently under a 3 s timeout. SSH host keys come from discovery (algorithms only); SSH user keys from the in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the certificate-side inventory. Read-only: a provider that cannot be reached degrades the result and is named in `errors` rather than failing the request, so one dead cloud never hides the others. Requires `key.manage` or `report.read`.
          */
         get: operations["getCloudKeyInventory"];
         put?: never;
@@ -5005,6 +5026,117 @@ export interface paths {
         };
         /** The last 50 scans of a repository (preview) */
         get: operations["listCodeRepositoryScans"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Git connections of the tenant (preview)
+         * @description Requires `key.manage` or `report.read`; a `code-scan:upload` key is refused. Answers `501 not_supported` while the setting `code_scan.scheduled.enabled` is off. The token is never returned. Audited as `code_connection.list`.
+         */
+        get: operations["listCodeConnections"];
+        put?: never;
+        /**
+         * Connect GitHub, GitLab or Gitea for scheduled scans (preview)
+         * @description Requires `key.manage`. `token` is write-only: it is sealed in the outbound credential store and only the credential's id is kept as `credential_ref`; no response, audit row or log line carries it. Give a `token` or the `credential_ref` of an `api_token` credential of this tenant, not both. `owners` is required: a connection never scans everything a token can see. Audited as `code_connection.create`.
+         */
+        post: operations["createCodeConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/connections/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /** One Git connection with its repositories (preview) */
+        get: operations["getCodeConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Remove a Git connection (preview)
+         * @description Removes the connection, its repository links, its job history and the credential this API made for it. The repositories' findings stay. Requires `key.manage`. Audited as `code_connection.delete`.
+         */
+        delete: operations["deleteCodeConnection"];
+        options?: never;
+        head?: never;
+        /**
+         * Change a Git connection (preview)
+         * @description Only the fields named change. A new `token` replaces the stored one and removes the credential this API made. Changing `provider` or `base_url` needs a new `token` or `credential_ref` in the same request, so a stored token never follows a connection to a host the caller chose. Requires `key.manage`. Audited as `code_connection.update`.
+         */
+        patch: operations["updateCodeConnection"];
+        trace?: never;
+    };
+    "/code/connections/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test a Git connection (preview)
+         * @description Lists each owner through the egress-guarded client and reports how many repositories match the connection's filters. A token that can write is accepted with a `code.connection_token_can_write` warning, but only when the provider reports the token's scope (`write_known` true). When it cannot (`write_known` false) the result carries the softer `code.connection_token_scope_unverified` note and `token_can_write` is false. A provider failure answers 200 with `ok: false` and an `error_class`, never provider text. Requires `key.manage`. Audited as `code_connection.test`.
+         */
+        post: operations["testCodeConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/connections/{id}/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan a connection now (preview)
+         * @description Queues a job for every repository of the connection, or for the one in `repository`. Answers `501 not_supported` when the scheduler is not running. When listing the connection's repositories fails, answers `502 bad_gateway` (provider refused, unreachable or timed out) or `409 conflict` (credential unavailable, invalid connection), with the error class as the last word of the message, never provider text; a failed connection-level job (empty `repository`) is recorded. Requires `key.manage`. Audited as `code_connection.scan`.
+         */
+        post: operations["scanCodeConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/code/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Scheduled scan jobs (preview)
+         * @description Newest first, for the caller's tenant. `failures_by_class` counts the tenant's failed jobs by error class since `since` (default 90 days), whatever the other filters. Requires `key.manage` or `report.read`.
+         */
+        get: operations["listCodeScanJobs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7623,6 +7755,146 @@ export interface components {
             /** @description The last scan ran under a profile other than the tenant's policy profile */
             profile_differs?: boolean;
             tenant_profile?: string;
+            /**
+             * @description How the repository is scanned: by pipeline upload, by a Git connection, or both
+             * @enum {string}
+             */
+            scan_mode?: "upload" | "scheduled" | "both";
+            /** @description The Git connection that scans it */
+            connection_id?: string;
+            /**
+             * Format: date-time
+             * @description Newest pipeline upload (of the last 50 scans)
+             */
+            last_upload?: string;
+            /**
+             * Format: date-time
+             * @description Newest hub-scheduled scan
+             */
+            last_scheduled?: string;
+        };
+        /** @description Every field is optional on update; name, provider, owners and a token or credential_ref are required on create. */
+        CodeConnectionRequest: {
+            name?: string;
+            /** @enum {string} */
+            provider?: "github" | "gitlab" | "gitea";
+            /** @description https URL of a self-hosted instance; required for gitea */
+            base_url?: string;
+            /** @description Read-only access token. Sealed in the credential store; never returned. */
+            token?: string;
+            /** @description Id of an api_token credential of this tenant, instead of a token */
+            credential_ref?: string;
+            /** @description Organisations */
+            owners?: string[];
+            /** @description Name patterns */
+            include?: string[];
+            exclude?: string[];
+            include_archived?: boolean;
+            include_forks?: boolean;
+            /** @description Default 500 */
+            max_repos?: number;
+            /** @enum {string} */
+            schedule?: "off" | "daily" | "weekly";
+            schedule_hour?: number;
+            /** @description Default 500 */
+            max_archive_mb?: number;
+            enabled?: boolean;
+        };
+        CodeConnection: {
+            id?: string;
+            name?: string;
+            /** @enum {string} */
+            provider?: "github" | "gitlab" | "gitea";
+            base_url?: string;
+            /** @description The credential's id; the token itself is never returned */
+            credential_ref?: string;
+            owners?: string[];
+            include?: string[];
+            exclude?: string[];
+            include_archived?: boolean;
+            include_forks?: boolean;
+            max_repos?: number;
+            /** @enum {string} */
+            schedule?: "off" | "daily" | "weekly";
+            schedule_hour?: number;
+            max_archive_mb?: number;
+            enabled?: boolean;
+            last_listing_status?: string;
+            /** Format: date-time */
+            last_listing_at?: string;
+            last_listing_error_class?: string;
+            repository_count?: number;
+            /** @description Repositories missing from three listings in a row */
+            not_visible_count?: number;
+            /** @description Only on the single-connection read */
+            repositories?: {
+                repository?: string;
+                source_id?: string;
+                default_branch?: string;
+                not_visible?: boolean;
+                consecutive_misses?: number;
+                last_scheduled_commit?: string;
+                /** Format: date-time */
+                last_scheduled_at?: string;
+                scanner_version?: string;
+                ruleset_version?: string;
+            }[];
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CodeConnectionTest: {
+            ok?: boolean;
+            /** @description A fixed word such as access_denied; never provider text */
+            error_class?: string;
+            /** @description True only when write_known is true and the provider says the token can write */
+            token_can_write?: boolean;
+            /** @description False when the provider does not report the token's scope (for example Gitea); the result then carries code.connection_token_scope_unverified */
+            write_known?: boolean;
+            write_detection?: string;
+            owners?: {
+                owner?: string;
+                listed?: number;
+                matched?: number;
+                error_class?: string;
+            }[];
+            matched?: number;
+            /** @description More repositories matched than max_repos */
+            capped?: boolean;
+            warnings?: {
+                /** @enum {string} */
+                code?: "code.connection_token_can_write" | "code.connection_token_scope_unverified";
+                message?: string;
+            }[];
+        };
+        CodeScanJob: {
+            id?: string;
+            connection_id?: string;
+            /** @description Empty for a connection-level failure */
+            repository?: string;
+            source_id?: string;
+            commit?: string;
+            /** @enum {string} */
+            status?: "queued" | "running" | "ok" | "partial" | "unchanged" | "failed";
+            /** @description The W41 classes plus too_large and scan_timeout */
+            error_class?: string;
+            files?: number;
+            bytes?: number;
+            skipped_links?: number;
+            skipped_special?: number;
+            skipped_large?: number;
+            submodules?: number;
+            lfs_pointers?: number;
+            findings?: number;
+            scanner_version?: string;
+            ruleset_version?: string;
+            /** Format: date-time */
+            queued_at?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
         };
         CryptoSource: {
             id?: string;
@@ -9015,6 +9287,54 @@ export interface operations {
             };
             /** @description Config store unavailable */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getUpgradeReadiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Readiness findings; `findings` is empty when nothing is affected */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            findings: {
+                                /** @description Stable check id, for example `opsgenie_channels`. */
+                                id: string;
+                                title: string;
+                                count: number;
+                                names: string[];
+                                /** @description What to do about it. */
+                                action: string;
+                            }[];
+                            /** @description Ids of checks that could not run. */
+                            unchecked: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The pki-admin role is required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21520,6 +21840,12 @@ export interface operations {
             /** @description Aggregated key inventory with PQC readiness rollup */
             200: {
                 headers: {
+                    /** @description RFC 9745 structured date, "@" and Unix seconds */
+                    Deprecation?: string;
+                    /** @description RFC 8594 HTTP-date of the planned removal */
+                    Sunset?: string;
+                    /** @description Replacement route, rel="successor-version" */
+                    Link?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -22568,6 +22894,492 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCodeConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeConnection"][];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code inventory unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCodeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The new connection */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeConnection"];
+                    };
+                };
+            };
+            /** @description A field is invalid (the message names the field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A connection with that name exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Code inventory or credential store unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCodeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeConnection"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteCodeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCodeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The updated connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeConnection"];
+                    };
+                };
+            };
+            /** @description A field is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A connection with that name exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testCodeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The test result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["CodeConnectionTest"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    scanCodeConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** @description owner/name as the provider lists it; empty for every repository */
+                    repository?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Jobs queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            queued?: number;
+                            jobs?: components["schemas"]["CodeScanJob"][];
+                        };
+                    };
+                };
+            };
+            /** @description Invalid body */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The connection's credential or definition cannot be used (listing failed; the class is in the message) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off or the scheduler is not running (error code `not_supported`) */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The provider refused the token */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCodeScanJobs: {
+        parameters: {
+            query?: {
+                connection?: string;
+                repository?: string;
+                status?: "queued" | "running" | "ok" | "partial" | "unchanged" | "failed";
+                error_class?: string;
+                since?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Jobs and failure counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            jobs?: components["schemas"]["CodeScanJob"][];
+                            failures_by_class?: {
+                                error_class?: string;
+                                count?: number;
+                            }[];
+                        };
+                    };
+                };
+            };
+            /** @description A filter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires key.manage or report.read */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Scheduled code scans are off (error code `not_supported`) */
+            501: {
                 headers: {
                     [name: string]: unknown;
                 };

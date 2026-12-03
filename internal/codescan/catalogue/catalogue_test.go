@@ -97,3 +97,27 @@ func TestParseRejects(t *testing.T) {
 		t.Errorf("valid rejected: %v", err)
 	}
 }
+
+func TestWithReplacementAndImportNames(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, _ := c.Lookup("npm", "crypto-js")
+	if got := e.WithReplacement("Old."); got != "Old. Replacement: node:crypto or Web Crypto." {
+		t.Errorf("message %q", got)
+	}
+	m, _ := c.Lookup("npm", "node-forge")
+	if got := m.WithReplacement("Fine."); got != "Fine." {
+		t.Errorf("a maintained library has no replacement: %q", got)
+	}
+	if p, _ := c.Lookup("pypi", "pycryptodome"); strings.Join(p.ImportNames(), ",") != "Crypto,Cryptodome" {
+		t.Errorf("imports %v", p.ImportNames())
+	}
+	if p, _ := c.Lookup("pypi", "Liboqs_Python"); strings.Join(p.ImportNames(), ",") != "oqs" {
+		t.Errorf("imports %v", p.ImportNames())
+	}
+	if b, _ := c.Lookup("cargo", "ring"); len(b.ImportNames()) != 0 {
+		t.Errorf("cargo has no import names: %v", b.ImportNames())
+	}
+}

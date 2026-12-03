@@ -1,0 +1,8 @@
+{
+ "scopes": [
+  "read_api",
+  "read_repository"
+ ],
+ "active": true,
+ "revoked": false
+}

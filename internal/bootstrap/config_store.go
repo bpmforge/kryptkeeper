@@ -127,6 +127,8 @@ var configRegistry = []configKeyDef{
 	// through this API; GET /api/v1/demo/status reads it.
 	{Key: configKeyDemoSeededAt, EnvVar: "KRYPTKEEPER_DEMO_SEEDED_AT", Category: configCategoryDemo},
 	agentlessPrivilegeModeDef,
+	codeScanEnabledDef,
+	codeScanConcurrencyDef,
 }
 
 var configRegistryByKey = func() map[string]configKeyDef {
@@ -383,8 +385,13 @@ var sloObjectiveBounds = map[string]struct {
 // validateConfigValue checks per-key value constraints; only slo.* keys are
 // constrained today.
 func validateConfigValue(key, value string) error {
-	if key == configKeyAgentlessPrivilegeMode {
+	switch key {
+	case configKeyAgentlessPrivilegeMode:
 		return validateAgentlessPrivilegeMode(value)
+	case configKeyCodeScanEnabled:
+		return validateCodeScanEnabled(value)
+	case configKeyCodeScanConcurrency:
+		return validateCodeScanConcurrency(value)
 	}
 	b, ok := sloObjectiveBounds[key]
 	if !ok {

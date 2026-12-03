@@ -1,0 +1,14 @@
+[
+ {
+  "full_name": "acme/fork-of-x",
+  "html_url": "https://github.com/acme/fork-of-x",
+  "default_branch": "trunk",
+  "archived": false,
+  "fork": true,
+  "permissions": {
+   "admin": false,
+   "push": false,
+   "pull": true
+  }
+ }
+]

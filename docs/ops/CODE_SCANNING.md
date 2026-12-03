@@ -6,7 +6,9 @@ home-made cryptography, private keys committed to the tree, crypto libraries tha
 algorithm a quantum computer breaks. Every finding comes with guidance for the language it was found in.
 
 Results go to a SARIF file (for GitHub code scanning), a CycloneDX CBOM, a JSON file and a text summary. If you want them
-next to the keys and certificates you already track, the scan can also be uploaded to a hub. The scanner is marked
+next to the keys and certificates you already track, the scan can also be uploaded to a hub. From 1.7 the hub can also fetch
+and scan the default branch of your repositories on a schedule, with no pipeline step: see
+[SCHEDULED_CODE_SCANS.md](SCHEDULED_CODE_SCANS.md) (preview). The scanner is marked
 **preview** in the console and the API until it has been proven on real repositories (see [ROADMAP.md](../ROADMAP.md)).
 
 **What it does not do:** run your build, a package manager or `git`; open a network connection unless you pass
@@ -88,7 +90,7 @@ enclosing function and, where the code states them, the algorithm and size. The 
   1 MB). A file that cannot be read or parsed is also listed. Files that hit a deadline are listed as skipped, never dropped
   silently.
 - Files a language detector could only read with its fallback parser are listed as degraded and their findings carry
-  medium confidence. In 1.4 that includes `.tsx` files.
+  medium confidence.
 
 ## 3. Outputs and exit codes
 
@@ -426,23 +428,23 @@ The same data is in the API (`GET /api/v1/code/repositories`, `GET /api/v1/code/
 tools `list_code_findings` and `get_code_finding`. Kryptkeeper proposes no change to your code, and the MCP server has no
 write tool for it.
 
-## 11. What 1.4 does not do
+## 11. What the scanner does not do
 
 Each of these is a row in [ROADMAP.md](../ROADMAP.md).
 
-| Not in 1.4 | Today | Planned |
+| Not done | Today | Planned |
 |---|---|---|
-| Limit a scan to files changed since a commit | `--changed-since REF` exits 2. A full scan already fails only on new findings through the baseline. The pre-commit hook scans the whole repository | 1.5 |
-| Parse React TSX files with their own grammar | `.tsx` files use the fallback lexer, are listed as degraded and report at medium confidence | 1.5 |
-| Scan C and C++ code that uses OpenSSL | Dependencies and committed keys are found in any repository, but there are no API rules for C or C++ | 1.5 |
+| Limit a scan to files changed since a commit | `--changed-since REF` exits 2. A full scan already fails only on new findings through the baseline. The pre-commit hook scans the whole repository | Later |
+| Parse React TSX files with their own grammar | Done in 1.7: `.tsx` files are parsed with the TSX grammar | Shipped |
+| Scan C and C++ code that uses OpenSSL | Dependencies and committed keys are found in any repository, but there are no API rules for C or C++ | Later |
 | Scan Kotlin, Rust, Ruby, PHP and Swift code | The same: dependencies and keys only | Later |
-| Raise "no post-quantum path" only for libraries the code calls | `code.dependency_no_pqc_path` (KK0402) is raised at info from the catalogue alone, so it can appear for a library whose key exchange or signatures your code never calls | 1.5 |
+| Raise "no post-quantum path" only for libraries the code calls | Done in 1.7: `code.dependency_no_pqc_path` (KK0402) is raised only for a library whose key exchange or signatures the code calls | Shipped |
 | Follow an algorithm through the code | An algorithm chosen in another function, read from configuration or picked at run time is reported as `unknown` | Later |
 | Type-resolved Go analysis | Go is read without building the module, so a method called on a variable whose type comes from another package can be missed | Later |
 | Apply the safe fixes | They are suggestions in the SARIF; applying them is up to you or your editor | Later |
 
-Hub-scheduled scans of repositories, scans of compiled binaries and importing other scanners' findings are also not part
-of 1.4.
+Scans of compiled binaries and importing other scanners' findings are also not done. Hub-scheduled scans of repositories
+are in 1.7 as a preview: [SCHEDULED_CODE_SCANS.md](SCHEDULED_CODE_SCANS.md).
 
 ## 12. Rule reference
 

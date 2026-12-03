@@ -1,0 +1,28 @@
+[
+ {
+  "full_name": "acme/api",
+  "html_url": "https://gitea.example.test/acme/api",
+  "default_branch": "main",
+  "archived": false,
+  "fork": false,
+  "empty": false,
+  "permissions": {
+   "admin": false,
+   "push": false,
+   "pull": true
+  }
+ },
+ {
+  "full_name": "acme/old-tool",
+  "html_url": "https://gitea.example.test/acme/old-tool",
+  "default_branch": "main",
+  "archived": true,
+  "fork": false,
+  "empty": false,
+  "permissions": {
+   "admin": false,
+   "push": false,
+   "pull": true
+  }
+ }
+]

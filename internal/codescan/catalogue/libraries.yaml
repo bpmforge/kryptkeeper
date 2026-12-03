@@ -6,7 +6,9 @@
 # in `source` (or the registry API behind it), read on 2026-12-01. status is
 # `deprecated` or `unmaintained` only where a notice says so, or where the
 # registry shows no release for years (the note says which). pqc is `none`
-# unless the source names a post-quantum algorithm.
+# unless the source names a post-quantum algorithm. `imports` is the name code
+# imports the library by where that differs from the package name; Maven and
+# Cargo entries without it cannot be tied to a call (Rust is not scanned).
 catalogue_version: "2026.12.0"
 libraries:
   - ecosystem: go
@@ -133,6 +135,7 @@ libraries:
     pqc: none
     note: PyPI shows 2.6.1 uploaded 2014-06-20 as its only recent release; no notice states it is unmaintained, so the status follows from the 12-year gap.
     replacement: pycryptodome or cryptography
+    imports: [Crypto]
     source: https://pypi.org/pypi/pycrypto/json
 
   - ecosystem: pypi
@@ -142,6 +145,7 @@ libraries:
     pqc: available
     note: Release 4.7.0 on 2026-11-30; its PyPI page names ML-KEM, ML-DSA and SLH-DSA.
     replacement: ""
+    imports: [Crypto, Cryptodome]
     source: https://pypi.org/pypi/pycryptodome/json
 
   - ecosystem: pypi
@@ -160,6 +164,7 @@ libraries:
     pqc: none
     note: Release 26.4.0 on 2026-08-01.
     replacement: ""
+    imports: [OpenSSL]
     source: https://pypi.org/pypi/pyopenssl/json
 
   - ecosystem: pypi
@@ -169,6 +174,7 @@ libraries:
     pqc: none
     note: Release 0.51.0 on 2026-10-12.
     replacement: ""
+    imports: [M2Crypto]
     source: https://pypi.org/pypi/M2Crypto/json
 
   - ecosystem: pypi
@@ -196,6 +202,7 @@ libraries:
     pqc: available
     note: Release 0.16.0.2 on 2026-10-28; PyPI summary says it provides post-quantum public key algorithms.
     replacement: ""
+    imports: [oqs]
     source: https://pypi.org/pypi/liboqs-python/json
 
   - ecosystem: pypi
@@ -223,6 +230,7 @@ libraries:
     pqc: available
     note: Release 1.87 on 2026-11-11. The release notes list ML-KEM (including through javax.crypto.KEM), ML-DSA and SLH-DSA in the BC provider.
     replacement: ""
+    imports: [org.bouncycastle]
     source: https://www.bouncycastle.org/download/bouncy-castle-java/
 
   - ecosystem: maven
@@ -232,6 +240,7 @@ libraries:
     pqc: none
     note: The bc-java README says pre-1.71 -jdk15on artifacts are end-of-life and should not be used for new development; last release 1.70 on 2021-12-01.
     replacement: org.bouncycastle:bcprov-jdk18on
+    imports: [org.bouncycastle]
     source: https://github.com/bcgit/bc-java
 
   - ecosystem: maven
@@ -241,6 +250,7 @@ libraries:
     pqc: none
     note: Maven Central lists release 1.87 on 2026-11-12, although the bc-java README says this flavour is not what is published there.
     replacement: ""
+    imports: [org.bouncycastle]
     source: https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15to18/maven-metadata.xml
 
   - ecosystem: maven
@@ -250,6 +260,7 @@ libraries:
     pqc: none
     note: Release 1.24.0 on 2026-10-16; the tink-java README names no post-quantum algorithm.
     replacement: ""
+    imports: [com.google.crypto.tink]
     source: https://repo1.maven.org/maven2/com/google/crypto/tink/tink/maven-metadata.xml
 
   - ecosystem: maven
@@ -259,6 +270,7 @@ libraries:
     pqc: none
     note: Maven Central shows 0.4 on 2017-02-13 as the latest release; no notice states it is unmaintained, so the status follows from the 9-year gap.
     replacement: org.springframework.security:spring-security-crypto or bcprov
+    imports: [org.mindrot.jbcrypt]
     source: https://repo1.maven.org/maven2/org/mindrot/jbcrypt/maven-metadata.xml
 
   - ecosystem: nuget
@@ -268,6 +280,7 @@ libraries:
     pqc: none
     note: NuGet deprecation (Legacy), "This package is no longer maintainted. Please, use official BouncyCastle.Cryptography package."
     replacement: BouncyCastle.Cryptography
+    imports: [Org.BouncyCastle]
     source: https://api.nuget.org/v3/registration5-gz-semver2/bouncycastle/index.json
 
   - ecosystem: nuget
@@ -277,6 +290,7 @@ libraries:
     pqc: available
     note: 2.8.0-beta.349 published 2026-11-03; the bc-csharp README lists ML-DSA, ML-KEM and SLH-DSA as experimental.
     replacement: ""
+    imports: [Org.BouncyCastle]
     source: https://github.com/bcgit/bc-csharp
 
   - ecosystem: nuget
@@ -286,6 +300,7 @@ libraries:
     pqc: none
     note: NuGet shows 1.9.0 on 2021-10-19 with no deprecation notice; the status follows from the 5-year gap and the official BouncyCastle.Cryptography package.
     replacement: BouncyCastle.Cryptography
+    imports: [Org.BouncyCastle]
     source: https://api.nuget.org/v3/registration5-gz-semver2/portable.bouncycastle/index.json
 
   - ecosystem: nuget

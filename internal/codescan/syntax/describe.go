@@ -83,3 +83,27 @@ func pythonModule(file string) string {
 	m = strings.TrimPrefix(m, "src/")
 	return strings.ReplaceAll(m, "/", ".")
 }
+
+// CallPaths returns the qualified name of every call and constructor in a
+// source file, resolved through its imports, without duplicates. The
+// dependency scanner uses it to tell whether code calls a library. It reads
+// the token facts, so it needs no parser and cannot fail on a broken file.
+func CallPaths(lang string, src []byte) []string {
+	facts := FromTokens(lang, Lex(lang, src), src)
+	sc := newScope(lang, facts)
+	seen := map[string]bool{}
+	var out []string
+	for i := range facts {
+		f := &facts[i]
+		if f.Kind != FactCall && f.Kind != FactNew {
+			continue
+		}
+		for _, q := range sc.candidates(f.Path) {
+			if !seen[q] {
+				seen[q] = true
+				out = append(out, q)
+			}
+		}
+	}
+	return out
+}

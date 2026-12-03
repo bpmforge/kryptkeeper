@@ -300,3 +300,26 @@ func TestWinRMTargetScannerCarriesPostureAndPersistsIt(t *testing.T) {
 		t.Fatalf("certificate link: %d", links)
 	}
 }
+
+// W45-10: the class from the scan rides on the endpoint's host observations
+// even when the posture pass did not run.
+func TestWinRMTargetScannerCarriesPrivilegeClass(t *testing.T) {
+	targets, creds := winrmTestStores(t)
+	_, err := creds.Create(context.Background(), "cred-win3", "app", CredentialTypeWindowsPassword, "",
+		[]byte(`{"base_url":"https://192.0.2.40:5986/wsman","username":"kktest","password":"pw-secret"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tgt, err := targets.Create(context.Background(), ManagedTarget{ID: "t-win3", Name: "win3", Host: "192.0.2.40", DiscoveryMode: "winrm", InstallMode: "acme", RenewalMethod: "manual", CredentialRef: "cred-win3"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	enumerate := func(_ context.Context, _ agentdiscovery.WinRMConfig, host string) agentdiscovery.AgentlessScanResult {
+		return agentdiscovery.AgentlessScanResult{Host: host, PrivilegeClass: "limited"}
+	}
+	res := newWinRMTargetScanner(targets, creds, enumerate)(context.Background(), tgt.ID)
+	obs := res.Endpoints[0].HostObs
+	if obs == nil || obs.TargetID != tgt.ID || obs.PrivilegeClass != "limited" || obs.FilesScanned {
+		t.Fatalf("%+v", obs)
+	}
+}

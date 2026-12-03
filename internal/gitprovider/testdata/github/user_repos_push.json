@@ -1,0 +1,14 @@
+[
+ {
+  "full_name": "acme/api",
+  "html_url": "https://github.com/acme/api",
+  "default_branch": "main",
+  "archived": false,
+  "fork": false,
+  "permissions": {
+   "admin": false,
+   "push": true,
+   "pull": true
+  }
+ }
+]

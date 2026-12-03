@@ -306,6 +306,54 @@
       ]
     },
     {
+      "id": "whats-new-1-7",
+      "band": "setup",
+      "cover": {
+        "spec": "U-67"
+      },
+      "title": "What's new in 1.7",
+      "tagline": "Scan your repositories on a schedule from the hub, and find out what 2.0 will change for your install.",
+      "intro": "Version 1.7 adds a read-only preview and a notice. Scheduled code scans (preview) let a tenant admin connect GitHub, GitLab or a self-hosted Git server with a read-only token, name the organisations or groups to scan, and have the hub scan the default branch of each repository on a schedule. The hub downloads one commit's archive, never clones, never fetches history and never writes to a repository. The scan runs in a locked-down child process with an empty environment, and the source is deleted when it ends. Findings are the same ones the pipeline scanner uploads. The feature is off until an operator turns it on, and it has not yet been run against a real provider, so it is labelled Preview. Where a team can add a pipeline step, the pipeline scanner is still the better choice, because the code then never leaves your runner. Version 1.7 also adds a command, kryptkeeper doctor upgrade, that lists what 2.0 will change for your install. Nothing is removed in 1.7.",
+      "pending": "The Connections tab screens are captured after the lab run against two Git providers is recorded; until then the operator guide and the upgrade notes are the public description.",
+      "docs": [
+        {
+          "title": "Scheduled code scans from the hub",
+          "path": "docs/ops/SCHEDULED_CODE_SCANS.md"
+        },
+        {
+          "title": "Scanning source code for cryptography",
+          "path": "docs/ops/CODE_SCANNING.md"
+        },
+        {
+          "title": "Upgrading to 2.0",
+          "path": "docs/UPGRADING_2.0.md"
+        },
+        {
+          "title": "Roadmap",
+          "path": "docs/ROADMAP.md"
+        }
+      ],
+      "points": [
+      {
+        "title": "Read-only, one commit",
+        "text": "The hub downloads one commit's archive with a read-only token. It never clones, never reads history and never writes to a repository."
+      },
+      {
+        "title": "Locked down",
+        "text": "Each scan runs in a child process with an empty environment, in a directory that is deleted when it ends. Only finding metadata is stored, never source text."
+      },
+      {
+        "title": "Off until you turn it on",
+        "text": "An operator enables it with one setting and a restart. Where a team can add a pipeline step, the pipeline scanner is still the better choice."
+      },
+      {
+        "title": "A list for 2.0",
+        "text": "kryptkeeper doctor upgrade lists the removed features your install still uses, with what to do about each. Nothing is removed in 1.7."
+      }
+    ],
+    "walkthroughs": []
+    },
+    {
       "id": "whats-new-1-6",
       "band": "setup",
       "cover": {"spec": "U-71"},
@@ -443,6 +491,7 @@
     }
   ],
   "unlisted": {
+    "U-73": "Scheduled code scans (preview): the Connections tab is captured after the lab run against two Git providers records its results; until then docs/ops/SCHEDULED_CODE_SCANS.md is the public description (ROADMAP rows).",
     "U-60": "Empty, error and not-found states: a QA story, not a task anyone sets out to do.",
     "U-66": "Cloud keys and data encryption (preview): the screens are captured after the AWS emulator run records its results; until then the operator guide in docs/ops/CRYPTO_POSTURE.md is the public description (ROADMAP row)."
   }

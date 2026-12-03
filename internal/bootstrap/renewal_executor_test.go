@@ -1035,6 +1035,9 @@ func (f *privFakeExec) RunStdin(ctx context.Context, stdin []byte, name string, 
 	if len(args) > 0 && args[0] == "-S" && string(stdin) != f.password+"\n" {
 		return []byte("Sorry, try again."), errors.New("exit status 1")
 	}
+	if len(args) > 0 && args[len(args)-1] == "-v" { // password check only
+		return nil, nil
+	}
 	sep := -1
 	for i, a := range args {
 		if a == "--" {

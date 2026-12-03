@@ -260,7 +260,7 @@ func newCodeScanEnv(t *testing.T) *codeScanEnv {
 	mux := http.NewServeMux()
 	registerAuthHandlers(mux, auth, e.audit)
 	registerCryptoHandlers(mux, auth, roles, e.svc, e.audit)
-	registerCodeScanHandlers(mux, auth, roles, e.svc, e.audit)
+	registerCodeScanHandlers(mux, auth, roles, e.svc, e.audit, codeScanOptions{})
 	e.gate = withWriteAuthorization(mux, auth, roles, e.audit)
 	e.srv = httptest.NewServer(e.gate)
 	t.Cleanup(e.srv.Close)

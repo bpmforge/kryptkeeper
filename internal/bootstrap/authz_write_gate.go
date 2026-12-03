@@ -138,6 +138,10 @@ var writeRoutes = []writeRoute{
 	// W42-12 (D-346): the one write a code-scanner key may make. Every other
 	// write under /api/v1/code is admin-only by default.
 	{"/api/v1/code/scans", permCodeScanUpload},
+	// W45-06: Git connections hold a credential reference and start scans of
+	// repositories; key.manage as for the key inventory they feed.
+	{"/api/v1/code/connections/**", "key.manage"},
+	{"/api/v1/code/jobs", "key.manage"}, // read-only; ruled so no write path is left to the admin-only default
 	{"/api/v1/targets/**", "discovery.manage"},
 	{"/api/v1/target-groups/**", permAdmin}, // W27-04: fleet renewal policy
 	{"/api/v1/connectors/**", "discovery.manage"},

@@ -76,13 +76,13 @@ const detail = (r = repo(), assets: unknown[] = [finding()], scans: unknown[] = 
 beforeEach(() => vi.clearAllMocks());
 
 describe("CodeRepositories", () => {
-  it("lists repositories with Preview badge, short commit and chips", async () => {
+  it("lists repositories short commit and chips", async () => {
     vi.mocked(codeApi.repositories).mockResolvedValue({
       data: [repo({ profile_differs: true, tenant_profile: "nist" })],
     } as never);
     renderAt(<CodeRepositories />, "/code");
     const table = await screen.findByRole("table");
-    expect(screen.getByText("Preview")).toBeInTheDocument();
+    expect(screen.queryByText("Preview")).toBeNull();
     expect(within(table).getByText("0123456")).toBeInTheDocument();
     expect(within(table).getByText("1 critical")).toBeInTheDocument();
     expect(within(table).getByText("2 high")).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe("CodeRepositories", () => {
     expect(await screen.findByText(/kryptkeeper-scan code \. --upload --hub URL/)).toBeInTheDocument();
     expect(screen.getByText(/KRYPTKEEPER_SCAN_API_KEY/)).toBeInTheDocument();
     expect(screen.getByText(/code-scanner/)).toBeInTheDocument();
-    expect(screen.getByText("Preview")).toBeInTheDocument();
+    expect(screen.queryByText("Preview")).toBeNull();
   });
 });
 
@@ -120,7 +120,7 @@ describe("CodeRepository", () => {
       "href",
       "https://github.com/acme/app/blob/0123456789abcdef/src/a.go#L12",
     );
-    expect(screen.getByText("Preview")).toBeInTheDocument();
+    expect(screen.queryByText("Preview")).toBeNull();
     expect(screen.getByText("code.weak_hash")).toBeInTheDocument();
   });
 

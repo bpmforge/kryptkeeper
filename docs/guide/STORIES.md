@@ -82,6 +82,7 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
 | U-70 | Generate a privilege plan and read it by host (preview) | PKI admin | - |
 | U-71 | See disk, database and key file encryption on your hosts (preview) | Security engineer | LAB (agents on real hosts) |
 | U-72 | Connect a Vault or OpenBao server and read its posture (preview) | PKI admin | EXTERNAL |
+| U-73 | Connect a Git provider and scan its repositories on a schedule (preview) | PKI admin | LAB (a Git provider and a read-only token) |
 
 ### U-01: Sign in and find your way around
 
@@ -1026,6 +1027,20 @@ Sign-in note: password login per `scripts/dev/local-review-env.sh` (the bootstra
   3. "Add source" -> the row waits for its first refresh; `/host-encryption` · tab "Secret managers" -> servers, stored secrets by manager and transit keys
 - **Capture:** the sources page; the dialog; the filled Vault form (steps 1 and 2 only)
 - **States exercised:** none yet (add `S-crypto-sources` with the next capture run)
+
+### U-73: Connect a Git provider and scan its repositories on a schedule (preview)
+
+- **Persona / role:** PKI admin (a tenant admin with `key.manage`)
+- **Preconditions:** the hub setting `code_scan.scheduled.enabled` is true and the hub was restarted (`docs/ops/SCHEDULED_CODE_SCANS.md`). A read-only token for the provider and a named owner (organisation, group or user). A real run needs a reachable provider; the capture fills the form and does not submit it.
+- **Flags:** LAB (see `docs/release/LIVE_RESULTS_SCHEDULED_SCANS_v1.7.md`; no screens are captured until that run is recorded, so this story is listed as unlisted in `site/content/hubs.json`)
+- **Steps:**
+  1. `/code` · tab "Connections" (Preview badge) -> the connections table, or the explanation of the setting while it is off
+  2. button "Add connection" -> dialog: provider, name, base URL for self-hosted providers, token, owners, include and exclude patterns, schedule
+  3. "Test connection" -> the owners found, how many repositories match, and the warning when the token can write
+  4. a connection row · "Scan now" -> jobs appear in the job history with status, error class and counts
+  5. `/code` · tab "Repositories" -> each repository shows its scan mode (upload, scheduled or both) and its last scheduled scan
+- **Capture:** the Connections tab; the dialog; the test result; the job history (steps 1 to 4, after the lab run)
+- **States exercised:** none yet (add `S-code-connections` with the capture run)
 
 ## 2. Element claim table
 

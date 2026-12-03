@@ -81,7 +81,7 @@ type AccountFinding struct {
 // accountClassRank orders the privilege classes a scan records. Classes outside
 // the table (the Windows and Kubernetes proposals) never compare.
 var accountClassRank = map[string]int{
-	privexec.ClassNone: 0, privexec.ClassHelper: 1, privexec.ClassSudoBroad: 2, privexec.ClassSudoAll: 3, privexec.ClassRoot: 4,
+	"limited": 0, "admin": 4, privexec.ClassNone: 0, privexec.ClassHelper: 1, privexec.ClassSudoBroad: 2, privexec.ClassSudoAll: 3, privexec.ClassRoot: 4,
 }
 
 func parseAccountTime(s string) (time.Time, bool) {
@@ -120,7 +120,7 @@ func EvaluateAccountFindings(g AccessGraph, plan PrivilegePlan, pol AccountPolic
 		}
 		var superHosts []string
 		for _, h := range a.Hosts {
-			if h.PrivilegeClass == privexec.ClassRoot || h.PrivilegeClass == privexec.ClassSudoAll {
+			if h.PrivilegeClass == privexec.ClassRoot || h.PrivilegeClass == privexec.ClassSudoAll || h.PrivilegeClass == "admin" {
 				superHosts = append(superHosts, h.TargetName)
 			}
 		}

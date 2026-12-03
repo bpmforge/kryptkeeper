@@ -45,7 +45,7 @@
 <div class="crumb-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li aria-current="page">Features</li></ol></nav></div>
 <header class="page-head">
   <h1>Features</h1>
-  <p class="lede">21 areas of the product, each shown on real screens from a running hub. Open one to follow it step by step, in the order you would do the work.</p>
+  <p class="lede">22 areas of the product, each shown on real screens from a running hub. Open one to follow it step by step, in the order you would do the work.</p>
   <nav class="band-jump" aria-label="Jump to a group"><a href="#setup">Set up</a><a href="#issue">Issue and renew</a><a href="#see">Visibility</a><a href="#govern">Govern and extend</a></nav>
 </header>
 <section class="chapter" id="setup">
@@ -104,6 +104,18 @@
 </figure>
 <figure class="shot">
   <figcaption>
+    <h3><a href="/features/whats-new-1-7/">What's new in 1.7</a></h3>
+    <p>Scan your repositories on a schedule from the hub, and find out what 2.0 will change for your install.</p>
+    <p>Version 1.7 adds a read-only preview and a notice. Scheduled code scans (preview) let a tenant admin connect GitHub, GitLab or a self-hosted Git server with a read-only token, name the organisations or groups to scan, and have the hub scan the default branch of each repository on a schedule. The hub downloads one commit's archive, never clones, never fetches history and never writes to a repository. The scan runs in a locked-down child process with an empty environment, and the source is deleted when it ends. Findings are the same ones the pipeline scanner uploads. The feature is off until an operator turns it on, and it has not yet been run against a real provider, so it is labelled Preview. Where a team can add a pipeline step, the pipeline scanner is still the better choice, because the code then never leaves your runner. Version 1.7 also adds a command, kryptkeeper doctor upgrade, that lists what 2.0 will change for your install. Nothing is removed in 1.7.</p>
+    <a class="how-link" href="/features/whats-new-1-7/">How it works &rarr;</a>
+  </figcaption>
+  <div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>/code</span></div>
+    <a href="/features/whats-new-1-7/" tabindex="-1" aria-hidden="true"><img src="/shots/U-67/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.7 screen in Kryptkeeper"></a>
+  </div>
+</figure>
+<figure class="shot flip">
+  <figcaption>
     <h3><a href="/features/whats-new-1-6/">What's new in 1.6</a></h3>
     <p>See which disks, databases, key files and Kubernetes clusters are encrypted, and connect Vault or OpenBao.</p>
     <p>Version 1.6 adds a read-only preview. The Host encryption page shows, from what agents report, which volumes are encrypted and with what cipher and key derivation, where each database keeps its data and whether it encrypts it, how private key files and keystores are protected, and whether Kubernetes Secrets are encrypted in etcd. A host that has not opted in to reading disk headers is shown with the steps, and a fact that could not be read is Unknown, never Not encrypted. A Vault or OpenBao source reports how the server is sealed, whether its keyring rotates, the age of each KV secret and the rotation of each transit key, using a policy that cannot read a secret value. Kryptkeeper reports; it changes nothing on a host. These walkthroughs show each screen that exists in the console today.</p>
@@ -114,7 +126,7 @@
     <a href="/features/whats-new-1-6/" tabindex="-1" aria-hidden="true"><img src="/shots/U-71/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.6 screen in Kryptkeeper"></a>
   </div>
 </figure>
-<figure class="shot flip">
+<figure class="shot">
   <figcaption>
     <h3><a href="/features/whats-new-1-5/">What's new in 1.5</a></h3>
     <p>See how your Linux hosts pair Bluetooth devices, and which automation accounts hold too much access.</p>
@@ -126,7 +138,7 @@
     <a href="/features/whats-new-1-5/" tabindex="-1" aria-hidden="true"><img src="/shots/U-68/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.5 screen in Kryptkeeper"></a>
   </div>
 </figure>
-<figure class="shot">
+<figure class="shot flip">
   <figcaption>
     <h3><a href="/features/whats-new-1-4/">What's new in 1.4</a></h3>
     <p>Find the cryptography in your source code, and the keys committed with it.</p>
@@ -138,7 +150,7 @@
     <a href="/features/whats-new-1-4/" tabindex="-1" aria-hidden="true"><img src="/shots/U-67/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.4 screen in Kryptkeeper"></a>
   </div>
 </figure>
-<figure class="shot flip">
+<figure class="shot">
   <figcaption>
     <h3><a href="/features/whats-new-1-2/">What's new in 1.2</a></h3>
     <p>ACME clients that only send a CN now fit a CA with name constraints.</p>
@@ -150,7 +162,7 @@
     <a href="/features/whats-new-1-2/" tabindex="-1" aria-hidden="true"><img src="/shots/U-65/cover-dark.webp" width="1220" height="762" loading="lazy" decoding="async" alt="What's new in 1.2 screen in Kryptkeeper"></a>
   </div>
 </figure>
-<figure class="shot">
+<figure class="shot flip">
   <figcaption>
     <h3><a href="/features/whats-new-1-1/">What's new in 1.1</a></h3>
     <p>Keep your CA, trust it everywhere, and get ahead of post-quantum.</p>

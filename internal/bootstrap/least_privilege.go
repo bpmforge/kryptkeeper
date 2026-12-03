@@ -345,15 +345,22 @@ func planLinux(ph *PlanHost, h AccessHost, posture PostureLookup) {
 	}
 }
 
+// planWindows states only what the W45-09 lab record proved
+// (docs/release/LIVE_RESULTS_WINRM_NONADMIN_v1.7.md). A command shell cannot
+// use a JEA session configuration, so no JEA endpoint is proposed for
+// Kryptkeeper's own account; a client for it is a 2.0 design question.
 func planWindows(ph *PlanHost, h AccessHost) {
 	ph.ProposedAccount = proposedAccountName(h.TargetName)
 	ph.ProposedClass = "limited"
-	ph.NotLabProven = true
+	ph.Commands = append(ph.Commands, PlanCommand{
+		Purpose: "Grant discovery to one standard account (run elevated on the host; -WhatIf first, -Undo reverses it)",
+		Text:    ".\\Enable-KryptkeeperDiscovery.ps1 -Account '" + ph.ProposedAccount + "'",
+	})
 	ph.Guidance = append(ph.Guidance,
-		"Not lab-proven: written from Microsoft's documentation, not run against a live host.",
-		"Create a JEA endpoint whose role capability allows only the certificate cmdlets the renewal needs (Import-PfxCertificate, Get-ChildItem on Cert:\\LocalMachine\\My, and the binding cmdlet for the service).",
-		"Run the account as a group managed service account (gMSA) so no password is stored or rotated by hand.",
-		"Grant the service's own account read on each private key through its ACL on the key container; do not add the automation account to local Administrators.",
+		"Use a standard account for discovery, not a local administrator. The script docs/ops/windows/Enable-KryptkeeperDiscovery.ps1 grants that one account Remote Management Users membership, its own WinRM service entry and, for BitLocker, rights on one WMI namespace. It adds the account to no administrator group.",
+		"A standard account reads certificate stores and, with the namespace grant, BitLocker volume state. It cannot read service identities or the IIS service state: those show as not readable, and the scan records the privilege class as limited.",
+		"Installs need rights a standard account lacks (staging directory, machine certificate store, bindings). Use the Windows agent, which is already a service with a narrow job, or keep an administrator account for the install step only and give discovery the standard account.",
+		"No JEA endpoint is proposed: Kryptkeeper's WinRM client opens a command shell, which cannot be bound to a session configuration, and a role capability does not restrict what that shell starts. See docs/ops/WINRM_ENABLEMENT.md.",
 	)
 }
 

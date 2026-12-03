@@ -757,3 +757,49 @@ func TestNonInteractiveRunWithoutSudoSaysItNeedsAPassword(t *testing.T) {
 		t.Fatalf("findings: %v", res.Endpoints[0].Findings)
 	}
 }
+
+// W45-15 live VM run: a wrong per-scan sudo password left the job running.
+// The scan must fail once, up front, with a fixed class and no secret.
+func TestJITSudoWrongPasswordFailsTheJob(t *testing.T) {
+	const wrong = "Wrong-Jit-Pw-5531"
+	post, db, exec, audit, done, logs := jitScanFixture(t, "the-right-one", nil)
+	w := post(`{"scan_type":"ssh","target":"t-jit","jit_sudo_password":"` + wrong + `"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("%d %s", w.Code, w.Body.String())
+	}
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("scan never finished")
+	}
+	var created struct {
+		Data struct {
+			ScanJob struct {
+				ID string `json:"id"`
+			} `json:"scan_job"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &created); err != nil || created.Data.ScanJob.ID == "" {
+		t.Fatalf("create response %s: %v", w.Body.String(), err)
+	}
+	var status, msg string
+	if err := db.QueryRow(`SELECT status, COALESCE(error_message,'') FROM scan_jobs WHERE id = ?`, created.Data.ScanJob.ID).Scan(&status, &msg); err != nil {
+		t.Fatal(err)
+	}
+	if status != "failed" || !strings.Contains(msg, "sudo_auth_failed") {
+		t.Fatalf("status=%q message=%q, want failed with sudo_auth_failed", status, msg)
+	}
+	for _, a := range exec.argv {
+		if strings.Contains(a, "-- cat") {
+			t.Fatalf("no privileged command may run after the password was rejected: %s", a)
+		}
+	}
+	audit.mu.Lock()
+	ab, _ := json.Marshal(audit.entries)
+	audit.mu.Unlock()
+	for name, text := range map[string]string{"response": w.Body.String(), "database": dumpSQLite(t, db), "logs": logs.String(), "audit": string(ab), "argv": strings.Join(exec.argv, "\n")} {
+		if strings.Contains(text, wrong) {
+			t.Fatalf("password in %s", name)
+		}
+	}
+}

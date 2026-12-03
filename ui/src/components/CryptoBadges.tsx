@@ -18,6 +18,15 @@ export function PreviewBadge() {
   return <Badge tone="info">Preview</Badge>;
 }
 
+// Host encryption left preview in 1.7 except on macOS, which has only fixture proof.
+export function MacOSPreviewNote() {
+  return (
+    <span className="text-xs text-muted-foreground" data-testid="macos-preview-note">
+      macOS hosts: preview (not yet run on a real Mac)
+    </span>
+  );
+}
+
 export function ExperimentalBadge() {
   return <Badge tone="warning">Experimental</Badge>;
 }

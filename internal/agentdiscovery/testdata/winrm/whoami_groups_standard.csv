@@ -1,0 +1,7 @@
+"Group Name","Type","SID","Attributes"
+"Everyone","Well-known group","S-1-1-0","Mandatory group, Enabled by default, Enabled group"
+"BUILTIN\Remote Management Users","Alias","S-1-5-32-580","Mandatory group, Enabled by default, Enabled group"
+"BUILTIN\Users","Alias","S-1-5-32-545","Mandatory group, Enabled by default, Enabled group"
+"NT AUTHORITY\NETWORK","Well-known group","S-1-5-2","Mandatory group, Enabled by default, Enabled group"
+"NT AUTHORITY\Authenticated Users","Well-known group","S-1-5-11","Mandatory group, Enabled by default, Enabled group"
+"Mandatory Label\Medium Mandatory Level","Label","S-1-16-8192"," "

@@ -42,7 +42,7 @@ import {
 import {
   CryptoError,
   FindingsCell,
-  PreviewBadge,
+  MacOSPreviewNote,
   SeverityBadge,
 } from "../components/CryptoBadges";
 import {
@@ -614,7 +614,7 @@ export default function HostEncryption() {
         eyebrow="Crypto estate"
         title="Host encryption"
         description="Whether disks, databases, Kubernetes Secrets and secret managers are encrypted at rest, as agents and sources report it. A fact the reader could not see is shown as Unknown, never as Not encrypted."
-        actions={<PreviewBadge />}
+        actions={<MacOSPreviewNote />}
       />
 
       {summary.error ? (

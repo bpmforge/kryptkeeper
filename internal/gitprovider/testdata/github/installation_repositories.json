@@ -1,0 +1,17 @@
+{
+ "total_count": 1,
+ "repositories": [
+  {
+   "full_name": "acme/api",
+   "html_url": "https://github.com/acme/api",
+   "default_branch": "main",
+   "archived": false,
+   "fork": false,
+   "permissions": {
+    "admin": false,
+    "push": false,
+    "pull": true
+   }
+  }
+ ]
+}

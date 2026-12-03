@@ -69,7 +69,9 @@ func TestEvaluateAccountFindingsTable(t *testing.T) {
 			planFor("c1", "t1", privexec.ClassHelper), []string{AccountBroaderThanNeeded, AccountStandingSuperuser}, map[string]string{AccountBroaderThanNeeded: "medium"}},
 		{"sudo_broad is broader but not standing superuser", func(a *AccessAccount) { a.Hosts[0].PrivilegeClass = privexec.ClassSudoBroad },
 			planFor("c1", "t1", privexec.ClassHelper), []string{AccountBroaderThanNeeded}, nil},
-		{"windows classes never compare", func(a *AccessAccount) { a.Hosts[0].PrivilegeClass = "admin" },
+		{"windows admin is a standing superuser and broader than the plan", func(a *AccessAccount) { a.Hosts[0].PrivilegeClass = "admin" },
+			planFor("c1", "t1", "limited"), []string{AccountBroaderThanNeeded, AccountStandingSuperuser}, nil},
+		{"windows limited matches the plan", func(a *AccessAccount) { a.Hosts[0].PrivilegeClass = "limited" },
 			planFor("c1", "t1", "limited"), nil, nil},
 		{"bootstrap active in window", func(a *AccessAccount) {
 			a.Hosts[0].PrivilegeClass = privexec.ClassRoot

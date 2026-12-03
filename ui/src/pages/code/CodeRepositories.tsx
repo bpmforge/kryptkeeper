@@ -5,10 +5,18 @@ import { scrollableProps } from "../../lib/scrollable";
 import { Badge, Panel, StateMessage } from "../../components/ui";
 import { PageHeader } from "../../components/PageHeader";
 import { EmptyState } from "../../components/EmptyState";
-import { CryptoError, PreviewBadge } from "../../components/CryptoBadges";
+import { CryptoError } from "../../components/CryptoBadges";
 import { codeApi, type CodeRepositoryInfo } from "./codeApi";
 import { codeRepoPath, shortCommit } from "./codeLinks";
 import { SeverityChips } from "./SeverityChips";
+import { ScanMode } from "./ScanMode";
+import ConnectionsTab from "./ConnectionsTab";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../components/ui/tabs";
 
 function ProfileNote({ r }: { r: CodeRepositoryInfo }) {
   if (!r.profile_differs) return null;
@@ -31,7 +39,7 @@ function RepoName({ r }: { r: CodeRepositoryInfo }) {
   );
 }
 
-export default function CodeRepositories() {
+function RepositoriesTab() {
   const list = useQuery({
     queryKey: ["code-repositories"],
     queryFn: () => codeApi.repositories(),
@@ -40,14 +48,7 @@ export default function CodeRepositories() {
   const repos = list.data?.data ?? [];
 
   return (
-    <div className="space-y-6 p-6">
-      <PageHeader
-        eyebrow="Crypto estate"
-        title="Code"
-        description="Cryptography found in source repositories by code scans. The hub keeps findings and locations, never source text."
-        actions={<PreviewBadge />}
-      />
-
+    <div className="space-y-6 pt-4">
       {list.isLoading ? (
         <StateMessage title="Loading" message="Fetching repositories…" />
       ) : list.error ? (
@@ -74,6 +75,7 @@ export default function CodeRepositories() {
                     "Ref",
                     "Findings",
                     "Quantum-vulnerable",
+                    "Scan mode",
                   ].map((c) => (
                     <th key={c} scope="col" className="pb-2 pr-4">
                       {c}
@@ -101,6 +103,9 @@ export default function CodeRepositories() {
                       <SeverityChips counts={r.counts} />
                     </td>
                     <td className="py-2 pr-4">{r.quantum_vulnerable ?? 0}</td>
+                    <td className="py-2 pr-4">
+                      <ScanMode r={r} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -129,12 +134,41 @@ export default function CodeRepositories() {
                   Quantum-vulnerable usages:{" "}
                   <Badge>{r.quantum_vulnerable ?? 0}</Badge>
                 </div>
+                <ScanMode r={r} />
                 <ProfileNote r={r} />
               </li>
             ))}
           </ul>
         </Panel>
       )}
+    </div>
+  );
+}
+
+export default function CodeRepositories() {
+  return (
+    <div className="space-y-6 p-6">
+      <PageHeader
+        eyebrow="Crypto estate"
+        title="Code"
+        description="Cryptography found in source repositories by code scans. The hub keeps findings and locations, never source text."
+      />
+      <Tabs defaultValue="repositories">
+        <TabsList className="group-data-horizontal/tabs:h-9">
+          <TabsTrigger value="repositories" className="h-full flex-none px-3 py-1">
+            Repositories
+          </TabsTrigger>
+          <TabsTrigger value="connections" className="h-full flex-none px-3 py-1">
+            Connections
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="repositories">
+          <RepositoriesTab />
+        </TabsContent>
+        <TabsContent value="connections">
+          <ConnectionsTab />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

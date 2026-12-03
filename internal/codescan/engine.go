@@ -215,6 +215,9 @@ func Run(ctx context.Context, opts Options) (*Result, error) {
 				Message: p.rule.Message, Fingerprint: fps[i], SPKISHA256: p.hit.SPKISHA256,
 				BaselineState: BaselineNew, Test: c.test, WrapperCode: inWrapper,
 			}
+			if p.hit.Message != "" {
+				fd.Message = p.hit.Message
+			}
 			if p.rule.ID == ruleWrapperBypass {
 				fd.Message += wrapperMsg
 			}

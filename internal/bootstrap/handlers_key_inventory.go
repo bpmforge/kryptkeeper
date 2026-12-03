@@ -244,6 +244,7 @@ func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles 
 		keyInventoryCrypto = crypto[0]
 	}
 	mux.HandleFunc("/api/v1/inventory/keys", func(w http.ResponseWriter, r *http.Request) {
+		setKeyInventoryDeprecationHeaders(w.Header())
 		if r.Method != http.MethodGet {
 			writeMethodNotAllowed(w, http.MethodGet)
 			return
@@ -261,6 +262,7 @@ func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles 
 			return
 		}
 
+		recordKeyInventoryUse(r.Context(), pd, time.Now())
 		inv := collectKeyInventoryScoped(r.Context(), cryptoScope(pd))
 
 		resp := KeyInventoryResponse{

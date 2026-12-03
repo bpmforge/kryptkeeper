@@ -47,6 +47,9 @@ type ServerConfig struct {
 	policyEngine *ca.PolicyEngine
 	// crypto is the crypto inventory (W41); nil serves the 1.2 live key list.
 	crypto *CryptoInventoryService
+	// codeScan is the hub-scheduled repository scan service (W45-05w); nil
+	// leaves "scan now" answering not_supported.
+	codeScan *CodeScanService
 }
 
 // WithReadinessProbe adds a probe /readyz runs after the built-in dependency

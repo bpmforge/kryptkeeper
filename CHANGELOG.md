@@ -8,6 +8,29 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-03
+
+Release notes: [docs/release/RELEASE_NOTES_v1.7.0.md](docs/release/RELEASE_NOTES_v1.7.0.md).
+
+### Added
+
+- Hub-scheduled code scans for GitHub, GitLab and the self-hosted forge: connect a provider, pick repositories, and the hub scans each default branch daily or weekly. Off until `code_scan.scheduled.enabled` is set.
+- Agentless WinRM discovery with a standard Windows user, with a setup script (`Enable-KryptkeeperDiscovery.ps1`) and a preflight that names the missing right.
+- Upgrade readiness: `kryptkeeper doctor upgrade`, an API and a console banner that list what 2.0 will remove for your install. See `docs/UPGRADING_2.0.md`.
+- Deprecation headers on `GET /api/v1/inventory/keys`, which sunsets with 2.0.
+- A preview register (`docs/release/PREVIEW_REGISTER.md`) and removal of the Preview labels already earned.
+- TSX support in the code scanner.
+
+### Changed
+
+- KK0401 uses the TSX grammar; KK0402 reports only libraries the file calls.
+
+### Fixed
+
+- Audit rows no longer lose `actor_type` on SQLite.
+- A wrong sudo password fails an SSH scan fast instead of hanging.
+- WinRM setup script parse error and WhatIf preview.
+
 ## [1.6.1] - 2026-12-03
 
 Release notes: [docs/release/RELEASE_NOTES_v1.6.1.md](docs/release/RELEASE_NOTES_v1.6.1.md).

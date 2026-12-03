@@ -132,6 +132,14 @@ func newWinRMTargetScanner(targets ManagedTargetStore, creds OutboundCredentialS
 		} else if res.PostureErr != "" {
 			logging.Infof("winrm discovery %s: posture pass: %s", targetID, res.PostureErr)
 		}
+		// W45-10 (D-358): admin or limited, from one read-only command. Kept
+		// even when the posture pass did not run; the class needs no files.
+		if res.PrivilegeClass != "" {
+			if ep.HostObs == nil {
+				ep.HostObs = &scanner.HostObservations{TargetID: t.ID}
+			}
+			ep.HostObs.PrivilegeClass = res.PrivilegeClass
+		}
 		result := scanner.ScanResult{Status: "completed", StartedAt: started, TotalScanned: 1, CertsFound: len(ep.Certs), Endpoints: []scanner.DiscoveredEndpoint{ep}}
 		if len(res.Errors) > 0 {
 			result.ErrorCount = len(res.Errors)

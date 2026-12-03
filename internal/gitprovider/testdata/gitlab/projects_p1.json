@@ -1,0 +1,28 @@
+[
+ {
+  "path_with_namespace": "acme/team/api",
+  "web_url": "https://gitlab.example.test/acme/team/api",
+  "default_branch": "main",
+  "archived": false,
+  "empty_repo": false,
+  "permissions": {
+   "project_access": {
+    "access_level": 20
+   },
+   "group_access": null
+  }
+ },
+ {
+  "path_with_namespace": "acme/team/old-tool",
+  "web_url": "https://gitlab.example.test/acme/team/old-tool",
+  "default_branch": "main",
+  "archived": true,
+  "empty_repo": false,
+  "permissions": {
+   "project_access": {
+    "access_level": 20
+   },
+   "group_access": null
+  }
+ }
+]

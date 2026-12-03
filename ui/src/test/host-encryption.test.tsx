@@ -174,9 +174,10 @@ const openTab = async (name: string) => {
 };
 
 describe("Host encryption page", () => {
-  it("shows the Preview badge, the summary strip and findings by severity", async () => {
+  it("shows the macOS note only, the summary strip and findings by severity", async () => {
     wrap(<HostEncryption />);
-    expect(await screen.findByText("Preview")).toBeInTheDocument();
+    expect(await screen.findByTestId("macos-preview-note")).toBeInTheDocument();
+    expect(screen.queryByText("Preview")).toBeNull();
     const totals = await screen.findByRole("region", { name: "Host encryption totals" });
     await waitFor(() =>
       expect(within(totals).getByRole("button", { name: /Hosts with unencrypted data volumes/ })).toHaveTextContent("2"),
@@ -313,7 +314,8 @@ describe("Host encryption panel", () => {
     const t = await screen.findByRole("table", { name: "Volumes of lab-host" });
     expect(within(t).getByText("/data")).toBeInTheDocument();
     expect(within(t).queryByText("/other")).toBeNull();
-    expect(screen.getByText("Preview")).toBeInTheDocument();
+    expect(screen.getByTestId("macos-preview-note")).toBeInTheDocument();
+    expect(screen.queryByText("Preview")).toBeNull();
     expect(screen.queryByText("To opt a host in")).toBeNull();
   });
 

@@ -349,7 +349,7 @@ func (b *bluetoothIngest) recordTargetStorage(ctx context.Context, t ManagedTarg
 	if err != nil {
 		logging.Warnf("target %s: storage ingest failed: %v", t.ID, err)
 	}
-	b.auditRefresh(ctx, "discovery", t.Tenant, id, "storage", src, stats, err)
+	b.auditRefresh(ctx, "system", t.Tenant, id, "storage", src, stats, err)
 }
 
 // auditRefresh records one ingest with counts only: no device reference, no

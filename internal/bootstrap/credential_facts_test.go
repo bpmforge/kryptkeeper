@@ -227,3 +227,20 @@ func TestScanRecordsPrivilegeClassOnTarget(t *testing.T) {
 		t.Fatalf("class overwritten: %q", class)
 	}
 }
+
+func TestWinRMScanRecordsPrivilegeClassWithoutMode(t *testing.T) {
+	e := newExtEnv(t)
+	ctx := context.Background()
+	ts := &sqliteManagedTargetStore{db: e.db}
+	if _, err := ts.Create(ctx, ManagedTarget{ID: "t-win", Name: "w", Host: "w.example", DiscoveryMode: "winrm", InstallMode: "iis", RenewalMethod: "manual"}); err != nil {
+		t.Fatal(err)
+	}
+	recordTargetScanState(ctx, e.db, false, &scanner.HostObservations{TargetID: "t-win", PrivilegeClass: "limited"})
+	var class string
+	if err := e.db.QueryRow(`SELECT COALESCE(last_privilege_class,'') FROM managed_targets WHERE id = 't-win'`).Scan(&class); err != nil {
+		t.Fatal(err)
+	}
+	if class != "limited" {
+		t.Fatalf("class %q", class)
+	}
+}

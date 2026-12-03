@@ -7,7 +7,6 @@ import { Badge, Panel, StateMessage } from "../../components/ui";
 import { PageHeader } from "../../components/PageHeader";
 import {
   CryptoError,
-  PreviewBadge,
   SeverityBadge,
 } from "../../components/CryptoBadges";
 import {
@@ -18,6 +17,7 @@ import {
 } from "./codeApi";
 import { blobLink, shortCommit } from "./codeLinks";
 import { SeverityChips } from "./SeverityChips";
+import { ScanMode } from "./ScanMode";
 
 const attr = (a: CryptoAsset, k: string): unknown => a.attributes?.[k];
 const attrStr = (a: CryptoAsset, k: string) => {
@@ -144,7 +144,6 @@ export default function CodeRepository() {
             ? `Last scan ${relativeTime(last.created_at)} at ${shortCommit(last.commit)} on ${last.ref}.`
             : "No scan has been uploaded for this repository yet."
         }
-        actions={<PreviewBadge />}
       />
       <Link to="/code" className="text-sm text-primary hover:underline">
         All repositories
@@ -178,6 +177,17 @@ export default function CodeRepository() {
                 ))}
               </ul>
             </div>
+          ) : null}
+
+          {repo?.scan_mode ? (
+            <Panel title="Scan mode">
+              <ScanMode r={repo} />
+              {repo.connection_id ? (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  Scanned on a schedule by a Git connection (Code, Connections).
+                </p>
+              ) : null}
+            </Panel>
           ) : null}
 
           <Panel title="Findings">

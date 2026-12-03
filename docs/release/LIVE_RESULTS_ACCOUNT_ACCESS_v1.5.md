@@ -32,3 +32,39 @@ Noted, not failures: the system CA bundle (`/etc/ssl/certs/ca-certificates.crt`)
 - Automatic expiry by clock: the bootstrap credential was retired early through the DELETE route (same code path per the API description), not by waiting for the expiry job.
 - The proposed-class plan for the Windows and Kubernetes platforms.
 - An ACL command on a host whose service reads its key as a non-root uid (covered by unit tests only).
+
+## W45-15: run on lab virtual machines
+
+- Date: 2026-12-03. Hub built from the tree at aca66ad6 (branch feat/v1.7-scheduled-scans), run as a local process with a throwaway SQLite database, reaching the hosts over ssh.
+- Environment: **two real virtual machines**, created for the run and destroyed after it: an Ubuntu 24.04 cloud-image VM (systemd 255) and a Rocky Linux 9.9 cloud-image VM (systemd 252, **SELinux enforcing**). Both: sshd with PermitRootLogin no and key-only login, `Defaults requiretty`, the distribution's own nginx unit (master as root, key `root:600`), real sudo. No systemctl shim.
+- Harness: `tests/live/account-access/run-vm.sh` with `vm-host-setup.sh` (`KK_VM1` and `KK_VM2` name the two hosts; nothing is committed). The same five steps as the container run, plus 2b (expiry job), a sudo-password account and its leak check, an SELinux check, and the plan applied on both distributions.
+- Result: every step PASS except two, both explained below. The run was done twice: the first run's failures were harness defects (a poll that parsed the wrong response, ssh banner noise in a captured hash, and the sudo password passed on the operator's own command line, which sudo then logged and the leak check correctly found). They were fixed in the script. The applied-state assertion for the Rocky host was fixed after the last run, and its value (installed helper hash equal to the plan's) was checked by hand from the saved output. The script was not re-run end to end after those last two edits.
+
+| Step | Result | Observed |
+|---|---|---|
+| 1. `wide` on both VMs, preflight and scan | PASS | Both preflights ok, scans completed, `sudo_all` on both, nginx certificate and key items listed, `account.standing_superuser` raised. |
+| 2. `boot` retired early (DELETE) | PASS | As in the container run: Blocked `CREDENTIAL_EXPIRED`, scan failed, preflight 503, `account.bootstrap_not_disabled` raised then cleared by `source-disabled`. |
+| 2b. Automatic expiry by the hub's expiry job | PASS, **time-shifted** | The minimum window is 1 day (the API accepts 1 to 30), so it cannot be waited out. A credential marked bootstrap for 1 day had its `bootstrap_expires_at` row set two hours into the past directly in the database. Use was refused at once (HTTP 503, before any sweep); within the scheduler's next tick the hub moved the state to `expired` with no API call, overwrote the stored secret, Blocked the target `CREDENTIAL_EXPIRED` and wrote `credential.bootstrap_expired`. The clock-driven part (that a real 24 h elapses) is not observed; the job's action on an elapsed row is. |
+| 3. Privilege plan snapshot | PASS | Hash header, json and md agree; both hosts (Ubuntu and Rocky) propose class `helper` with the helper sudoers line; no key bytes. |
+| 4. Plan applied by hand on each host with real sudo, credential `narrow`, preflight, renewal | PASS on both (Ubuntu and Rocky) | Every plan command applied as written under real sudo (Rocky: `useradd`, visudo, helper under SELinux). Preflight rows all ok including verbs `install`, `config-test`, `reload`. Scan recorded class `helper`; `account.broader_than_needed` did not fire. Renewal returned `installed_verified`, the served fingerprint changed, nginx was reloaded by **real systemd** (unit journal shows the reload), key still `root:600`. On Rocky the installed files carry `httpd_config_t` and the audit log showed **0 AVC denials**. |
+| 5a. Sudo password account `pw` (sudo with password, no NOPASSWD) | PASS | Preflight (row `password`) ok; scan completed; recorded mode `password`, class `sudo_all`. A credential with `sudo_mode none` plus a per-scan `jit_sudo_password` also scanned to completion. |
+| 5b. Sudo password leak check | PASS | The right and the wrong password appear in no hub log line, audit row, access/scan/target/credential response, hub data file (database included), VM journal or `/var/log` file on either VM. |
+| 5c. Wrong per-scan sudo password | **FAIL** | The scan job stayed `running` for the whole 150 s wait and never reached `failed`. |
+| 5d. Key bytes | PASS | No private key line or PRIVATE KEY marker in hub log, audit, responses or the data directory. |
+
+## Bugs found (not fixed here)
+
+1. **A scan with a wrong just-in-time sudo password never ends.** The job stays `running` instead of failing; the database showed it unfinished with no completion time. Expect a clean `failed` with a fixed, non-secret message.
+2. **Audit append fails for crypto sources on SQLite.** The hub log shows repeated `audit append failed: ... CHECK constraint failed: actor_type IN ('user','api_key','system','agent','workload')` from the crypto-source scheduler (8 lines in one run), so those audit rows are lost. The actor type it writes is not in the allowed set.
+3. Noted: `sudo_mode password` and `none` accept a missing stored password only as `none` plus a per-scan password; the account guide does not say that password mode without a stored password is refused.
+
+## Still not proven
+
+- Waiting out a real bootstrap window (needs 24 h); only the job's action on an elapsed row.
+- AppArmor; a distribution other than Ubuntu 24.04 and Rocky 9.9; Windows and Kubernetes plans.
+- An ACL command on a host whose service reads its key as a non-root uid.
+- An end-to-end re-run of the script after its last two edits.
+
+### After the VM run (lead note)
+
+The wrong just-in-time sudo password case was fixed from the code (a single `sudo -v` check before the scan, failing with `sudo_auth_failed`), but the hang itself was not reproduced, so the fix is covered by unit tests only. A live re-run of that case is still open.

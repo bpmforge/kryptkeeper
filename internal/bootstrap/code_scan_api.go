@@ -205,6 +205,12 @@ type codeHandlers struct {
 	once  sync.Once
 	store *codeinventory.Store
 	err   error
+
+	// connOnce opens the Git connection store the repository list reads its
+	// scan mode from (W45-06).
+	connOnce  sync.Once
+	linkConns *codeinventory.ConnectionStore
+	connErr   error
 }
 
 // codeStore opens the code scan store on the crypto inventory's database the
@@ -224,11 +230,12 @@ func (h *codeHandlers) codeStore() (*codeinventory.Store, error) {
 
 // registerCodeScanHandlers mounts the upload and read API. svc may be nil:
 // every route then answers 503 after authenticating.
-func registerCodeScanHandlers(mux *http.ServeMux, auth *Authenticator, roles *CustomRoleStore, svc *CryptoInventoryService, audit AuditProvider) {
+func registerCodeScanHandlers(mux *http.ServeMux, auth *Authenticator, roles *CustomRoleStore, svc *CryptoInventoryService, audit AuditProvider, opts codeScanOptions) {
 	h := &codeHandlers{
 		crypto: &cryptoHandlers{auth: auth, roles: roles, svc: svc, audit: audit},
 		auth:   auth, roles: roles, svc: svc, audit: audit,
 	}
+	(&codeConnections{codeHandlers: h, opts: opts}).register(mux)
 	mux.Handle("/api/v1/code/scans", rateLimitByPrincipal(auth, "code-scan-upload", codeScanRateLimit, rateLimitWindow, http.HandlerFunc(h.upload)))
 	mux.HandleFunc("/api/v1/code/repositories", h.listRepositories)
 	mux.HandleFunc("/api/v1/code/repositories/", func(w http.ResponseWriter, r *http.Request) {
@@ -356,6 +363,12 @@ type codeRepositoryView struct {
 	QuantumVulnerable int            `json:"quantum_vulnerable"`
 	ProfileDiffers    bool           `json:"profile_differs"`
 	TenantProfile     string         `json:"tenant_profile"`
+	// W45-06: how the repository is scanned. last_upload is the newest
+	// pipeline upload, last_scheduled the newest hub-scheduled scan.
+	ScanMode      string `json:"scan_mode"`
+	ConnectionID  string `json:"connection_id,omitempty"`
+	LastUpload    string `json:"last_upload,omitempty"`
+	LastScheduled string `json:"last_scheduled,omitempty"`
 }
 
 // webBase derives the Git host link of a normalised repository. GitHub, GitLab
@@ -379,7 +392,7 @@ func webBase(repository string) string {
 	return "https://" + host + "/" + path
 }
 
-func (h *codeHandlers) repositoryView(r *http.Request, scope cryptoinventory.Scope, repo codeinventory.Repository, policy map[string]string) (codeRepositoryView, error) {
+func (h *codeHandlers) repositoryView(r *http.Request, store *codeinventory.Store, modes *scanModes, scope cryptoinventory.Scope, repo codeinventory.Repository, policy map[string]string) (codeRepositoryView, error) {
 	v := codeRepositoryView{ID: repo.SourceID, Repository: repo.Name, WebBase: webBase(repo.Name), Counts: map[string]int{}}
 	if repo.LastScan != nil {
 		s := scanView(*repo.LastScan)
@@ -409,6 +422,11 @@ func (h *codeHandlers) repositoryView(r *http.Request, scope cryptoinventory.Sco
 	}
 	v.TenantProfile = profile
 	v.ProfileDiffers = repo.LastScan != nil && repo.LastScan.Profile != profile
+	mode, err := modes.of(r.Context(), store, repo)
+	if err != nil {
+		return v, err
+	}
+	v.ScanMode, v.ConnectionID, v.LastUpload, v.LastScheduled = mode.Mode, mode.ConnectionID, mode.LastUpload, mode.LastScheduled
 	return v, nil
 }
 
@@ -438,10 +456,10 @@ func (h *codeHandlers) listRepositories(w http.ResponseWriter, r *http.Request) 
 	scope := cryptoScope(pd)
 	repos, err := store.Repositories(r.Context(), scope)
 	views := make([]codeRepositoryView, 0, len(repos))
-	policy := map[string]string{}
+	policy, modes := map[string]string{}, h.newScanModes()
 	for i := 0; err == nil && i < len(repos); i++ {
 		var v codeRepositoryView
-		if v, err = h.repositoryView(r, scope, repos[i], policy); err == nil {
+		if v, err = h.repositoryView(r, store, modes, scope, repos[i], policy); err == nil {
 			views = append(views, v)
 		}
 	}
@@ -482,7 +500,7 @@ func (h *codeHandlers) getRepository(w http.ResponseWriter, r *http.Request, id 
 		writeNotFound(w, "code repository not found")
 		return
 	}
-	v, err := h.repositoryView(r, scope, repo, map[string]string{})
+	v, err := h.repositoryView(r, store, h.newScanModes(), scope, repo, map[string]string{})
 	if err != nil {
 		h.crypto.unavailable(w, r, pd, action, "code_repository", id, err)
 		return

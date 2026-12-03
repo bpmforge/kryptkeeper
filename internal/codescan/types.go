@@ -196,7 +196,10 @@ type Hit struct {
 	// less certain than a parse tree.
 	Severity   string
 	Confidence string
-	Usage      *Usage // optional inventory entry
+	// Message replaces the rule's message when set: a detector that knows
+	// something the rule cannot (the catalogue's replacement library).
+	Message string
+	Usage   *Usage // optional inventory entry
 	// Fix is dropped by the engine unless the rule declares fix:, so a
 	// detector cannot offer an unsafe fix.
 	Fix *Fix

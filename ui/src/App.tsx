@@ -88,6 +88,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { CommandPalette } from "./components/CommandPalette";
 import { MobileNav } from "./components/MobileNav";
 import { DemoBanner } from "./components/DemoBanner";
+import { UpgradeBanner } from "./components/UpgradeBanner";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
@@ -346,6 +347,7 @@ function AppShell() {
       </MobileNav>
 
       <DemoBanner />
+      <UpgradeBanner />
 
       {/* Main content */}
       <main

@@ -1,0 +1,28 @@
+[
+ {
+  "full_name": "acme/fork-of-x",
+  "html_url": "https://gitea.example.test/acme/fork-of-x",
+  "default_branch": "trunk",
+  "archived": false,
+  "fork": true,
+  "empty": false,
+  "permissions": {
+   "admin": false,
+   "push": false,
+   "pull": true
+  }
+ },
+ {
+  "full_name": "acme/blank",
+  "html_url": "https://gitea.example.test/acme/blank",
+  "default_branch": "",
+  "archived": false,
+  "fork": false,
+  "empty": true,
+  "permissions": {
+   "admin": false,
+   "push": false,
+   "pull": true
+  }
+ }
+]

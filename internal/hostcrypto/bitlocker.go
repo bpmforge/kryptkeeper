@@ -41,13 +41,14 @@ import (
 //     https://learn.microsoft.com/windows/win32/secprov/getkeyprotectors-win32-encryptablevolume
 //     https://learn.microsoft.com/windows/win32/secprov/getkeyprotectortype-win32-encryptablevolume
 //
-// The class needs an administrator account: a denial is never read as "not
-// encrypted". Behaviour that cannot be proven off a Windows host is tagged
+// The class needs an administrator account or the namespace grant the W45-09
+// lab found (Enable Account + Execute Methods + Remote Enable, mask 0x23, on
+// MicrosoftVolumeEncryption): a denial is never read as "not encrypted". Behaviour that cannot be proven off a Windows host is tagged
 // "W44-16-verify" for the lab run.
 
 // Fixed phrases (Report.Detail and Volume.UnknownReason are never host data).
 const (
-	bitLockerNeedsAdmin  = "BitLocker status needs an administrator account"
+	bitLockerNeedsAdmin  = "BitLocker status needs an administrator or the BitLocker namespace grant (see docs/ops/WINRM_ENABLEMENT.md)"
 	bitLockerNoNamespace = "BitLocker is not available on this edition"
 	bitLockerUnreadable  = "BitLocker status could not be read"
 	bitLockerEmpty       = "BitLocker listed no volumes"

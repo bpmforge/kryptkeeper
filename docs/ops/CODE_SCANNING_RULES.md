@@ -66,7 +66,7 @@ A dependency is a cryptographic library the catalogue lists as deprecated or unm
 
 ### KK0402 Cryptographic library with no post-quantum path
 
-A dependency provides signatures or key exchange and the catalogue lists no post-quantum path for it.
+The code calls the signatures or key exchange of a dependency for which the catalogue lists no post-quantum path.
 
 **Guidance (default):** Plan a migration to a library with an ML-KEM or ML-DSA path before the post-quantum deadline of your profile; the catalogue source link shows the library's current status.
 

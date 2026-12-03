@@ -271,16 +271,19 @@ func markAcceptedFileFindings(ctx context.Context, db *sql.DB, postgres bool, en
 // recordTargetScanState stores what the scan ran with and could not read on
 // its managed target (W34-10). A discovery-only database has no such column.
 func recordTargetScanState(ctx context.Context, db *sql.DB, postgres bool, obs *scanner.HostObservations) {
-	if obs == nil || obs.TargetID == "" || obs.PrivilegeMode == "" {
+	if obs == nil || obs.TargetID == "" || (obs.PrivilegeMode == "" && obs.PrivilegeClass == "") {
 		return
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, err := db.ExecContext(ctx, dialectQuery(postgres,
-		`UPDATE managed_targets SET last_privilege_mode = ?, unreadable_count = ?, last_scanned_at = ? WHERE id = ?`),
-		obs.PrivilegeMode, obs.UnreadableCount, now, obs.TargetID)
-	if err != nil {
-		logging.Infof("host scan state %s: not recorded: %v", obs.TargetID, err)
-		return
+	// A WinRM scan has a class but no sudo mode (W45-10).
+	if obs.PrivilegeMode != "" {
+		_, err := db.ExecContext(ctx, dialectQuery(postgres,
+			`UPDATE managed_targets SET last_privilege_mode = ?, unreadable_count = ?, last_scanned_at = ? WHERE id = ?`),
+			obs.PrivilegeMode, obs.UnreadableCount, now, obs.TargetID)
+		if err != nil {
+			logging.Infof("host scan state %s: not recorded: %v", obs.TargetID, err)
+			return
+		}
 	}
 	if obs.PrivilegeClass == "" {
 		return

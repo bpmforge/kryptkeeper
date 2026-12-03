@@ -55,7 +55,7 @@ func TestReadAgentlessWinStorage(t *testing.T) {
 
 func TestReadAgentlessWinStorageDeniedAndFailures(t *testing.T) {
 	rep := ReadAgentlessWinStorage(context.Background(), &bitlockerRunner{out: fixtureBL(t, "access-denied")})
-	if rep.Status != hostcrypto.StatusPartial || rep.Detail != "BitLocker status needs an administrator account" || len(rep.Volumes) != 0 {
+	if rep.Status != hostcrypto.StatusPartial || !strings.Contains(rep.Detail, "needs an administrator or the BitLocker namespace grant") || !strings.Contains(rep.Detail, "WINRM_ENABLEMENT.md") || len(rep.Volumes) != 0 {
 		t.Fatalf("denied: %+v", rep)
 	}
 	rep = ReadAgentlessWinStorage(context.Background(), &bitlockerRunner{out: fixtureBL(t, "no-namespace")})

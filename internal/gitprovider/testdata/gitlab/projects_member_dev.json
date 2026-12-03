@@ -1,0 +1,15 @@
+[
+ {
+  "path_with_namespace": "acme/team/api",
+  "web_url": "https://gitlab.example.test/acme/team/api",
+  "default_branch": "main",
+  "archived": false,
+  "empty_repo": false,
+  "permissions": {
+   "project_access": {
+    "access_level": 30
+   },
+   "group_access": null
+  }
+ }
+]

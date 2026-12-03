@@ -55,7 +55,11 @@ type Entry struct {
 	PQC         string   `yaml:"pqc"`
 	Note        string   `yaml:"note"`
 	Replacement string   `yaml:"replacement"`
-	Source      string   `yaml:"source"`
+	// Imports are the names source code imports the library by, where they
+	// differ from the package name (pycryptodome is imported as Crypto, a
+	// Maven artifact as its Java package). Empty means the package name.
+	Imports []string `yaml:"imports"`
+	Source  string   `yaml:"source"`
 }
 
 // HasPurpose reports whether the library is used for p.
@@ -66,6 +70,31 @@ func (e *Entry) HasPurpose(p string) bool {
 		}
 	}
 	return false
+}
+
+// ImportNames returns what code imports the library as, "" entries never. Maven
+// and Cargo names are not import names, so without an explicit imports list
+// they have none and the dependency can never be tied to a call.
+func (e *Entry) ImportNames() []string {
+	if len(e.Imports) > 0 {
+		return e.Imports
+	}
+	switch e.Ecosystem {
+	case "go", "npm", "nuget":
+		return []string{e.Name}
+	case "pypi":
+		return []string{strings.ReplaceAll(normalise("pypi", e.Name), "-", "_")}
+	}
+	return nil
+}
+
+// WithReplacement appends the replacement to a finding message, for an entry
+// that has one. The text is the catalogue's, never the repository's.
+func (e *Entry) WithReplacement(message string) string {
+	if e.Replacement == "" {
+		return message
+	}
+	return message + " Replacement: " + e.Replacement + "."
 }
 
 // Catalogue is a validated, indexed library list.
@@ -121,6 +150,11 @@ func (e *Entry) validate() error {
 		return errors.New("empty note")
 	case e.Status != StatusMaintained && e.Replacement == "":
 		return errors.New("a deprecated or unmaintained library needs a replacement")
+	}
+	for _, i := range e.Imports {
+		if strings.TrimSpace(i) == "" {
+			return errors.New("empty import name")
+		}
 	}
 	for _, p := range e.Purpose {
 		if !purposes[p] {

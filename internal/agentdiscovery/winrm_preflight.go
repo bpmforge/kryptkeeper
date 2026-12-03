@@ -7,6 +7,7 @@ package agentdiscovery
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -30,6 +31,49 @@ type WinRMPreflight struct {
 	CanDiscover bool   `json:"can_discover"`
 	CanInstall  bool   `json:"can_install"`
 	Detail      string `json:"detail"`
+	// ErrorClass is WinRMAccessDenied when the listener refused the shell.
+	ErrorClass string `json:"error_class,omitempty"`
+}
+
+// WinRMAccessDenied is the error class of a refused shell (W45-10, D-374).
+const WinRMAccessDenied = "WINRM_ACCESS_DENIED"
+
+// Fix steps from the W45-09 lab record (docs/release/LIVE_RESULTS_WINRM_NONADMIN_v1.7.md).
+// Neither carries a credential or host value.
+const (
+	fixAuthRefused = "the account is not in Remote Management Users or is not authorised by the WinRM service RootSDDL " +
+		"(a wrong password looks the same on the wire); see docs/ops/WINRM_ENABLEMENT.md"
+	fixShellRefused = "the account is in Remote Management Users but the WinRM service RootSDDL does not admit the account or its group; " +
+		"see docs/ops/WINRM_ENABLEMENT.md"
+)
+
+// AccessDeniedFix reports whether err is a refused WinRM shell (HTTP 401 at
+// authentication, or HTTP 500 with WSManFault code 5 on Create) and the step
+// that fixes it.
+func AccessDeniedFix(err error) (string, bool) {
+	var we *WinRMError
+	if !errors.As(err, &we) {
+		return "", false
+	}
+	switch {
+	case we.Status == http.StatusUnauthorized:
+		return fixAuthRefused, true
+	case we.ShellDenied():
+		return fixShellRefused, true
+	}
+	return "", false
+}
+
+// accessDeniedMessage is the operator-facing line for a refused shell; the
+// transport error text is deliberately left out.
+func accessDeniedMessage(err error) (string, bool) {
+	fix, ok := AccessDeniedFix(err)
+	if !ok {
+		return "", false
+	}
+	var we *WinRMError
+	errors.As(err, &we) // AccessDeniedFix returned ok, so this matches
+	return fmt.Sprintf("%s (HTTP %d): %s", WinRMAccessDenied, we.Status, fix), true
 }
 
 // Integrity-label SIDs are stable across every Windows locale; the
@@ -51,12 +95,12 @@ func PreflightWinRM(ctx context.Context, cfg WinRMConfig, client *http.Client) W
 		var we *WinRMError
 		switch {
 		case errors.As(err, &we) && we.Status == http.StatusUnauthorized:
-			return WinRMPreflight{Level: PreflightUnauthenticated, Detail: "the listener refused the credential: either the password is wrong, " +
+			return WinRMPreflight{Level: PreflightUnauthenticated, ErrorClass: WinRMAccessDenied, Detail: "the listener refused the credential: either the password is wrong, " +
 				"or it is right and the account is not permitted to use WinRM (add it to Remote Management Users and make sure " +
-				"the service RootSDDL grants that group -- Windows client editions omit it). The wire cannot tell these apart; " +
+				"the service RootSDDL admits the account or its group -- Windows client editions omit it). The wire cannot tell these apart; " +
 				"the host's Security log (event 4624 vs 4625) can"}
 		case errors.As(err, &we) && we.ShellDenied():
-			return WinRMPreflight{Level: PreflightNoShell, Detail: "the credential authenticated and may use WinRM, but the account may not open a remote shell" + we.Detail}
+			return WinRMPreflight{Level: PreflightNoShell, ErrorClass: WinRMAccessDenied, Detail: "the credential authenticated and may use WinRM, but the account may not open a remote shell" + we.Detail}
 		default:
 			return WinRMPreflight{Level: PreflightUnreachable, Detail: err.Error()}
 		}
