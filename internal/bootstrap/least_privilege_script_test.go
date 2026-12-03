@@ -7,6 +7,7 @@ package bootstrap
 import (
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -45,9 +46,15 @@ func TestDiscoveryScriptParses(t *testing.T) {
 	if err != nil {
 		t.Skip("pwsh not installed")
 	}
+	// -Command appends trailing arguments to the command text, so $args is empty;
+	// the script path goes in through the environment instead.
+	abs, err := filepath.Abs(discoveryScript)
+	if err != nil {
+		t.Fatal(err)
+	}
 	cmd := exec.Command(pwsh, "-NoProfile", "-Command",
-		`$e=$null;$t=$null;[void][System.Management.Automation.Language.Parser]::ParseFile($args[0],[ref]$t,[ref]$e);if($e.Count){$e|%{$_.Message};exit 1}`,
-		discoveryScript)
+		`$e=$null;$t=$null;[void][System.Management.Automation.Language.Parser]::ParseFile($env:KK_SCRIPT,[ref]$t,[ref]$e);if($e.Count){$e|%{$_.Message};exit 1}`)
+	cmd.Env = append(os.Environ(), "KK_SCRIPT="+abs)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("parse errors: %s", out)
 	}
