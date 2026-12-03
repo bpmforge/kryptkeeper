@@ -8,6 +8,15 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-03
+
+Release notes: [docs/release/RELEASE_NOTES_v1.6.1.md](docs/release/RELEASE_NOTES_v1.6.1.md).
+
+### Fixed
+
+- Agentless SSH and WinRM disk-encryption reads are stored: each managed target gets its own host source in the target's tenant.
+- `kryptkeeper-agent --generate-sudoers` honours `--user`.
+
 ## [1.6.0] - 2026-12-03
 
 Release notes: [docs/release/RELEASE_NOTES_v1.6.0.md](docs/release/RELEASE_NOTES_v1.6.0.md).
