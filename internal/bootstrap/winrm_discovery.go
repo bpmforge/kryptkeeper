@@ -48,7 +48,8 @@ func liveWinRMEnumerator(ctx context.Context, cfg agentdiscovery.WinRMConfig, ho
 // newWinRMTargetScanner resolves the target and its credential, then
 // enumerates the host's machine stores. The credential is resolved inside
 // this call and never stored on the result.
-func newWinRMTargetScanner(targets ManagedTargetStore, creds OutboundCredentialStore, enumerate winRMEnumerator) winRMTargetScanner {
+func newWinRMTargetScanner(targets ManagedTargetStore, creds OutboundCredentialStore, enumerate winRMEnumerator, opts ...targetScanOption) winRMTargetScanner {
+	o := applyTargetScanOptions(opts)
 	return func(ctx context.Context, targetID string) scanner.ScanResult {
 		started := time.Now().UTC()
 		fail := func(host string, err error) scanner.ScanResult {
@@ -100,6 +101,9 @@ func newWinRMTargetScanner(targets ManagedTargetStore, creds OutboundCredentialS
 			}
 		}
 		res := enumerate(ctx, agentdiscovery.WinRMConfig{EndpointURL: payload.BaseURL, Username: payload.Username, Password: payload.Password, RootCAs: roots}, host)
+		if o.storage != nil && res.Storage != nil {
+			o.storage(ctx, t, res.Storage)
+		}
 		ep := scanner.DiscoveredEndpoint{Host: host, Port: port, Protocol: "winrm-https", ScannedAt: time.Now().UTC()}
 		// W18-17: ServerTech/RecommendedInstallMode used to be hardcoded to
 		// "iis" for every WinRM target -- a guess based on the transport, not

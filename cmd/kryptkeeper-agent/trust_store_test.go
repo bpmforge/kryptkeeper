@@ -164,7 +164,7 @@ func TestTrustStoreSudoersIsOneExactRuleAndOptIn(t *testing.T) {
 			t.Fatalf("a wildcard in the trust store rule: %q", line)
 		}
 	}
-	base, err := generateSudoers(sudoersModeFlag(nil))
+	base, err := generateSudoers(sudoersModeFlag(nil), "kryptkeeper-agent")
 	if err != nil {
 		t.Fatal(err)
 	}

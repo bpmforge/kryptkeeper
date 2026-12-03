@@ -17,6 +17,7 @@ import (
 	"kryptkeeper/internal/agentdiscovery"
 	"kryptkeeper/internal/agentinstall"
 	"kryptkeeper/internal/discovery/scanner"
+	"kryptkeeper/internal/hostcrypto"
 	"kryptkeeper/internal/privexec"
 )
 
@@ -112,6 +113,27 @@ func scanUID(ctx context.Context, exec agentinstall.Executor) string {
 	return ""
 }
 
+// targetStorageSink receives the storage report an agentless scan read from a
+// managed target. Injected so the scanner holds no inventory handle.
+type targetStorageSink func(ctx context.Context, t ManagedTarget, r *hostcrypto.Report)
+
+// targetScanOption configures a target scanner.
+type targetScanOption func(*targetScanOptions)
+
+type targetScanOptions struct{ storage targetStorageSink }
+
+func withStorageSink(fn targetStorageSink) targetScanOption {
+	return func(o *targetScanOptions) { o.storage = fn }
+}
+
+func applyTargetScanOptions(opts []targetScanOption) targetScanOptions {
+	var o targetScanOptions
+	for _, f := range opts {
+		f(&o)
+	}
+	return o
+}
+
 // sshTargetScanner runs agentless SSH discovery for one managed target.
 type sshTargetScanner func(ctx context.Context, targetID string) scanner.ScanResult
 
@@ -142,7 +164,8 @@ func liveSSHDial(ctx context.Context, cfg agentinstall.SSHTarget) (agentinstall.
 //
 // A host-key mismatch (W24-09) fails the scan before anything is read: 0 certs
 // imported, and audit gets target.hostkey.mismatch with both fingerprints.
-func newSSHTargetScanner(targets ManagedTargetStore, creds OutboundCredentialStore, audit AuditProvider, dial sshDialFunc) sshTargetScanner {
+func newSSHTargetScanner(targets ManagedTargetStore, creds OutboundCredentialStore, audit AuditProvider, dial sshDialFunc, opts ...targetScanOption) sshTargetScanner {
+	o := applyTargetScanOptions(opts)
 	return func(ctx context.Context, targetID string) scanner.ScanResult {
 		started := time.Now().UTC()
 		jit := jitSudoFrom(ctx)
@@ -218,6 +241,11 @@ func newSSHTargetScanner(targets ManagedTargetStore, creds OutboundCredentialSto
 
 		res := agentdiscovery.NewAgentlessSSHScanner(elevated, t.Host, nil).WithUnprivileged(exec).Scan(ctx)
 		out := sshScanResult(t, port, started, res)
+		// Stored even when the scan found no certs: volume encryption does not
+		// depend on them, and a failed ingest must not fail discovery.
+		if o.storage != nil && res.Storage != nil {
+			o.storage(ctx, t, res.Storage)
+		}
 		markRenewalBlockedFindings(&out, t.AutoRenew, meta.Privileged)
 		// Permission-denied paths become one INSUFFICIENT_PRIVILEGE finding
 		// with the fix for the mode the scan ran in. A credential without sudo

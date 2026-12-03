@@ -33,10 +33,11 @@ A fact the reader could not see is shown as **Unknown**, never as **Not encrypte
 ## Limits
 
 - **Preview.** See the lab record above.
-- **Agentless targets: not shown yet in 1.6.** An agentless SSH or WinRM scan reads the volumes, but the hub does
-  not store that read yet, so agentless hosts have no disk assets or `disk.*` findings. Use the agent for host
-  encryption in 1.6 (ROADMAP, 1.6.x). When it lands, SSH gives only what any user can read (mounts, swap and the
-  device stack: "encrypted or not" and the layer format) and WinRM gives BitLocker for an administrator account.
+- **Agentless targets (from 1.6.1).** An agentless SSH or WinRM scan stores what it reads under a host source of its
+  own for that target (named `target: <name>`, in the target's tenant), so the volumes and `disk.*` findings appear on
+  the Host Encryption page. There is no per-host card on the Agents page, which lists agents only. SSH gives only what
+  any user can read (mounts, swap and the device stack: "encrypted or not" and the layer format); WinRM gives BitLocker
+  for an administrator account. A failed or unsupported read stores nothing and keeps what was known.
 - **Key files and keystores: agent only** (D-360). Agentless reading would need a new verb in the privilege helper, which
   changes its pinned hash for every install (ROADMAP, Later).
 - **SQL Server.** Whether TDE is on needs a login, so it reads Unknown. Its data directory is read from `mssql.conf` on
@@ -75,9 +76,9 @@ record. The LUKS, Kubernetes, database config and key header parsers have fuzz t
 | Linux agent, without opt-in | Mount, swap and device stack; database configs the agent account can read; key file headers the agent can open | The agent's own account. Files it cannot read report `unreadable`. |
 | Linux agent, with opt-in | Adds LUKS headers, root-only database configs and the Kubernetes encryption config | One sudoers command for the root half (below). |
 | Windows agent | BitLocker over WMI | The service runs as LocalSystem, which can read the class. No opt-in step. |
-| Windows, agentless WinRM | The same calls (read but not yet stored, see Limits) | A **local administrator**. An account WinRM refuses gives a failed read, never "not encrypted". |
+| Windows, agentless WinRM | The same calls (stored from 1.6.1) | A **local administrator**: the built-in Administrator, or another local admin account where `LocalAccountTokenFilterPolicy` is 1 (remote UAC otherwise filters its token and WinRM answers 401). An account WinRM refuses gives a failed read, never "not encrypted". |
 | macOS agent | `fdesetup` and `diskutil` | The agent's own account. |
-| Linux, agentless SSH | Mounts, swap and device stack (read but not yet stored, see Limits) | Any account that can read `/proc` and `/sys/class/block`. |
+| Linux, agentless SSH | Mounts, swap and device stack (stored from 1.6.1) | Any account that can read `/proc` and `/sys/class/block`. |
 
 ## Opt a Linux host in to disk headers, root-only configs and Kubernetes
 
@@ -114,7 +115,7 @@ Steps run on the managed host. The Linux agent must already be installed and enr
 
 Databases are found from the host's listening sockets. An unprivileged agent account sees only its own processes in
 `ss -ltnp`, so a database run by another account (`postgres`, `mysql`) is not listed at all. To see them, run the
-agent with `KRYPTKEEPER_PRIVILEGE_MODE=nopasswd` and the discovery rule from `kryptkeeper-agent --generate-sudoers`,
+agent with `KRYPTKEEPER_PRIVILEGE_MODE=nopasswd` and the discovery rule from `kryptkeeper-agent --generate-sudoers` (add `--user=<name>` for another account name),
 which allows exactly `ss -ltnp`. Without it the Databases tab shows only databases run by the agent account.
 
 The root half takes no arguments, reads no path the hub names, writes nothing and opens no network connection. The

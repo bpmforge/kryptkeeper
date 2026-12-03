@@ -28,7 +28,7 @@
 // Flags:
 //
 //	--generate-systemd   Print a systemd unit file to stdout and exit
-//	--generate-sudoers   Print the sudoers drop-in
+//	--generate-sudoers [--user=<name>]  Print the sudoers drop-in
 //	--generate-trust-store-sudoers  Print the separate, opt-in sudoers drop-in for trust store push
 //	--trust-store-apply  Root half of trust store push (reached only through sudo; see docs/ops/TRUST_STORE_PUSH.md)
 //
@@ -92,7 +92,7 @@ func main() {
 			fmt.Print(generateSystemdUnit())
 			os.Exit(0)
 		case "--generate-sudoers":
-			out, err := generateSudoers(sudoersModeFlag(os.Args[1:]))
+			out, err := generateSudoers(sudoersModeFlag(os.Args[1:]), btUserFlag(os.Args[1:]))
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				os.Exit(2)
@@ -597,8 +597,8 @@ func mustEnv(key string) string {
 // NOTE: the default systemd unit sets NoNewPrivileges=true, which blocks sudo.
 // Autopilot requires setting NoNewPrivileges=false in the unit; until then the
 // agent stays discovery+renew-only and never installs. This is an opt-in.
-func generateSudoers(mode privexec.Mode) (string, error) {
-	body, err := privexec.Sudoers("kryptkeeper-agent", mode, "", []string{"/etc/nginx/ssl", "/etc/apache2/ssl"})
+func generateSudoers(mode privexec.Mode, user string) (string, error) {
+	body, err := privexec.Sudoers(user, mode, "", []string{"/etc/nginx/ssl", "/etc/apache2/ssl"})
 	if err != nil {
 		return "", err
 	}

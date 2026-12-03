@@ -155,12 +155,13 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	RegisterCTFindingsHandlers(mux, auth, newCTStoreFromEnv(), caProvider, auditProvider)
 	// W18-12: give the discovery provider its WinRM runner, so a "winrm"
 	// scan of a managed target reaches the host with its stored credential.
+	hostIngest := newBluetoothIngest(cfg.crypto, auditProvider)
 	if s, ok := discoveryProvider.(winRMScanSetter); ok {
-		s.SetWinRMScanner(newWinRMTargetScanner(managedTargetStore, newOutboundCredentialStoreFromEnv(), liveWinRMEnumerator))
+		s.SetWinRMScanner(newWinRMTargetScanner(managedTargetStore, newOutboundCredentialStoreFromEnv(), liveWinRMEnumerator, withStorageSink(hostIngest.recordTargetStorage)))
 	}
 	// W24-08: and its SSH runner, for "ssh" scans of ssh-mode managed targets.
 	if s, ok := discoveryProvider.(sshScanSetter); ok {
-		s.SetSSHScanner(newSSHTargetScanner(managedTargetStore, newOutboundCredentialStoreFromEnv(), auditProvider, liveSSHDial))
+		s.SetSSHScanner(newSSHTargetScanner(managedTargetStore, newOutboundCredentialStoreFromEnv(), auditProvider, liveSSHDial, withStorageSink(hostIngest.recordTargetStorage)))
 	}
 	// Discovered chains are classified against this hub's own CAs, so the
 	// scan store needs to read them through the CA provider.
@@ -249,7 +250,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	}
 	auth.requireStore(agentStore)
 	agentRoutes := gateRoutes(mux, agentStore)
-	registerAgentHandlers(agentRoutes, auth, agentStore, auditProvider, newBluetoothIngest(cfg.crypto, auditProvider))
+	registerAgentHandlers(agentRoutes, auth, agentStore, auditProvider, hostIngest)
 	// W40-03: trust bundles; registers its approval executor, so it runs before the queue.
 	registerTrustBundleHandlers(cfg, mux, agentRoutes, auth, agentStore, NewTrustBundleStoreFromEnv(), NewPendingActionStoreFromEnv(), certificateProvider, caProvider, auditProvider)
 	registerRenewalSLOHandler(agentRoutes, auth, agentStore, certificateProvider, auditProvider)

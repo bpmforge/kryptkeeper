@@ -161,7 +161,7 @@ function DisksTab({ agents }: { agents: AgentInfo[] }) {
         onRetry={vols.refetch}
         empty={hosts.length === 0}
         emptyTitle="No volumes yet"
-        emptyMessage="No agent has reported a volume. Volume encryption needs an agent 1.6 or later."
+        emptyMessage="No host has reported a volume yet. Volumes come from agents (1.6 or later) and from agentless SSH and WinRM scans (1.6.1 or later)."
       >
         {hosts.map(([name, e]) => (
           <Panel key={name} title={name}>

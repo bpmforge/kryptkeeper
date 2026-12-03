@@ -295,7 +295,7 @@ func (b *bluetoothIngest) record(ctx context.Context, store AgentStore, agentID 
 	if err != nil {
 		logging.Warnf("agent %s: bluetooth ingest failed: %v", agentID, err)
 	}
-	b.auditRefresh(ctx, tenant, agentID, "bluetooth", src, stats, err)
+	b.auditRefresh(ctx, "agent", tenant, agentID, "bluetooth", src, stats, err)
 	return r.Status
 }
 
@@ -318,13 +318,43 @@ func (b *bluetoothIngest) recordStorage(ctx context.Context, store AgentStore, a
 	if err != nil {
 		logging.Warnf("agent %s: storage ingest failed: %v", agentID, err)
 	}
-	b.auditRefresh(ctx, tenant, agentID, "storage", src, stats, err)
+	b.auditRefresh(ctx, "agent", tenant, agentID, "storage", src, stats, err)
 	return r.Status
+}
+
+// targetHostID prefixes a managed target's id so its host source can never
+// share a scope id with a real agent (agent ids are random hex).
+const targetHostID = "target:"
+
+// recordTargetStorage stores the storage report an agentless scan read from a
+// managed target, under a host source of its own in the target's tenant. It
+// never fails the scan: a refused or failed ingest is logged and dropped, and
+// a report that is not ok/partial stores nothing, so it cannot retire assets.
+func (b *bluetoothIngest) recordTargetStorage(ctx context.Context, t ManagedTarget, r *hostcrypto.Report) {
+	if b == nil || r == nil {
+		return
+	}
+	id := targetHostID + t.ID
+	if err := r.Validate(); err != nil {
+		logging.Warnf("target %s: storage block refused: %v", t.ID, err)
+		return
+	}
+	if !cryptohost.StorageIngestible(r.Status) {
+		return
+	}
+	// The name carries a prefix so the Agents page, which matches host sources
+	// to an agent by name, never shows a target's volumes on a same-named agent.
+	a := cryptohost.Agent{ID: id, Name: "target: " + t.Name, Tenant: cryptoTenant(t.Tenant)}
+	src, stats, err := b.ingester.IngestStorage(ctx, a, *r, time.Now().UTC())
+	if err != nil {
+		logging.Warnf("target %s: storage ingest failed: %v", t.ID, err)
+	}
+	b.auditRefresh(ctx, "discovery", t.Tenant, id, "storage", src, stats, err)
 }
 
 // auditRefresh records one ingest with counts only: no device reference, no
 // adapter detail and no agent name.
-func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID, block string, src cryptoinventory.Source, stats cryptoinventory.Stats, ingestErr error) {
+func (b *bluetoothIngest) auditRefresh(ctx context.Context, actorType, tenant, agentID, block string, src cryptoinventory.Source, stats cryptoinventory.Stats, ingestErr error) {
 	if b.audit == nil || src.ID == "" {
 		return
 	}
@@ -340,7 +370,7 @@ func (b *bluetoothIngest) auditRefresh(ctx context.Context, tenant, agentID, blo
 	}
 	if err := b.audit.AppendEntry(ctx, AuditEntry{
 		Timestamp: time.Now().UTC().Format(time.RFC3339), Action: "crypto_source.refresh",
-		ActorType: "agent", ActorID: agentID, ResourceType: "crypto_source", ResourceID: src.ID,
+		ActorType: actorType, ActorID: agentID, ResourceType: "crypto_source", ResourceID: src.ID,
 		Outcome: outcome, ChangeSummary: string(summary), Tenant: tenant,
 	}); err != nil {
 		logging.Warnf("crypto source %s: audit append failed: %v", src.ID, err)

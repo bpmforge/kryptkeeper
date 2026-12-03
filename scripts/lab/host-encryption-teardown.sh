@@ -17,6 +17,8 @@ rm -f /etc/sudoers.d/kkw44-storage /etc/sudoers.d/kkw44-ss
 # Only remove the agent binary when it is the lab's own build.
 [ ! -e "$KK_AGENT_BIN" ] || ! cmp -s "$KK_AGENT_BIN" "$KK/bin/kryptkeeper-agent" || rm -f "$KK_AGENT_BIN"
 id "$KK_AGENT_USER" >/dev/null 2>&1 && userdel "$KK_AGENT_USER"
+# The agentless SSH step (host-encryption-ssh-target.sh) creates this account and its home.
+id kkw44ssh >/dev/null 2>&1 && userdel -r kkw44ssh 2>/dev/null
 systemctl daemon-reload
 
 step "k3s"

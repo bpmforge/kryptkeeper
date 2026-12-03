@@ -233,7 +233,7 @@ func TestScrubEnrollToken_RemovesOnlyThatLine(t *testing.T) {
 }
 
 func TestGenerateSudoersUsesPrivexecRenderer(t *testing.T) {
-	raw, err := generateSudoers(sudoersModeFlag(nil))
+	raw, err := generateSudoers(sudoersModeFlag(nil), "kryptkeeper-agent")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -245,11 +245,23 @@ func TestGenerateSudoersUsesPrivexecRenderer(t *testing.T) {
 	if strings.Contains(raw, "do not span") {
 		t.Error("the wrong 'wildcards do not span /' claim is back")
 	}
-	h, err := generateSudoers(sudoersModeFlag([]string{"--generate-sudoers", "--sudoers-mode=helper"}))
+	h, err := generateSudoers(sudoersModeFlag([]string{"--generate-sudoers", "--sudoers-mode=helper"}), "kryptkeeper-agent")
 	if err != nil || !strings.Contains(h, "/usr/local/sbin/kryptkeeper-helper") || strings.Contains(h, "KK_READ") {
 		t.Fatalf("helper drop-in: %v\n%s", err, h)
 	}
-	if _, err := generateSudoers("bogus"); err == nil {
+	if _, err := generateSudoers("bogus", "kryptkeeper-agent"); err == nil {
 		t.Error("unknown mode accepted")
+	}
+}
+
+// TestGenerateSudoersUser: --user names the agent account in every rule, and a
+// name that could inject sudoers syntax is refused.
+func TestGenerateSudoersUser(t *testing.T) {
+	out, err := generateSudoers(sudoersModeFlag(nil), "svc-kk")
+	if err != nil || !strings.Contains(out, "\nsvc-kk ALL=(root)") || strings.Contains(out, "\nkryptkeeper-agent ALL=") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if _, err := generateSudoers(sudoersModeFlag(nil), "x ALL=(ALL) ALL"); err == nil {
+		t.Fatal("injected user accepted")
 	}
 }

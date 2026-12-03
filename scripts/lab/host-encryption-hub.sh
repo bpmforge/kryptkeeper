@@ -80,11 +80,12 @@ agent() {
   chmod 710 "$KK_SECRETS"; chgrp "$KK_AGENT_USER" "$KK_SECRETS"
   opt=false; case "$mode" in optin|optin-ss|root) opt=true ;; esac
   runas="$KK_AGENT_USER"; [ "$mode" = root ] && runas=root
-  # optin-ss adds a second sudoers line: `ss -ltnp` as root. Without it an unprivileged
+  # optin-ss adds the discovery rule from --generate-sudoers (it allows `ss -ltnp` as root). Without it an
   # unprivileged agent sees only its own listeners, so it cannot tell which process serves a database.
   priv=none
   if [ "$mode" = optin-ss ]; then
-    printf '%s ALL=(root) NOPASSWD: /usr/bin/ss -ltnp\n' "$KK_AGENT_USER" > /etc/sudoers.d/kkw44-ss
+    # The shipped discovery rule (--generate-sudoers); it names the account kryptkeeper-agent.
+    "$KK_AGENT_BIN" --generate-sudoers | sed "s/^kryptkeeper-agent /$KK_AGENT_USER /" > /etc/sudoers.d/kkw44-ss
     chmod 0440 /etc/sudoers.d/kkw44-ss; visudo -cf /etc/sudoers.d/kkw44-ss; priv=nopasswd
   else
     rm -f /etc/sudoers.d/kkw44-ss
