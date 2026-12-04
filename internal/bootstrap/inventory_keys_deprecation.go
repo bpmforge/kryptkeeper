@@ -38,8 +38,8 @@ const (
 )
 
 // keyInventorySunset is the planned 2.0 removal date (D-377, at least 90 days
-// after the 1.7 notice).
-var keyInventorySunset = time.Date(2027, time.June, 30, 23, 59, 59, 0, time.UTC)
+// after the 1.7 notice; 1.7.1 moved it from 2027-06-30).
+var keyInventorySunset = time.Date(2027, time.March, 5, 23, 59, 59, 0, time.UTC)
 
 func setKeyInventoryDeprecationHeaders(h http.Header) {
 	h.Set("Deprecation", fmt.Sprintf("@%d", keyInventoryDeprecatedAt))

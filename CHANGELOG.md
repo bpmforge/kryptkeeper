@@ -8,6 +8,14 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-04
+
+Release notes: [docs/release/RELEASE_NOTES_v1.7.1.md](docs/release/RELEASE_NOTES_v1.7.1.md).
+
+### Changed
+
+- The `Sunset` header on `GET /api/v1/inventory/keys` is now `Fri, 05 Mar 2027 23:59:59 GMT` (was 30 Jun 2027). It stays more than 90 days after the 1.7 notice of 2026-12-03.
+
 ## [1.7.0] - 2026-12-03
 
 Release notes: [docs/release/RELEASE_NOTES_v1.7.0.md](docs/release/RELEASE_NOTES_v1.7.0.md).

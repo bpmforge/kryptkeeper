@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "1.7.0"
+  version: "1.7.1"
   description: Enterprise PKI and Crypto Trust Platform REST API
   license:
     name: Apache-2.0
@@ -12314,7 +12314,7 @@ paths:
       deprecated: true
       summary: Unified key inventory across cloud KMS, SSH host keys and SSH user keys
       description: >-
-        Deprecated (D-375): 2.0 removes this response shape (planned sunset 2027-06-30).
+        Deprecated (D-375): 2.0 removes this response shape (planned sunset 2027-03-05).
         Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation`,
         `Sunset` and `Link; rel="successor-version"` headers; the body is unchanged.
         Each provider runs concurrently under a 3 s timeout. SSH host keys
@@ -12334,7 +12334,7 @@ paths:
               schema: { type: string, example: "@1796256000" }
             Sunset:
               description: RFC 8594 HTTP-date of the planned removal
-              schema: { type: string, example: "Wed, 30 Jun 2027 23:59:59 GMT" }
+              schema: { type: string, example: "Fri, 05 Mar 2027 23:59:59 GMT" }
             Link:
               description: Replacement route, rel="successor-version"
               schema: { type: string }
