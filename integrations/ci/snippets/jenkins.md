@@ -7,7 +7,7 @@ credential (id `kryptkeeper-scan-key`) and is bound only around the scan.
 pipeline {
   agent any
   environment {
-    KK_IMAGE = 'ghcr.io/bpmforge/kryptkeeper-scan@sha256:442e42c76f08bf5417d47c26260306d6a90f03a7135080e66c4d8235985ca6b8' // pin @sha256:... in your copy
+    KK_IMAGE = 'ghcr.io/bpmforge/kryptkeeper-scan@sha256:2be666222877f8533b64e8cbb9cf0c17530b44e7c9f9bcdbe26b29885453f386' // pin @sha256:... in your copy
   }
   stages {
     stage('Crypto scan') {
