@@ -4688,7 +4688,7 @@ export interface paths {
         /**
          * Unified key inventory across cloud KMS, SSH host keys and SSH user keys
          * @deprecated
-         * @description Deprecated (D-375): 2.0 removes this response shape (planned sunset 2027-03-05). Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation`, `Sunset` and `Link; rel="successor-version"` headers; the body is unchanged. Each provider runs concurrently under a 3 s timeout. SSH host keys come from discovery (algorithms only); SSH user keys from the in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the certificate-side inventory. Read-only: a provider that cannot be reached degrades the result and is named in `errors` rather than failing the request, so one dead cloud never hides the others. Requires `key.manage` or `report.read`.
+         * @description Deprecated (D-375): 2.0 removes this response shape (no date yet). Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation` and `Link; rel="successor-version"` headers; the body is unchanged. Each provider runs concurrently under a 3 s timeout. SSH host keys come from discovery (algorithms only); SSH user keys from the in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the certificate-side inventory. Read-only: a provider that cannot be reached degrades the result and is named in `errors` rather than failing the request, so one dead cloud never hides the others. Requires `key.manage` or `report.read`.
          */
         get: operations["getCloudKeyInventory"];
         put?: never;
@@ -21842,8 +21842,6 @@ export interface operations {
                 headers: {
                     /** @description RFC 9745 structured date, "@" and Unix seconds */
                     Deprecation?: string;
-                    /** @description RFC 8594 HTTP-date of the planned removal */
-                    Sunset?: string;
                     /** @description Replacement route, rel="successor-version" */
                     Link?: string;
                     [name: string]: unknown;

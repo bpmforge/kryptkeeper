@@ -4,7 +4,7 @@ Kryptkeeper 1.7 is the last release that only adds things. 2.0 is the release th
 today, and later adds the acting half of the crypto posture plan. This page tells you what to change **before** 2.0, using
 1.7 as the release of notice. Nothing is removed, renamed or changed in behaviour in 1.7.
 
-2.0 has no release date yet. The one date fixed so far is the sunset of the old key inventory response, below (1.7.1 moved it from 2027-06-30 to 2027-03-05).
+2.0 has no release date yet and the old key inventory response has no removal date.
 
 ## Ask your install what 2.0 changes for it
 
@@ -54,12 +54,11 @@ From 1.7 the old route marks itself deprecated on every response:
 
 ```
 Deprecation: @1796256000
-Sunset: Fri, 05 Mar 2027 23:59:59 GMT
 Link: </api/v1/crypto/assets?kind=key>; rel="successor-version"
 ```
 
-`Deprecation` is 2026-12-03, the 1.7 release; `Sunset` is the planned removal, 2027-03-05, at least 90 days after the
-notice. The body is unchanged, and the route is marked `deprecated` in `docs/openapi.yaml`, so generated clients warn.
+`Deprecation` is 2026-12-03, the 1.7 release. There is no `Sunset` date: 1.7.0 and 1.7.1 sent one, and 1.7.2 withdrew
+it. The route is removed in 2.0, and 2.0 has no date. The body is unchanged, and the route is marked `deprecated` in `docs/openapi.yaml`, so generated clients warn.
 The hub counts calls per API key and day (a counter, not a log of requests) so the readiness report can name the callers.
 
 **What to do:** find the callers with `kryptkeeper doctor upgrade` (`key_inventory_callers`), read the new route's schema

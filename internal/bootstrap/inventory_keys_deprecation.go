@@ -23,8 +23,8 @@ import (
 //   - RFC 9745 s2: Deprecation is an Item Structured Header whose value is a
 //     Date (RFC 9651 s3.3.7): "@" and Unix seconds, e.g. "Deprecation: @1688169599".
 //     It describes the responding resource only.
-//   - RFC 8594 s3: Sunset is an HTTP-date, e.g. "Sat, 31 Dec 2018 23:59:59 GMT".
-//     RFC 9745 s4: Sunset must not be earlier than Deprecation.
+//   - No Sunset header: 1.7.2 dropped the planned removal date (D-377), and RFC 8594
+//     has no way to say "removed in 2.0, no date".
 //   - RFC 8288 Link with rel="successor-version" (RFC 5829) names the replacement.
 //     rel="deprecation" (RFC 9745 s3) needs a documentation URL the hub does not
 //     know, so it is omitted rather than invented.
@@ -37,13 +37,8 @@ const (
 	keyInventoryUseRetention = 90 * 24 * time.Hour
 )
 
-// keyInventorySunset is the planned 2.0 removal date (D-377, at least 90 days
-// after the 1.7 notice; 1.7.1 moved it from 2027-06-30).
-var keyInventorySunset = time.Date(2027, time.March, 5, 23, 59, 59, 0, time.UTC)
-
 func setKeyInventoryDeprecationHeaders(h http.Header) {
 	h.Set("Deprecation", fmt.Sprintf("@%d", keyInventoryDeprecatedAt))
-	h.Set("Sunset", keyInventorySunset.Format(http.TimeFormat))
 	h.Add("Link", fmt.Sprintf("<%s>; rel=\"successor-version\"", keyInventorySuccessor))
 }
 

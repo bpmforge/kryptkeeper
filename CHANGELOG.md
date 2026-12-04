@@ -8,6 +8,14 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-04
+
+Release notes: [docs/release/RELEASE_NOTES_v1.7.2.md](docs/release/RELEASE_NOTES_v1.7.2.md).
+
+### Changed
+
+- `GET /api/v1/inventory/keys` no longer sends a `Sunset` header. It still sends `Deprecation` and the `successor-version` link. 2.0 removes the route and has no date yet.
+
 ## [1.7.1] - 2026-12-04
 
 Release notes: [docs/release/RELEASE_NOTES_v1.7.1.md](docs/release/RELEASE_NOTES_v1.7.1.md).

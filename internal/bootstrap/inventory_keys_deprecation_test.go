@@ -56,12 +56,8 @@ func TestKeyInventoryDeprecationHeaders(t *testing.T) {
 	if got := h.Get("Deprecation"); got != "@1796256000" {
 		t.Errorf("Deprecation = %q", got)
 	}
-	sunset, err := time.Parse(http.TimeFormat, h.Get("Sunset"))
-	if err != nil {
-		t.Fatalf("Sunset not an HTTP-date: %v", err)
-	}
-	if sunset.Before(time.Unix(keyInventoryDeprecatedAt, 0).Add(90 * 24 * time.Hour)) {
-		t.Errorf("sunset %v is less than 90 days after deprecation", sunset)
+	if got := h.Get("Sunset"); got != "" {
+		t.Errorf("Sunset = %q, want none (no removal date, 1.7.2)", got)
 	}
 	if got := h.Get("Link"); got != `</api/v1/crypto/assets?kind=key>; rel="successor-version"` {
 		t.Errorf("Link = %q", got)
