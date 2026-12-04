@@ -61,7 +61,7 @@ const (
 // renewal_scheduler.go, discovery_provider.go, auth_config.go) -- this
 // registry does not introduce new env vars, it documents and overrides the
 // existing ones.
-var configRegistry = []configKeyDef{
+var configRegistry = append([]configKeyDef{
 	{Key: "notifications.slack_webhook_url", EnvVar: "SLACK_WEBHOOK_URL", Category: configCategoryNotifications, Secret: true},
 	// notifications.webhook_url: W8-16 was filed instructing this to match
 	// slack_webhook_url's Secret setting, describing it as Secret:false --
@@ -129,7 +129,7 @@ var configRegistry = []configKeyDef{
 	agentlessPrivilegeModeDef,
 	codeScanEnabledDef,
 	codeScanConcurrencyDef,
-}
+}, ActionSettingDefs()...) // W46-03; the kill switch is environment-only and deliberately not here
 
 var configRegistryByKey = func() map[string]configKeyDef {
 	m := make(map[string]configKeyDef, len(configRegistry))

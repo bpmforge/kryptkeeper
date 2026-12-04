@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What's new in 1.8 · Kryptkeeper</title>
+<meta name="description" content="Fix a cloud key or bucket from a finding, after a second person approves the exact plan. Version 1.8 lets Kryptkeeper change two things in your cloud accounts, and nothing else. It can turn on automatic rotation for a key in AWS KMS, Azure Key Vault or Google Cloud KMS, and it can set the default en">
+<meta property="og:title" content="What's new in 1.8 · Kryptkeeper">
+<meta property="og:description" content="Fix a cloud key or bucket from a finding, after a second person approves the exact plan. Version 1.8 lets Kryptkeeper change two things in your cloud accounts, and nothing else. It can turn on automatic rotation for a key in AWS KMS, Azure Key Vault or Google Cloud KMS, and it can set the default en">
+<meta property="og:url" content="https://kryptkeeper.io/features/whats-new-1-8/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kryptkeeper">
+<meta property="og:image" content="https://kryptkeeper.io/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kryptkeeper dashboard on the seeded demo hub">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/style.css?v=8503a852b4">
+<script src="/lightbox.js?v=13e3647da7" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+
+<header class="site">
+  <a class="brand" href="/" aria-label="Kryptkeeper home">
+    <span class="tile" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+    <span class="word">Kryptkeeper</span>
+  </a>
+  <nav class="top" aria-label="Site">
+    <a href="/features/">Features</a>
+    <a href="/paths/">Paths</a>
+    <a href="/features/build-your-own/">Build your own</a>
+    <a href="/proof/">Proof</a>
+    <a href="/#install">Install</a>
+    <a href="https://github.com/bpmforge/kryptkeeper">GitHub</a>
+  </nav>
+</header>
+
+<main id="main" class="page">
+<div class="crumb-row"><nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/features/">Features</a></li><li aria-current="page">What's new in 1.8</li></ol></nav></div>
+<header class="page-head">
+  <span class="label">Feature</span>
+  <h1>What's new in 1.8</h1>
+  <p class="lede">Fix a cloud key or bucket from a finding, after a second person approves the exact plan.</p>
+  <p class="intro">Version 1.8 lets Kryptkeeper change two things in your cloud accounts, and nothing else. It can turn on automatic rotation for a key in AWS KMS, Azure Key Vault or Google Cloud KMS, and it can set the default encryption key of an S3 or Google Cloud Storage bucket for new writes. Before anything runs, a read-only dry run records the exact plan, its undo and a hash of both. A second person, never the proposer, approves that hash. The hub then runs the change, reads the result back and undoes it if the check fails. Acting is off on every install, tenant and source until someone turns it on, it uses a write credential that is separate from the read credential, and one environment variable stops it for the whole hub. It is labelled Preview: AWS has run only against AWS's emulator, and Azure and Google Cloud only against recorded responses, so no type has run on a real account yet. Rotating a key on demand is not included, because no provider can undo it, and Vault and OpenBao have no action in 1.8.</p>
+</header>
+<figure class="hub-hero"><div class="frame">
+    <div class="bar"><i></i><i></i><i></i><span>/inbox</span></div>
+    <a href="/features/whats-new-1-8/" tabindex="-1" aria-hidden="true"><img src="/shots/U-17/cover-dark.webp" width="1220" height="762" alt="What's new in 1.8 screen in Kryptkeeper"></a>
+  </div></figure>
+<section aria-labelledby="points"><h2 id="points">What you get</h2><ul class="card-grid points"><li class="card"><h3>A second person signs the plan</h3><p>The dry run records the exact calls, the state now, the state expected and the undo. The approval carries the plan's hash, so what runs is what was read.</p></li><li class="card"><h3>Checked, then undone if wrong</h3><p>After the change the hub reads the resource back with the read credential. A failed step or a failed check restores the earlier state on its own.</p></li><li class="card"><h3>Off until you turn it on</h3><p>Off at install, per tenant and per source, with its own write credential and a kill switch in the hub's environment that beats every setting.</p></li><li class="card"><h3>Two actions, both undoable</h3><p>Turn on key rotation, or set a bucket's default key for new writes. Nothing destroys a key or rewrites stored data, and one proposal changes one resource.</p></li></ul></section>
+<p class="callout" role="note"><strong>Coming:</strong> The Actions page screens are captured after the first run on a real cloud account is recorded; until then the operator guide and the write-policy pages are the public description. The image above is the approvals screen the plan goes through.</p>
+<section aria-labelledby="docs"><h2 id="docs">Docs</h2><ul class="link-list"><li><a href="https://github.com/bpmforge/kryptkeeper/blob/main/docs/ops/ACTIONS.md">Acting on a finding: operator guide</a></li><li><a href="https://github.com/bpmforge/kryptkeeper/blob/main/docs/ops/actions/aws.md">Write policy for AWS</a></li><li><a href="https://github.com/bpmforge/kryptkeeper/blob/main/docs/ops/actions/azure.md">Write role for Azure Key Vault</a></li><li><a href="https://github.com/bpmforge/kryptkeeper/blob/main/docs/ops/actions/google-cloud.md">Write roles for Google Cloud</a></li><li><a href="https://github.com/bpmforge/kryptkeeper/blob/main/docs/ROADMAP.md">Roadmap</a></li></ul></section>
+
+</main>
+
+<footer class="site">
+  <div>
+    <p>Kryptkeeper · Apache License 2.0</p>
+    <p><a href="https://github.com/bpmforge/kryptkeeper">github.com/bpmforge/kryptkeeper</a></p>
+  </div>
+  <div class="contacts">
+    <span>Security reports: <span class="addr">security@kryptkeeper.io</span> or <a href="https://github.com/bpmforge/kryptkeeper/security/advisories/new">a private advisory</a></span>
+    <span>Everything else: <span class="addr">contact@kryptkeeper.io</span></span>
+  </div>
+</footer>
+
+</div>
+</body>
+</html>

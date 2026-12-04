@@ -51,6 +51,7 @@ describe("navigation", () => {
       "/crypto-posture",
       "/bluetooth",
       "/host-encryption",
+      "/actions",
       "/automation-accounts",
       "/privilege-plan",
       "/reports/pqc-migration",
@@ -108,6 +109,7 @@ describe("navigation", () => {
     expect(gated).toEqual([
       "/access-review",
       "/acme",
+      "/actions",
       "/audit",
       "/automation-accounts",
       "/bluetooth",
@@ -163,6 +165,7 @@ describe("navigation", () => {
       "/code",
       "/bluetooth",
       "/host-encryption",
+      "/actions",
     ]);
     const analysis = navSections.find((s) => s.label === "Analysis");
     expect(analysis?.items.map((i) => i.to)).not.toContain("/inventory/keys");

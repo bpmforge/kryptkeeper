@@ -114,6 +114,9 @@ func main() {
 	if err := bootstrap.ValidateApprovalQuorumPolicyFromEnv(); err != nil {
 		logging.Fatalf("%v", err)
 	}
+	if err := bootstrap.ValidateActingQuorumPolicyFromEnv(); err != nil {
+		logging.Fatalf("%v", err)
+	}
 
 	certMode := strings.ToLower(strings.TrimSpace(os.Getenv("APP_CERTIFICATE_PROVIDER")))
 	needsCrypto := certMode == "ca"
@@ -725,6 +728,12 @@ func main() {
 	codesignOpt := bootstrap.WithCodesignOIDC(caEngine, codesignRec, bootstrap.NewCodesignTrustStoreFromEnv(), bootstrap.NewPendingActionStoreFromEnv(), auth, auditProvider)
 	tsaOpt := bootstrap.TSAOptionFromEnv(auth, auditProvider)
 	cmpEnrollOpt := bootstrap.WithActionExecutor(cmpEnrollActionType, cmpEnrollExecutor)
+	actDeps := actingDeps{DB: coreDB, IsPostgres: isPostgres, Auth: auth, Roles: bootstrap.NewCustomRoleStoreFromEnv(), Audit: auditProvider, Config: bootstrap.NewConfigStoreFromEnv(), Pending: bootstrap.NewPendingActionStoreFromEnv()}
+	if hc := bootstrap.NewHACoordinatorFromEnvLogged(); hc != nil {
+		actDeps.Leader = hc.TryAcquire // explicit nil check: a nil *HACoordinator in the interface is non-nil
+	}
+	actingOpts, stopActing := actingQueueOptions(actDeps)
+	defer stopActing()
 	// W23-27: on Postgres, /readyz also fails while the shared HA DB is lost.
 	var readyOpt bootstrap.ServerOption
 	if isPostgres {
@@ -738,6 +747,7 @@ func main() {
 	drainOpt := bootstrap.WithDrainStartHook(func() {
 		stopLifecycle()
 		renewalScheduler.Stop()
+		stopActing()
 	})
 	archiveOpt := auditArchiveOption(auth, auditProvider, coreDB, isPostgres, auditDesc, os.Getenv)
 
@@ -1235,11 +1245,11 @@ func main() {
 			metrics.Default.WritePrometheus(w)
 		})
 
-		if err := bootstrap.RunWithProtocols(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, protocolMux, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), scepAPI, bootstrap.WithSCEPOffReason(scepWhyOff), estUserAPI, estLabelAPI, pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, lifecycleOpt, readyOpt, drainOpt, archiveOpt, acmeEABAPI, cmpCredAPI, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc), bootstrap.WithCryptoInventory(cryptoSvc), bootstrap.WithCodeScan(codeScan)); err != nil {
+		if err := bootstrap.RunWithProtocols(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, protocolMux, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), scepAPI, bootstrap.WithSCEPOffReason(scepWhyOff), estUserAPI, estLabelAPI, pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, actingOpts, lifecycleOpt, readyOpt, drainOpt, archiveOpt, acmeEABAPI, cmpCredAPI, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc), bootstrap.WithCryptoInventory(cryptoSvc), bootstrap.WithCodeScan(codeScan)); err != nil {
 			logging.Fatal(err)
 		}
 	} else {
-		if err := bootstrap.Run(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, lifecycleOpt, readyOpt, drainOpt, archiveOpt, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc), bootstrap.WithCryptoInventory(cryptoSvc), bootstrap.WithCodeScan(codeScan)); err != nil {
+		if err := bootstrap.Run(listenAddr, tlsConfig, auth, certSummaryProvider, auditProvider, caProvider, templateProvider, certificateProvider, protocolProvider, discoveryProvider, notificationProvider, dashboardActionProvider, keys, keyBackend, ceremonyOption(auth, auditProvider, coreDB, isPostgres, caEngine), policyAdminOption(auth, auditProvider, caEngine), teamPolicyOption(auth, auditProvider, coreDB, isPostgres), policyDraftOption(auth, auditProvider, caEngine, caProvider), anomalyOption(auth, anomalyScheduler), bootstrap.WithAnomalyRemediation(auth, anomalyScheduler, certificateProvider, caProvider, templateProvider, auditProvider), pluginOpts, caRevokeOpt, codesignOpt, tsaOpt, cmpEnrollOpt, actingOpts, lifecycleOpt, readyOpt, drainOpt, archiveOpt, bootstrap.WithSIEMRouter(siemRouter), bootstrap.WithITSM(itsmSvc), bootstrap.WithCryptoInventory(cryptoSvc), bootstrap.WithCodeScan(codeScan)); err != nil {
 			logging.Fatal(err)
 		}
 	}

@@ -1,0 +1,549 @@
+# OpenAPI fragment for the 1.8 action run API (W46-10, D-381, D-383, D-384).
+# docs/openapi.yaml carries the same paths and schemas: scripts/validate-openapi.sh
+# reads only that file, so this fragment is the reviewable copy of the change.
+# Approving an acting proposal (POST /pending-actions/{id}/approve) answers 202
+# with the run id; these routes follow that run.
+openapi: 3.0.3
+info: { title: Kryptkeeper action runs (fragment), version: 1.8.0 }
+paths:
+  /actions/runs:
+    get:
+      operationId: listActionRuns
+      summary: List action runs of the caller's tenant (preview)
+      description: |
+        Newest first. Needs key.manage or report.read. A run shows the plan the
+        approver approved, step records with error classes, the verify result
+        (field names only) and the undo record; it never holds a credential or a
+        provider's own message. The list omits each run's plan.
+      tags: [Actions]
+      parameters:
+        - { name: state, in: query, schema: { type: string, enum: [approved, running, verifying, done, rolling_back, rolled_back, needs_attention, precondition_failed, cancelled] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/ActionRun" }
+        "400": { description: A parameter is invalid }
+        "403": { description: key.manage or report.read is required }
+
+  /actions/runs/{id}:
+    get:
+      operationId: getActionRun
+      summary: One action run with its plan (preview)
+      tags: [Actions]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The run
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionRun" }
+        "403": { description: key.manage or report.read is required }
+        "404": { description: Not found, or a run of another tenant }
+
+  /actions/runs/{id}/undo:
+    post:
+      operationId: proposeActionRunUndo
+      summary: Propose the undo of a done run (preview)
+      description: |
+        D-383: after a run is done, undo is a new proposal that needs its own
+        approval; nothing executes here. The proposal has the run's own action
+        type and the inverted plan (the undo steps become the steps; before and
+        after swap). Approve it at POST /pending-actions/{id}/approve with the
+        plan_hash answered here. Allowed only while the run is done, inside the
+        rollback grace period (actions.rollback_grace_hours, default 24) and
+        while acting is enabled for the source. Needs action.propose; the
+        mcp-agent role cannot propose an undo.
+      tags: [Actions]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "201":
+          description: The undo proposal is waiting for approval
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      run_id: { type: string }
+                      pending_action_id: { type: string }
+                      plan_hash: { type: string }
+        "403": { description: action.propose is required }
+        "404": { description: Not found, or a run of another tenant }
+        "409": { description: The run is not done, the grace period has passed, acting is not enabled for the source, the run's class cannot be inverted, or an undo proposal for it is already waiting }
+
+  /actions/suggestions:
+    get:
+      operationId: listActionSuggestions
+      summary: Suggested fixes for an inventory asset (preview)
+      description: |
+        Which acting types a current finding suggests for the asset. Needs
+        action.propose, key.manage or report.read. Read-only; nothing is planned.
+      tags: [Actions]
+      parameters:
+        - { name: asset_id, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Suggestions, possibly empty
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/ActionSuggestion" } }
+        "400": { description: asset_id is missing }
+        "403": { description: The role cannot propose or read the key inventory }
+        "404": { description: Not found, or an asset of another tenant }
+
+  /actions/dry-run:
+    post:
+      operationId: dryRunAction
+      summary: Plan an action without proposing it (preview)
+      description: |
+        Runs the registered action's read-only Plan for one inventory asset and
+        returns the plan and its hash. The hub derives the source and resource
+        from its own inventory; the plan is never taken from the client. Needs
+        action.propose. Refused with not_enabled (409) while the kill switch, the
+        tenant switch, the source switch or the write credential is missing.
+      tags: [Actions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionProposalRequest" }
+      responses:
+        "200":
+          description: The plan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionPlanView" }
+        "400": { description: The body is invalid }
+        "403": { description: The role cannot propose an action }
+        "404": { description: Not found, or an asset of another tenant }
+        "409": { description: not_enabled, or the plan cannot be made }
+
+  /actions/proposals:
+    post:
+      operationId: proposeAction
+      summary: Propose an action from a finding (preview)
+      description: |
+        A dry run plus a pending action. Nothing executes: a second person approves
+        it at POST /pending-actions/{id}/approve with the plan hash. Capped per
+        source (open proposals, runs a day, one open proposal or run per resource);
+        a cap answers 429. Needs action.propose.
+      tags: [Actions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionProposalRequest" }
+      responses:
+        "201":
+          description: The proposal is waiting for approval
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionProposalResult" }
+        "400": { description: The body is invalid }
+        "403": { description: The role cannot propose an action }
+        "404": { description: Not found, or an asset of another tenant }
+        "409": { description: not_enabled, or the plan cannot be made }
+        "429": { description: A per-source cap of the blast radius limits is reached }
+
+  /actions/test-write-access:
+    post:
+      operationId: testActionWriteAccess
+      summary: Test what a source's write credential can do (preview)
+      description: |
+        Compares the policy attached to the write identity with the published
+        narrowest policy. Never performs a write, and never returns a credential.
+        Answers cannot_tell when the policy cannot be read. Needs key.manage.
+      tags: [Actions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source_id]
+              properties:
+                source_id: { type: string }
+      responses:
+        "200":
+          description: The comparison
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/WriteAccessResult" }
+        "400": { description: source_id is missing }
+        "403": { description: key.manage is required }
+        "404": { description: Not found, or a source of another tenant }
+        "409": { description: The source's write credential is not valid }
+
+  /actions/settings:
+    get:
+      operationId: getActionSettings
+      summary: Acting settings of the caller's tenant (preview)
+      description: |
+        The tenant switch, whether the hub-wide kill switch is set, every source
+        of the tenant with its switch and write credential reference, and the
+        blast radius limits. A write credential appears only as the id of a stored
+        credential. Needs key.manage or report.read.
+      tags: [Actions]
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSettings" }
+        "403": { description: key.manage or report.read is required }
+    put:
+      operationId: updateActionSettings
+      summary: Change the tenant's acting switch (preview)
+      description: |
+        Administrator only. tenant_enabled false switches the tenant off at once.
+        tenant_enabled true does not switch anything on: it files a pending action
+        of type actions.enable (answered 202 with pending_action_id) that a second
+        person approves in the normal queue (no self-approval, approver role,
+        quorum policy); the approval switches the tenant on and records the
+        approval id. Refused under the kill switch. sources[] applies source
+        changes like PUT /actions/sources/{id}. Limits are changed through
+        PUT /config/{key}, not here.
+      tags: [Actions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionSettingsPatch" }
+      responses:
+        "200":
+          description: Applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSettingsResult" }
+        "202":
+          description: Enabling was filed for a second approver
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSettingsResult" }
+        "400": { description: The body is invalid or asks for nothing }
+        "403": { description: Administrator role required }
+        "404": { description: A named source was not found }
+        "409": { description: The kill switch is set, or the source needs a write credential first }
+    patch:
+      operationId: patchActionSettings
+      summary: Change the tenant's acting switch (same as PUT)
+      tags: [Actions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ActionSettingsPatch" }
+      responses:
+        "200":
+          description: Applied
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSettingsResult" }
+        "202": { description: Enabling was filed for a second approver }
+        "400": { description: The body is invalid or asks for nothing }
+        "403": { description: Administrator role required }
+        "409": { description: The kill switch is set, or the source needs a write credential first }
+
+  /actions/sources/{id}:
+    get:
+      operationId: getActionSource
+      summary: One source's acting state (preview)
+      tags: [Actions]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The source
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSourceSetting" }
+        "403": { description: key.manage or report.read is required }
+        "404": { description: Not found, or a source of another tenant }
+    put:
+      operationId: updateActionSource
+      summary: Switch a source, set its default-encryption key and rotation period (preview)
+      description: |
+        Needs key.manage. enabled true needs an attached write credential and is
+        refused under the kill switch; enabled false is always allowed.
+        default_key_ref is the customer-managed key crypto.default_encryption.set
+        points a bucket at (an AWS KMS key or alias ARN, or a Cloud KMS key
+        resource name; empty clears it). rotation_period_days is the period
+        crypto.key.enable_rotation sets (AWS 90 to 2560; 0 clears it).
+      tags: [Actions]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                default_key_ref: { type: string }
+                rotation_period_days: { type: integer }
+      responses:
+        "200":
+          description: The source after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSourceSetting" }
+        "400": { description: The body is invalid, or a value does not fit the provider }
+        "403": { description: key.manage is required }
+        "404": { description: Not found, or a source of another tenant }
+        "409": { description: The kill switch is set, or the source has no write credential }
+
+  /actions/sources/{id}/write-credential:
+    put:
+      operationId: attachActionWriteCredential
+      summary: Attach a stored credential as the source's write credential (preview)
+      description: |
+        By reference: the body names an existing stored credential of the same
+        tenant. The reference must differ from the source's read credential. The
+        credential value is never accepted or returned. Needs key.manage. Refused
+        under the kill switch.
+      tags: [Actions]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [write_credential_ref]
+              properties:
+                write_credential_ref: { type: string }
+      responses:
+        "200":
+          description: The source after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSourceSetting" }
+        "400": { description: write_credential_ref is missing }
+        "403": { description: key.manage is required }
+        "404": { description: Not found, or a source of another tenant }
+        "409": { description: Unknown reference, same as the read credential, or the kill switch is set }
+    delete:
+      operationId: detachActionWriteCredential
+      summary: Detach the source's write credential and switch the source off (preview)
+      description: |
+        Always allowed, also under the kill switch. A run already in flight can no
+        longer roll back once its credential is detached.
+      tags: [Actions]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The source after the change
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/ActionSourceSetting" }
+        "403": { description: key.manage is required }
+        "404": { description: Not found, or a source of another tenant }
+
+components:
+  schemas:
+    ActionRunStep:
+      type: object
+      description: One finished step. error_class is a short code, never a provider message.
+      properties:
+        phase: { type: string, enum: [execute, undo] }
+        n: { type: integer }
+        state: { type: string, enum: [ok, failed] }
+        error_class: { type: string }
+        at: { type: string, format: date-time }
+    ActionRunPlanStep:
+      type: object
+      properties:
+        n: { type: integer }
+        call: { type: string }
+        target: { type: string }
+        params: { type: object, additionalProperties: { type: string } }
+        precondition: { type: object, additionalProperties: { type: string } }
+        expect: { type: object, additionalProperties: { type: string } }
+    ActionRunPlan:
+      type: object
+      description: The frozen plan the approver approved. Identifiers and short state strings only.
+      properties:
+        action_type: { type: string }
+        class: { type: string, enum: [A, B] }
+        resource:
+          type: object
+          properties:
+            source_id: { type: string }
+            kind: { type: string }
+            id: { type: string }
+        before: { type: object, additionalProperties: { type: string } }
+        after: { type: object, additionalProperties: { type: string } }
+        steps: { type: array, items: { $ref: "#/components/schemas/ActionRunPlanStep" } }
+        undo: { type: array, items: { $ref: "#/components/schemas/ActionRunPlanStep" } }
+        retain_until: { type: string }
+        planned_at: { type: string, format: date-time }
+    ActionRun:
+      type: object
+      properties:
+        id: { type: string }
+        state: { type: string, enum: [approved, running, verifying, done, rolling_back, rolled_back, needs_attention, precondition_failed, cancelled] }
+        action_type: { type: string }
+        class: { type: string, enum: [A, B] }
+        resource:
+          type: object
+          properties:
+            source_id: { type: string }
+            kind: { type: string }
+            id: { type: string }
+        approval_id: { type: string }
+        plan_hash: { type: string }
+        plan: { $ref: "#/components/schemas/ActionRunPlan" }
+        steps: { type: array, items: { $ref: "#/components/schemas/ActionRunStep" } }
+        verify:
+          type: object
+          properties:
+            ok: { type: boolean }
+            mismatches: { type: array, items: { type: string }, description: Field names only, never values }
+        undo: { type: array, items: { $ref: "#/components/schemas/ActionRunStep" } }
+        error_class: { type: string }
+        created_at: { type: string, format: date-time }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        can_undo: { type: boolean, description: True while the run is done, inside the grace period and of a class that can be inverted }
+        undoable_until: { type: string, format: date-time }
+    ActionSuggestion:
+      type: object
+      properties:
+        type: { type: string }
+        asset_id: { type: string }
+        source_id: { type: string }
+        resource_id: { type: string }
+        finding_code: { type: string }
+        rationale: { type: string }
+    ActionProposalRequest:
+      type: object
+      required: [asset_id, action_type]
+      properties:
+        asset_id: { type: string }
+        action_type: { type: string, enum: [crypto.key.enable_rotation, crypto.default_encryption.set] }
+        rationale: { type: string, maxLength: 500 }
+    ActionPlanView:
+      type: object
+      properties:
+        plan: { $ref: "#/components/schemas/ActionRunPlan" }
+        plan_hash: { type: string }
+        warning: { type: string, description: A blocking note the approver must accept }
+        suggested: { type: boolean }
+        finding_code: { type: string }
+    ActionProposalResult:
+      type: object
+      properties:
+        id: { type: string }
+        status: { type: string }
+        action_type: { type: string }
+        proposed_by: { type: string }
+        rationale: { type: string }
+        created_at: { type: string, format: date-time }
+        plan_view: { $ref: "#/components/schemas/ActionPlanView" }
+    WriteAccessResult:
+      type: object
+      properties:
+        state: { type: string, enum: [matches, wider, cannot_tell] }
+        extra: { type: array, items: { type: string }, description: Permission names beyond the published policy }
+        missing: { type: array, items: { type: string }, description: Published permissions the identity lacks }
+        reason: { type: string }
+    ActionSourceSetting:
+      type: object
+      properties:
+        source_id: { type: string }
+        name: { type: string }
+        provider: { type: string }
+        enabled: { type: boolean }
+        write_credential_ref: { type: string, description: The id of the stored credential; never its value }
+        default_key_ref: { type: string }
+        rotation_period_days: { type: integer }
+    ActionLimits:
+      type: object
+      properties:
+        max_open_per_source: { type: integer }
+        max_runs_per_day_per_source: { type: integer }
+        observation_window_days: { type: integer }
+        rollback_grace_hours: { type: integer }
+    ActionSettings:
+      type: object
+      properties:
+        tenant_enabled: { type: boolean }
+        kill_switch: { type: boolean, description: True while KRYPTKEEPER_ACTIONS_DISABLED is set on the hub }
+        sources: { type: array, items: { $ref: "#/components/schemas/ActionSourceSetting" } }
+        limits: { $ref: "#/components/schemas/ActionLimits" }
+        pending_enable_id: { type: string, description: The open actions.enable proposal of this tenant }
+    ActionSettingsPatch:
+      type: object
+      properties:
+        tenant_enabled: { type: boolean }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [source_id]
+            properties:
+              source_id: { type: string }
+              enabled: { type: boolean }
+              write_credential_ref: { type: string, description: "Empty detaches" }
+              default_key_ref: { type: string }
+              rotation_period_days: { type: integer }
+    ActionSettingsResult:
+      type: object
+      properties:
+        settings: { $ref: "#/components/schemas/ActionSettings" }
+        pending_action_id: { type: string, description: Set when enabling was filed for a second approver }

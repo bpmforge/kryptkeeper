@@ -8,6 +8,27 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-04
+
+Release notes: [docs/release/RELEASE_NOTES_v1.8.0.md](docs/release/RELEASE_NOTES_v1.8.0.md).
+
+### Added
+
+- Acting on a finding (preview), off by default and per tenant and source: `crypto.key.enable_rotation` (AWS KMS, Azure Key Vault, Google Cloud KMS) and `crypto.default_encryption.set` (S3, Google Cloud Storage; new writes only). A read-only dry run makes a frozen, hashed plan; a second person approves that hash; a worker runs it, checks it through the read credential and undoes it on failure; a finished run can be undone by a new approved proposal within 24 hours.
+- A separate write credential per source (never the read credential, never stored in a plan, run or log), a tenant switch that a second approver turns on, and `KRYPTKEEPER_ACTIONS_DISABLED` as a hub-wide kill switch.
+- Limits: one resource per proposal, 5 open proposals and 3 runs a day per source, one active run per resource, 24-hour proposal expiry.
+- Routes under `/api/v1/actions/` (suggestions, dry-run, proposals, runs, undo, settings, sources, write credential, test-write-access), an Actions page in the console, and the operator guide `docs/ops/ACTIONS.md` with a write-policy page for AWS, Azure and Google Cloud.
+- A threat model section for the acting surface, in the design documents.
+
+### Changed
+
+- Migrations 000407 (`action_runs`) and 000408 (`action_tenant_settings`, `act_enabled` and `act_credential_ref` on `crypto_sources`).
+- Approving an acting proposal answers 202 with the run id.
+
+### Known limits
+
+- `crypto.key.rotate_now` (no provider call undoes it, D-389) and Vault and OpenBao actions. Test write access always answers `cannot_tell` until provider probes exist. See `docs/ROADMAP.md`.
+
 ## [1.7.2] - 2026-12-04
 
 Release notes: [docs/release/RELEASE_NOTES_v1.7.2.md](docs/release/RELEASE_NOTES_v1.7.2.md).

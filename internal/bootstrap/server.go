@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"kryptkeeper/internal/ca"
+	"kryptkeeper/internal/cryptoact"
 	"kryptkeeper/internal/keystore"
 	"kryptkeeper/internal/logging"
 	"kryptkeeper/internal/metrics"
@@ -50,6 +51,9 @@ type ServerConfig struct {
 	// codeScan is the hub-scheduled repository scan service (W45-05w); nil
 	// leaves "scan now" answering not_supported.
 	codeScan *CodeScanService
+	// actingRegistry is the 1.8 action registry (W46-05); nil leaves acting
+	// proposals unvalidated-and-refused at create time.
+	actingRegistry *cryptoact.Registry
 }
 
 // WithReadinessProbe adds a probe /readyz runs after the built-in dependency

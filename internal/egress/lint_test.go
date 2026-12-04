@@ -63,7 +63,9 @@ var rawHTTPAllowlist = map[string]string{
 	"internal/bootstrap/egress_clients.go": "fixed GCE metadata endpoint for ambient workload identity; no operator-supplied host",
 
 	// Plugin host and delivery.
-	"internal/plugins/delivery/host.go": "sandboxed plugin host client; allowlisted hosts are enforced by the plugin capability model",
+	"internal/cryptoact/azure/client.go": "nil-client fallback only; the production router injects the egress client, tests inject httptest clients",
+	"internal/cryptoact/gcp/client.go":   "nil-client fallback only; the production router injects the egress client, tests inject httptest clients",
+	"internal/plugins/delivery/host.go":  "sandboxed plugin host client; allowlisted hosts are enforced by the plugin capability model",
 
 	// ACME.
 	"internal/acme/http01.go":                    "ACME HTTP-01 validation uses its own guarded dialer (http01DialControl)",

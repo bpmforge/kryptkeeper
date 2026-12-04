@@ -261,12 +261,12 @@ func TestTokenEndpointChoice(t *testing.T) {
 		"http://169.254.169.254/":                    DefaultTokenURL,
 		"":                                           DefaultTokenURL,
 	} {
-		if got := s.tokenEndpoint(from); got != want {
+		if got := tokenEndpoint(s.opts.TokenURL, from); got != want {
 			t.Errorf("token_uri %q -> %q, want %q", from, got, want)
 		}
 	}
 	s.opts.TokenURL = "https://override.example/token"
-	if got := s.tokenEndpoint("https://attacker.example/t"); got != s.opts.TokenURL {
+	if got := tokenEndpoint(s.opts.TokenURL, "https://attacker.example/t"); got != s.opts.TokenURL {
 		t.Errorf("override ignored: %q", got)
 	}
 }

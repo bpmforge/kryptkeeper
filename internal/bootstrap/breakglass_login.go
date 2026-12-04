@@ -309,6 +309,11 @@ func breakGlassOverride(w http.ResponseWriter, r *http.Request, pd AuthPrincipal
 		writeConflict(w, "action is not pending")
 		return
 	}
+	// W46-05: acting actions are never approvable by break-glass.
+	if m := breakGlassActingRefusal(action.ActionType); m != "" {
+		deny(m, "acting action")
+		return
+	}
 	unreachable, err := quorumUnreachable(r.Context(), d.auth, d.users, d.roles, d.store, action)
 	if err != nil {
 		logging.Warnf("break-glass override %s: cannot decide quorum reachability: %v", id, err)

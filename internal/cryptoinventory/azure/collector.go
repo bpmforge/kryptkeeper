@@ -205,21 +205,46 @@ func (s *session) token(ctx context.Context, scope, static string) (string, erro
 	if t := s.tokens[scope]; t != "" {
 		return t, nil
 	}
-	if !tenantRe.MatchString(s.creds.TenantID) {
+	tok, err := MintToken(ctx, s.http, s.loginBase, s.creds, scope)
+	if err != nil {
+		return "", err
+	}
+	s.tokens[scope] = tok
+	return tok, nil
+}
+
+// VaultScope is the audience of a Key Vault data-plane token.
+const VaultScope = vaultScope
+
+// MintToken is the OAuth client-credentials login: it exchanges the stored
+// tenant_id, client_id and client_secret for a short-lived bearer token for
+// scope. The secret goes to the login endpoint only, over hc (which the caller
+// builds egress-guarded), and no error or detail carries it. An empty
+// loginBase means public Azure.
+func MintToken(ctx context.Context, hc *http.Client, loginBase string, creds inv.Credentials, scope string) (string, error) {
+	if creds.TenantID == "" || creds.ClientID == "" || creds.ClientSecret == "" {
+		return "", &inv.ClassedError{Class: inv.ClassCredential,
+			Err: errors.New("the credential holds no tenant_id, client_id and client_secret")}
+	}
+	if loginBase == "" {
+		loginBase = defaultLoginBase
+	}
+	loginBase = strings.TrimRight(loginBase, "/")
+	if !tenantRe.MatchString(creds.TenantID) {
 		return "", &inv.ClassedError{Class: inv.ClassCredential, Err: errors.New("tenant_id is not a tenant id or domain")}
 	}
 	form := url.Values{
-		"grant_type": {"client_credentials"}, "client_id": {s.creds.ClientID},
-		"client_secret": {s.creds.ClientSecret}, "scope": {scope},
+		"grant_type": {"client_credentials"}, "client_id": {creds.ClientID},
+		"client_secret": {creds.ClientSecret}, "scope": {scope},
 	}
-	endpoint := s.loginBase + "/" + s.creds.TenantID + "/oauth2/v2.0/token"
+	endpoint := loginBase + "/" + creds.TenantID + "/oauth2/v2.0/token"
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(form.Encode()))
 	if err != nil {
 		return "", &inv.ClassedError{Class: inv.ClassCredential, Err: errors.New("invalid login address")}
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
-	resp, err := s.http.Do(req)
+	resp, err := hc.Do(req)
 	if err != nil {
 		return "", &inv.ClassedError{Class: classify(err, inv.ClassCredential), Err: err}
 	}
@@ -235,7 +260,6 @@ func (s *session) token(ctx context.Context, scope, static string) (string, erro
 	if json.Unmarshal(body, &out) != nil || out.AccessToken == "" {
 		return "", &inv.ClassedError{Class: inv.ClassCredential, Err: errors.New("login answered without an access token")}
 	}
-	s.tokens[scope] = out.AccessToken
 	return out.AccessToken, nil
 }
 

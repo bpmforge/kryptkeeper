@@ -4,9 +4,10 @@ Kryptkeeper 1.3 adds a stored inventory of the keys, secrets and storage resourc
 connect, and shows which key protects what. It is read-only and marked **preview** in the console and the API
 until each cloud has been proven on a real account (see [ROADMAP.md](../ROADMAP.md)).
 
-**What it does not do:** read a key, a secret value or an object; change anything in your account; scan hosts,
-disks, databases or Kubernetes; scan source code (1.4); audit Bluetooth (1.5). Kryptkeeper reports. Rotating a key
-or re-encrypting data stays in your cloud console until 2.0, where it will go through the approval queue.
+**What it does not do:** read a key, a secret value or an object; change anything in your account while it only inventories; scan hosts,
+disks, databases or Kubernetes; scan source code (1.4); audit Bluetooth (1.5). Kryptkeeper reports. Since 1.8 it can also, once an admin turns it on, turn on key rotation or set a bucket's default
+key after a second person approves the plan (see [ACTIONS.md](ACTIONS.md)). Rotating a key now and re-encrypting stored data stay in your
+cloud console.
 
 ## What you get
 

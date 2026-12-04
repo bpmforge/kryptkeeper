@@ -16,6 +16,7 @@ Last updated for 1.7 (2026-12-03). Records are under `docs/release/`.
 | Host encryption (1.6) | None as of 1.7, except macOS | A run on real hosts | Met for Linux (LUKS2, PostgreSQL, MariaDB), Kubernetes (k3s), OpenBao and Windows (BitLocker, agent and agentless), re-run after the 1.6.1 fixes with a clean leak check. Label removed in 1.7. | `LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md` |
 | Host encryption on macOS | Preview (a note on the page) | A run on a real Mac | Not met. Fixtures only; no Mac is under management in the lab. | `LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md`, "Not proven" |
 | Scheduled code scans (1.7) | Preview | The W45-15 run against two Git providers | Run on the self-hosted forge and on a public repository on github.com: findings identical to a pipeline scan, second run unchanged, GET only, no leaks. Not run: GitLab, GitHub Enterprise Server, a GitHub App token, the real daily schedule. | `LIVE_RESULTS_SCHEDULED_SCANS_v1.7.md` |
+| Acting on a finding (1.8) | Preview | A recorded run on a real account of at least one cloud | Not met. AWS key rotation and S3 default encryption are built against AWS's emulator only (the lab record is pending); Azure Key Vault and Google Cloud only against recorded responses that follow each API reference. No real account was used. | To be written by the 1.8 lab proof (W46-15) |
 
 ## Not proven inside areas whose label was removed
 

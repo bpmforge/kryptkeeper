@@ -72,6 +72,19 @@ var writeRoutes = []writeRoute{
 	{"/api/v1/pending-actions", permPropose},
 	{"/api/v1/pending-actions/*/approve", "action.approve"},
 	{"/api/v1/pending-actions/*/reject", "action.approve"},
+	// W46-10: undo of a done run is a new proposal into the approval queue.
+	{"/api/v1/actions/runs/*/undo", permPropose},
+	// W46-04: a dry run and a proposal need no more than any proposal into the
+	// queue; "Test write access" reads a provider policy with a write
+	// credential, which is key management.
+	{"/api/v1/actions/dry-run", permPropose},
+	{"/api/v1/actions/proposals", permPropose},
+	{"/api/v1/actions/test-write-access", "key.manage"},
+	// W46 settings: the tenant switch is admin-only (turning it on files an
+	// actions.enable proposal a second person approves); source switches and
+	// write credential references are key management.
+	{"/api/v1/actions/settings", permAdmin},
+	{"/api/v1/actions/sources/**", "key.manage"},
 	// W22-38: break-glass override. The caller is a non-admin holder; the handler
 	// authenticates itself and requires the live two-holder window.
 	{"/api/v1/pending-actions/*/override", permSelf},

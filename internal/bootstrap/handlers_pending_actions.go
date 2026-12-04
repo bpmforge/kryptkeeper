@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"kryptkeeper/internal/cryptoact"
 	"kryptkeeper/internal/keystore"
 )
 
@@ -43,6 +44,14 @@ func canApproveActions(role string) bool {
 // keys is a variadic tail (W9-10) so existing callers compile unchanged;
 // at most one store is meaningful — it executes approved key_* actions.
 func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, certProvider CertificateProvider, store PendingActionStore, auditProvider AuditProvider, executors map[string]ActionExecutor, keys ...keystore.Store) {
+	registerPendingActionHandlersActing(mux, auth, certProvider, store, auditProvider, executors, nil, keys...)
+}
+
+// registerPendingActionHandlersActing is the same queue with the 1.8 action
+// registry (W46-05). This route refuses to create an acting proposal at all
+// (W46-14: the plan is the hub's dry run, filed through
+// POST /api/v1/actions/proposals); it decides and executes them.
+func registerPendingActionHandlersActing(mux *http.ServeMux, auth *Authenticator, certProvider CertificateProvider, store PendingActionStore, auditProvider AuditProvider, executors map[string]ActionExecutor, actingReg *cryptoact.Registry, keys ...keystore.Store) {
 	var keyStore keystore.Store
 	if len(keys) > 0 {
 		keyStore = keys[0]
@@ -85,6 +94,16 @@ func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, cert
 			if !validActionType(req.ActionType) {
 				emitAuditEvent(r, auditProvider, pd.ID, "action.propose", "pending-action", "", AuditOutcomeFailure)
 				writeBadRequest(w, "unsupported action_type (revoke, bulk_revoke)")
+				return
+			}
+			if isActingActionType(req.ActionType) {
+				// W46-14 (design rule 3): the plan of an acting proposal is the
+				// hub's own dry run, never the client's. Only
+				// POST /api/v1/actions/proposals files one, so a client cannot
+				// bring a plan the hub did not compute, skip the gate and the
+				// D-384 caps, or name a resource its source does not list.
+				emitAuditEvent(r, auditProvider, pd.ID, "action.propose", "pending-action", "", AuditOutcomeDenied)
+				writeBadRequest(w, "acting proposals are filed with POST /api/v1/actions/proposals")
 				return
 			}
 			// L-03: the proposer may only queue actions against targets
@@ -225,7 +244,7 @@ func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, cert
 			}
 			// W22-11: an approval on behalf of a delegator. The caller's own
 			// gates above already ran; the delegation adds no capability.
-			onBehalfOf := onBehalfRequest(w, r)
+			onBehalfOf, planHash := approveBody(w, r)
 			detail := delegationAuditDetail(onBehalfOf, pd.ID)
 			if onBehalfOf != "" {
 				if msg := authorizeOnBehalf(r.Context(), auth, delegationStoreForActions(store), pd, onBehalfOf, action.ProposedBy, actionTenant, time.Now()); msg != "" {
@@ -233,6 +252,13 @@ func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, cert
 					writeForbidden(w, msg)
 					return
 				}
+			}
+			// W46-05: an acting approval is bound to the plan hash the approver
+			// saw; refused here, before any vote or claim, so the row stays pending.
+			if ref := checkActingApproval(r.Context(), auth, accessReviewUsers(auth), accessReviewRoles(auth), action, pd, planHash, time.Now()); ref != nil {
+				emitAuditEventDetail(r, auditProvider, pd.ID, "action.approve", "pending-action", id, AuditOutcomeDenied, strings.TrimSpace("acting_refusal="+ref.Code+" "+detail))
+				writeErrorEnvelope(w, ref.Status, ref.Code, ref.Message)
+				return
 			}
 			// W22-10: n-of-m. Record this human's approval before the CAS; only
 			// an approval that reaches n goes on to claim execution.
@@ -268,7 +294,11 @@ func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, cert
 				writeConflict(w, "action is not pending")
 				return
 			}
-			result, execErr := dispatchPendingAction(r.Context(), certProvider, keyStore, executors, action, pd)
+			execCtx := r.Context()
+			if isActingActionType(action.ActionType) {
+				execCtx = withApprovedPlanHash(execCtx, planHash)
+			}
+			result, execErr := dispatchPendingAction(execCtx, certProvider, keyStore, executors, action, pd)
 			if execErr != nil {
 				failResult, _ := json.Marshal(map[string]string{"error": execErr.Error()}) // static map: cannot fail
 				emitAuditEventDetail(r, auditProvider, pd.ID, "action.approve", "pending-action", id, AuditOutcomeFailure, detail)
@@ -298,6 +328,9 @@ func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, cert
 			}
 			emitAuditEventDetail(r, auditProvider, pd.ID, "action.approve", "pending-action", id, AuditOutcomeSuccess, detail)
 			w.Header().Set("Content-Type", "application/json")
+			if isActingActionType(action.ActionType) {
+				w.WriteHeader(http.StatusAccepted) // the run continues in the worker
+			}
 			_ = json.NewEncoder(w).Encode(struct {
 				Data struct {
 					Status string          `json:"status"`
@@ -312,6 +345,20 @@ func registerPendingActionHandlers(mux *http.ServeMux, auth *Authenticator, cert
 			writeBadRequest(w, "expected approve or reject")
 		}
 	})
+}
+
+// approveBody reads the optional approve body once: the delegator (W22-11)
+// and the plan hash an acting approval carries (W46-05).
+func approveBody(w http.ResponseWriter, r *http.Request) (onBehalfOf, planHash string) {
+	if r.Body == nil {
+		return "", ""
+	}
+	var body struct {
+		OnBehalfOf string `json:"on_behalf_of"`
+		PlanHash   string `json:"plan_hash"`
+	}
+	_ = json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<10)).Decode(&body) // absent/invalid body = no delegation, no hash
+	return strings.TrimSpace(body.OnBehalfOf), strings.TrimSpace(body.PlanHash)
 }
 
 // decideDetached records a decision after the action has already executed.

@@ -213,7 +213,7 @@ func validActionType(t string) bool {
 	case "revoke", "bulk_revoke", "issue", "renew", "rotate":
 		return true
 	}
-	return false
+	return actingTypeAccepted(t)
 }
 
 var errPendingActionTargetTenant = fmt.Errorf("action target is not in the action's tenant")

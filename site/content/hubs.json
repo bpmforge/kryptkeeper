@@ -306,6 +306,58 @@
       ]
     },
     {
+      "id": "whats-new-1-8",
+      "band": "setup",
+      "cover": {
+        "spec": "U-17"
+      },
+      "title": "What's new in 1.8",
+      "tagline": "Fix a cloud key or bucket from a finding, after a second person approves the exact plan.",
+      "intro": "Version 1.8 lets Kryptkeeper change two things in your cloud accounts, and nothing else. It can turn on automatic rotation for a key in AWS KMS, Azure Key Vault or Google Cloud KMS, and it can set the default encryption key of an S3 or Google Cloud Storage bucket for new writes. Before anything runs, a read-only dry run records the exact plan, its undo and a hash of both. A second person, never the proposer, approves that hash. The hub then runs the change, reads the result back and undoes it if the check fails. Acting is off on every install, tenant and source until someone turns it on, it uses a write credential that is separate from the read credential, and one environment variable stops it for the whole hub. It is labelled Preview: AWS has run only against AWS's emulator, and Azure and Google Cloud only against recorded responses, so no type has run on a real account yet. Rotating a key on demand is not included, because no provider can undo it, and Vault and OpenBao have no action in 1.8.",
+      "pending": "The Actions page screens are captured after the first run on a real cloud account is recorded; until then the operator guide and the write-policy pages are the public description. The image above is the approvals screen the plan goes through.",
+      "docs": [
+        {
+          "title": "Acting on a finding: operator guide",
+          "path": "docs/ops/ACTIONS.md"
+        },
+        {
+          "title": "Write policy for AWS",
+          "path": "docs/ops/actions/aws.md"
+        },
+        {
+          "title": "Write role for Azure Key Vault",
+          "path": "docs/ops/actions/azure.md"
+        },
+        {
+          "title": "Write roles for Google Cloud",
+          "path": "docs/ops/actions/google-cloud.md"
+        },
+        {
+          "title": "Roadmap",
+          "path": "docs/ROADMAP.md"
+        }
+      ],
+      "points": [
+        {
+          "title": "A second person signs the plan",
+          "text": "The dry run records the exact calls, the state now, the state expected and the undo. The approval carries the plan's hash, so what runs is what was read."
+        },
+        {
+          "title": "Checked, then undone if wrong",
+          "text": "After the change the hub reads the resource back with the read credential. A failed step or a failed check restores the earlier state on its own."
+        },
+        {
+          "title": "Off until you turn it on",
+          "text": "Off at install, per tenant and per source, with its own write credential and a kill switch in the hub's environment that beats every setting."
+        },
+        {
+          "title": "Two actions, both undoable",
+          "text": "Turn on key rotation, or set a bucket's default key for new writes. Nothing destroys a key or rewrites stored data, and one proposal changes one resource."
+        }
+      ],
+      "walkthroughs": []
+    },
+    {
       "id": "whats-new-1-7",
       "band": "setup",
       "cover": {

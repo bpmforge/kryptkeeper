@@ -93,6 +93,12 @@ export default function CryptoKeyDetail() {
       <Link to={CLOUD_KEYS_PATH} className="inline-block text-sm text-primary hover:underline">
         Back to Cloud Keys
       </Link>
+      <Link
+        to={`/actions?asset=${encodeURIComponent(id)}`}
+        className="ml-4 inline-block text-sm text-primary hover:underline"
+      >
+        Propose a fix
+      </Link>
 
       {detail.isLoading ? (
         <StateMessage title="Loading" message="Reading the key…" />

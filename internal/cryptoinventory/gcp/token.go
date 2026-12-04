@@ -34,9 +34,9 @@ type serviceAccountKey struct {
 // tokenEndpoint chooses where the signed assertion goes. A tenant wrote the
 // key file, so its token_uri is honoured only when it names a Google host;
 // anything else would turn the collector into a request relay.
-func (s *session) tokenEndpoint(fromKey string) string {
-	if s.opts.TokenURL != "" {
-		return s.opts.TokenURL
+func tokenEndpoint(override, fromKey string) string {
+	if override != "" {
+		return override
 	}
 	if u, err := url.Parse(fromKey); err == nil && u.Scheme == "https" && u.User == nil {
 		h := strings.ToLower(u.Hostname())
@@ -51,6 +51,19 @@ func (s *session) tokenEndpoint(fromKey string) string {
 // key's private_key. No text of the key file reaches an error.
 // https://developers.google.com/identity/protocols/oauth2/service-account#httprest
 func (s *session) mintToken(ctx context.Context, saJSON string, now time.Time) (string, error) {
+	return MintToken(ctx, s.http, s.opts.TokenURL, saJSON, cloudPlatformScope, now)
+}
+
+// CloudPlatformScope covers Cloud KMS and Cloud Storage, so the acting
+// executors use it for both.
+const CloudPlatformScope = cloudPlatformScope
+
+// MintToken signs an assertion with the service account key and exchanges it
+// at the token endpoint for a short-lived access token for scope. hc must be
+// the caller's egress-guarded client; tokenURL overrides the endpoint (tests
+// and the operator's stand-in), otherwise a Google host named in the key or
+// the public endpoint is used. No text of the key file reaches an error.
+func MintToken(ctx context.Context, hc *http.Client, tokenURL, saJSON, scope string, now time.Time) (string, error) {
 	var key serviceAccountKey
 	if err := json.Unmarshal([]byte(saJSON), &key); err != nil {
 		return "", classed(inv.ClassCredential, "service account JSON is not valid JSON")
@@ -70,11 +83,11 @@ func (s *session) mintToken(ctx context.Context, saJSON string, now time.Time) (
 	if !ok {
 		return "", classed(inv.ClassCredential, "service account private_key is not RSA")
 	}
-	endpoint := s.tokenEndpoint(key.TokenURI)
+	endpoint := tokenEndpoint(tokenURL, key.TokenURI)
 
 	hdr, _ := json.Marshal(map[string]string{"alg": "RS256", "typ": "JWT"})
 	claims, _ := json.Marshal(map[string]any{
-		"iss": key.ClientEmail, "scope": cloudPlatformScope, "aud": endpoint,
+		"iss": key.ClientEmail, "scope": scope, "aud": endpoint,
 		"iat": now.Unix(), "exp": now.Add(time.Hour).Unix(),
 	})
 	b64 := base64.RawURLEncoding
@@ -93,7 +106,7 @@ func (s *session) mintToken(ctx context.Context, saJSON string, now time.Time) (
 		return "", classed(inv.ClassCredential, "token endpoint is not a URL")
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	resp, err := s.http.Do(req)
+	resp, err := hc.Do(req)
 	if err != nil {
 		return "", &inv.ClassedError{Class: classify(err, inv.ClassCredential), Err: err}
 	}

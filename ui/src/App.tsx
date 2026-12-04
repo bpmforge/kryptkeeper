@@ -64,6 +64,7 @@ import MyRequests from "./pages/MyRequests";
 import Tenants from "./pages/Tenants";
 import Policies from "./pages/Policies";
 import Roles from "./pages/Roles";
+import Actions from "./pages/Actions";
 import CloudKeys from "./pages/CloudKeys";
 import CryptoKeyDetail from "./pages/CryptoKeyDetail";
 import DataEncryption from "./pages/DataEncryption";
@@ -378,6 +379,7 @@ function AppShell() {
             <Route path="/inventory/keys/:id" element={<CryptoKeyDetail />} />
             <Route path="/data-encryption" element={<DataEncryption />} />
             <Route path="/crypto-sources" element={<CryptoSources />} />
+            <Route path="/actions" element={<Actions />} />
             <Route path="/bluetooth" element={<Bluetooth />} />
             <Route path="/host-encryption" element={<HostEncryption />} />
             <Route path="/automation-accounts" element={<AutomationAccounts />} />

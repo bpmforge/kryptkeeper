@@ -24,6 +24,8 @@ import (
 	"kryptkeeper/internal/acme"
 	"kryptkeeper/internal/ca"
 	"kryptkeeper/internal/cmp"
+	"kryptkeeper/internal/cryptoact"
+	"kryptkeeper/internal/cryptoinventory"
 	kkdb "kryptkeeper/internal/db"
 	"kryptkeeper/internal/est"
 	"kryptkeeper/internal/keystore"
@@ -251,6 +253,12 @@ func newMatrixHarness(t *testing.T) (gate http.Handler, audit *matrixAudit, admi
 		WithTeamPolicyAdmin(auth, db, false, audit),
 		WithCodesignOIDC(nil, nil, &dbCodesignTrustStore{db: db, ph: sqlitePlaceholder}, actions, auth, audit),
 		WithTSA(nil, auth, audit, false),
+		WithActionRunsAPI(&ActionRunsAPI{Auth: auth, Runs: cryptoact.NewStore(db, false), Pending: actions, Audit: audit, Registry: cryptoact.NewRegistry()}),
+		WithActionProposals(&ActionProposalDeps{Auth: auth, Audit: audit, Registry: cryptoact.NewRegistry(), Settings: NewActionSettingsStore(db, false),
+			Pending: actions, Inventory: cryptoinventory.NewStore(db, false), Creds: &ActionWriteCredentials{Settings: NewActionSettingsStore(db, false), Creds: newFakeActionCreds()}}),
+		WithActionSettingsAPI(&ActionSettingsAPI{Auth: auth, Audit: audit, Settings: NewActionSettingsStore(db, false), Pending: actions,
+			Creds:   &ActionWriteCredentials{Settings: NewActionSettingsStore(db, false), Creds: newFakeActionCreds()},
+			Targets: &ActionTargetStore{Settings: NewActionSettingsStore(db, false)}}),
 		WithExtraHandlers(func(m *http.ServeMux) {
 			RegisterSCEPChallengeHandlers(m, auth, scep.NewDBChallengeStore(db, false), "matrix-ca", audit)
 			RegisterACMEEABHandlers(m, auth, acme.NewMemEABAdmin(), ACMEEABOptions{Passphrase: []byte("matrix-passphrase")}, audit)

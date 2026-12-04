@@ -104,10 +104,11 @@ func (j *ApprovalExpiryJob) RunOnce(ctx context.Context) (int, error) {
 		}
 		for _, a := range list {
 			created, perr := time.Parse(time.RFC3339, a.CreatedAt)
-			if perr != nil || !created.Before(cutoff) {
+			actionTTL := actingTTLFor(a.ActionType, ttl) // W46-05: acting proposals expire sooner
+			if perr != nil || !created.Before(now.Add(-actionTTL)) {
 				continue
 			}
-			result, _ := json.Marshal(map[string]any{"expired": true, "reason": "not approved within " + ttl.String()}) // static map: cannot fail
+			result, _ := json.Marshal(map[string]any{"expired": true, "reason": "not approved within " + actionTTL.String()}) // static map: cannot fail
 			// Only "rejected" is pending-guarded in Decide, so an approver
 			// who already claimed the row (executing) wins and we skip.
 			if derr := j.Actions.Decide(ctx, a.ID, "rejected", expirySweeper, result); derr != nil {
@@ -119,7 +120,7 @@ func (j *ApprovalExpiryJob) RunOnce(ctx context.Context) (int, error) {
 				tenant = DefaultTenant
 			}
 			j.record(ctx, "action.expire", "pending-action", a.ID, tenant,
-				fmt.Sprintf("proposer=%s type=%s ttl=%s", a.ProposedBy, a.ActionType, ttl),
+				fmt.Sprintf("proposer=%s type=%s ttl=%s", a.ProposedBy, a.ActionType, actionTTL),
 				ApprovalExpiredEvent{Kind: "pending_action", ID: a.ID, ActionType: a.ActionType, Proposer: a.ProposedBy, Tenant: tenant, ExpiredAt: now})
 		}
 	}

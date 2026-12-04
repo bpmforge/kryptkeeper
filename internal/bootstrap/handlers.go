@@ -260,7 +260,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	// W24-38: template migration; registers its approval executor, so it runs before the queue.
 	registerMigrationHandlers(cfg, mux, auth, templateProvider, newOutboundCredentialStoreFromEnv(), NewPendingActionStoreFromEnv(), auditProvider)
 	// v2.0: generalized approval queue for AI-proposed (and other) writes.
-	registerPendingActionHandlers(mux, auth, certificateProvider, NewPendingActionStoreFromEnv(), auditProvider, cfg.actionExecutors, keys)
+	registerPendingActionHandlersActing(mux, auth, certificateProvider, NewPendingActionStoreFromEnv(), auditProvider, cfg.actionExecutors, cfg.actingRegistry, keys)
 	// W20-20: community certificate delivery plugins.
 	registerDeliveryPluginHandlers(mux, auth, cfg.plugins, auditProvider)
 	// W38-11: install first-party plugins from the signed catalogue.

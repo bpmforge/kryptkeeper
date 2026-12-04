@@ -232,6 +232,7 @@ func TestWriteRoutesUseTheVocabulary(t *testing.T) {
 // each handler), so they need no rule. A route on neither list fails the
 // coverage test below: decide it, then put it on one.
 var readOnlyAPIRoutes = map[string]bool{
+	"/api/v1/actions/suggestions": true, "/api/v1/actions/runs": true, "/api/v1/actions/runs/x": true, // W46-10: GET only; the undo POST has its own rule
 	"/api/v1/agents": true, "/api/v1/code/repositories": true, "/api/v1/code/repositories/x": true, "/api/v1/crypto/assets": true, "/api/v1/crypto/assets/x": true, "/api/v1/crypto/findings": true, "/api/v1/crypto/summary": true, "/api/v1/audit": true, "/api/v1/trust-bundles/x": true,
 	"/api/v1/audit/export":                  true,
 	"/api/v1/audit/transparency/checkpoint": true, "/api/v1/audit/transparency/consistency": true,

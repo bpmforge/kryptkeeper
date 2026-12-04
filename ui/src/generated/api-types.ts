@@ -4957,6 +4957,252 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/actions/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List action runs of the caller's tenant (preview)
+         * @description Newest first. Needs key.manage or report.read. A run shows the plan the
+         *     approver approved, step records with error classes, the verify result
+         *     (field names only) and the undo record; it never holds a credential or a
+         *     provider's own message. The list omits each run's plan.
+         */
+        get: operations["listActionRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One action run with its plan (preview) */
+        get: operations["getActionRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/runs/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose the undo of a done run (preview)
+         * @description D-383: after a run is done, undo is a new proposal that needs its own
+         *     approval; nothing executes here. The proposal has the run's own action
+         *     type and the inverted plan (the undo steps become the steps; before and
+         *     after swap). Approve it at POST /pending-actions/{id}/approve with the
+         *     plan_hash answered here. Allowed only while the run is done, inside the
+         *     rollback grace period (actions.rollback_grace_hours, default 24) and
+         *     while acting is enabled for the source. Needs action.propose; the
+         *     mcp-agent role cannot propose an undo.
+         */
+        post: operations["proposeActionRunUndo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggested fixes for an inventory asset (preview)
+         * @description Which acting types a current finding suggests for the asset. Needs
+         *     action.propose, key.manage or report.read. Read-only; nothing is planned.
+         */
+        get: operations["listActionSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan an action without proposing it (preview)
+         * @description Runs the registered action's read-only Plan for one inventory asset and
+         *     returns the plan and its hash. The hub derives the source and resource
+         *     from its own inventory; the plan is never taken from the client. Needs
+         *     action.propose. Refused with not_enabled (409) while the kill switch, the
+         *     tenant switch, the source switch or the write credential is missing.
+         */
+        post: operations["dryRunAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose an action from a finding (preview)
+         * @description A dry run plus a pending action. Nothing executes: a second person approves
+         *     it at POST /pending-actions/{id}/approve with the plan hash. Capped per
+         *     source (open proposals, runs a day, one open proposal or run per resource);
+         *     a cap answers 429. Needs action.propose.
+         */
+        post: operations["proposeAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/test-write-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test what a source's write credential can do (preview)
+         * @description Compares the policy attached to the write identity with the published
+         *     narrowest policy. Never performs a write, and never returns a credential.
+         *     Answers cannot_tell when the policy cannot be read. Needs key.manage.
+         */
+        post: operations["testActionWriteAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Acting settings of the caller's tenant (preview)
+         * @description The tenant switch, whether the hub-wide kill switch is set, every source
+         *     of the tenant with its switch and write credential reference, and the
+         *     blast radius limits. A write credential appears only as the id of a stored
+         *     credential. Needs key.manage or report.read.
+         */
+        get: operations["getActionSettings"];
+        /**
+         * Change the tenant's acting switch (preview)
+         * @description Administrator only. tenant_enabled false switches the tenant off at once.
+         *     tenant_enabled true does not switch anything on: it files a pending action
+         *     of type actions.enable (answered 202 with pending_action_id) that a second
+         *     person approves in the normal queue (no self-approval, approver role,
+         *     quorum policy); the approval switches the tenant on and records the
+         *     approval id. Refused under the kill switch. sources[] applies source
+         *     changes like PUT /actions/sources/{id}. Limits are changed through
+         *     PUT /config/{key}, not here.
+         */
+        put: operations["updateActionSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change the tenant's acting switch (same as PUT) */
+        patch: operations["patchActionSettings"];
+        trace?: never;
+    };
+    "/actions/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One source's acting state (preview) */
+        get: operations["getActionSource"];
+        /**
+         * Switch a source, set its default-encryption key and rotation period (preview)
+         * @description Needs key.manage. enabled true needs an attached write credential and is
+         *     refused under the kill switch; enabled false is always allowed.
+         *     default_key_ref is the customer-managed key crypto.default_encryption.set
+         *     points a bucket at (an AWS KMS key or alias ARN, or a Cloud KMS key
+         *     resource name; empty clears it). rotation_period_days is the period
+         *     crypto.key.enable_rotation sets (AWS 90 to 2560; 0 clears it).
+         */
+        put: operations["updateActionSource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/actions/sources/{id}/write-credential": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Attach a stored credential as the source's write credential (preview)
+         * @description By reference: the body names an existing stored credential of the same
+         *     tenant. The reference must differ from the source's read credential. The
+         *     credential value is never accepted or returned. Needs key.manage. Refused
+         *     under the kill switch.
+         */
+        put: operations["attachActionWriteCredential"];
+        post?: never;
+        /**
+         * Detach the source's write credential and switch the source off (preview)
+         * @description Always allowed, also under the kill switch. A run already in flight can no
+         *     longer roll back once its credential is detached.
+         */
+        delete: operations["detachActionWriteCredential"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/code/scans": {
         parameters: {
             query?: never;
@@ -6444,6 +6690,169 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One finished step. error_class is a short code, never a provider message. */
+        ActionRunStep: {
+            /** @enum {string} */
+            phase?: "execute" | "undo";
+            n?: number;
+            /** @enum {string} */
+            state?: "ok" | "failed";
+            error_class?: string;
+            /** Format: date-time */
+            at?: string;
+        };
+        ActionRunPlanStep: {
+            n?: number;
+            call?: string;
+            target?: string;
+            params?: {
+                [key: string]: string;
+            };
+            precondition?: {
+                [key: string]: string;
+            };
+            expect?: {
+                [key: string]: string;
+            };
+        };
+        /** @description The frozen plan the approver approved. Identifiers and short state strings only. */
+        ActionRunPlan: {
+            action_type?: string;
+            /** @enum {string} */
+            class?: "A" | "B";
+            resource?: {
+                source_id?: string;
+                kind?: string;
+                id?: string;
+            };
+            before?: {
+                [key: string]: string;
+            };
+            after?: {
+                [key: string]: string;
+            };
+            steps?: components["schemas"]["ActionRunPlanStep"][];
+            undo?: components["schemas"]["ActionRunPlanStep"][];
+            retain_until?: string;
+            /** Format: date-time */
+            planned_at?: string;
+        };
+        ActionRun: {
+            id?: string;
+            /** @enum {string} */
+            state?: "approved" | "running" | "verifying" | "done" | "rolling_back" | "rolled_back" | "needs_attention" | "precondition_failed" | "cancelled";
+            action_type?: string;
+            /** @enum {string} */
+            class?: "A" | "B";
+            resource?: {
+                source_id?: string;
+                kind?: string;
+                id?: string;
+            };
+            approval_id?: string;
+            plan_hash?: string;
+            plan?: components["schemas"]["ActionRunPlan"];
+            steps?: components["schemas"]["ActionRunStep"][];
+            verify?: {
+                ok?: boolean;
+                /** @description Field names only */
+                mismatches?: string[];
+            };
+            undo?: components["schemas"]["ActionRunStep"][];
+            error_class?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            /** @description True while the run is done */
+            can_undo?: boolean;
+            /** Format: date-time */
+            undoable_until?: string;
+        };
+        ActionSuggestion: {
+            type?: string;
+            asset_id?: string;
+            source_id?: string;
+            resource_id?: string;
+            finding_code?: string;
+            rationale?: string;
+        };
+        ActionProposalRequest: {
+            asset_id: string;
+            /** @enum {string} */
+            action_type: "crypto.key.enable_rotation" | "crypto.default_encryption.set";
+            rationale?: string;
+        };
+        ActionPlanView: {
+            plan?: components["schemas"]["ActionRunPlan"];
+            plan_hash?: string;
+            /** @description A blocking note the approver must accept */
+            warning?: string;
+            suggested?: boolean;
+            finding_code?: string;
+        };
+        ActionProposalResult: {
+            id?: string;
+            status?: string;
+            action_type?: string;
+            proposed_by?: string;
+            rationale?: string;
+            /** Format: date-time */
+            created_at?: string;
+            plan_view?: components["schemas"]["ActionPlanView"];
+        };
+        WriteAccessResult: {
+            /** @enum {string} */
+            state?: "matches" | "wider" | "cannot_tell";
+            /** @description Permission names beyond the published policy */
+            extra?: string[];
+            /** @description Published permissions the identity lacks */
+            missing?: string[];
+            reason?: string;
+        };
+        ActionSourceSetting: {
+            source_id?: string;
+            name?: string;
+            provider?: string;
+            enabled?: boolean;
+            /** @description The id of the stored credential; never its value */
+            write_credential_ref?: string;
+            default_key_ref?: string;
+            rotation_period_days?: number;
+        };
+        ActionLimits: {
+            max_open_per_source?: number;
+            max_runs_per_day_per_source?: number;
+            observation_window_days?: number;
+            rollback_grace_hours?: number;
+        };
+        ActionSettings: {
+            tenant_enabled?: boolean;
+            /** @description True while KRYPTKEEPER_ACTIONS_DISABLED is set on the hub */
+            kill_switch?: boolean;
+            sources?: components["schemas"]["ActionSourceSetting"][];
+            limits?: components["schemas"]["ActionLimits"];
+            /** @description The open actions.enable proposal of this tenant */
+            pending_enable_id?: string;
+        };
+        ActionSettingsPatch: {
+            tenant_enabled?: boolean;
+            sources?: {
+                source_id: string;
+                enabled?: boolean;
+                /** @description Empty detaches */
+                write_credential_ref?: string;
+                default_key_ref?: string;
+                rotation_period_days?: number;
+            }[];
+        };
+        ActionSettingsResult: {
+            settings?: components["schemas"]["ActionSettings"];
+            /** @description Set when enabling was filed for a second approver */
+            pending_action_id?: string;
+        };
         /** @description Everything about a source that is not secret. */
         CredentialSourceConfig: {
             /** @description vault_kv2: the Vault or OpenBao address. */
@@ -22698,6 +23107,691 @@ export interface operations {
             };
             /** @description A refresh of this source is already running */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listActionRuns: {
+        parameters: {
+            query?: {
+                state?: "approved" | "running" | "verifying" | "done" | "rolling_back" | "rolled_back" | "needs_attention" | "precondition_failed" | "cancelled";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Runs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionRun"][];
+                    };
+                };
+            };
+            /** @description A parameter is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description key.manage or report.read is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getActionRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionRun"];
+                    };
+                };
+            };
+            /** @description key.manage or report.read is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    proposeActionRunUndo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The undo proposal is waiting for approval */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            run_id?: string;
+                            pending_action_id?: string;
+                            plan_hash?: string;
+                        };
+                    };
+                };
+            };
+            /** @description action.propose is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The run is not done */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listActionSuggestions: {
+        parameters: {
+            query: {
+                asset_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Suggestions, possibly empty */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSuggestion"][];
+                    };
+                };
+            };
+            /** @description asset_id is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The role cannot propose or read the key inventory */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dryRunAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description The plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionPlanView"];
+                    };
+                };
+            };
+            /** @description The body is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The role cannot propose an action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    proposeAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description The proposal is waiting for approval */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionProposalResult"];
+                    };
+                };
+            };
+            /** @description The body is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The role cannot propose an action */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description not_enabled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A per-source cap of the blast radius limits is reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    testActionWriteAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    source_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The comparison */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["WriteAccessResult"];
+                    };
+                };
+            };
+            /** @description source_id is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description key.manage is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The source's write credential is not valid */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getActionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSettings"];
+                    };
+                };
+            };
+            /** @description key.manage or report.read is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateActionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSettingsResult"];
+                    };
+                };
+            };
+            /** @description Enabling was filed for a second approver */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSettingsResult"];
+                    };
+                };
+            };
+            /** @description The body is invalid or asks for nothing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A named source was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The kill switch is set */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    patchActionSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActionSettingsPatch"];
+            };
+        };
+        responses: {
+            /** @description Applied */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSettingsResult"];
+                    };
+                };
+            };
+            /** @description Enabling was filed for a second approver */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The body is invalid or asks for nothing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The kill switch is set */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getActionSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSourceSetting"];
+                    };
+                };
+            };
+            /** @description key.manage or report.read is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateActionSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled?: boolean;
+                    default_key_ref?: string;
+                    rotation_period_days?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description The source after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSourceSetting"];
+                    };
+                };
+            };
+            /** @description The body is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description key.manage is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The kill switch is set */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    attachActionWriteCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    write_credential_ref: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The source after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSourceSetting"];
+                    };
+                };
+            };
+            /** @description write_credential_ref is missing */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description key.manage is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown reference */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    detachActionWriteCredential: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The source after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["ActionSourceSetting"];
+                    };
+                };
+            };
+            /** @description key.manage is required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

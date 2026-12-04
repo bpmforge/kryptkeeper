@@ -227,6 +227,12 @@ export const navSections: NavSection[] = [
         icon: HardDrive,
         permission: canReadKeyInventory,
       },
+      {
+        to: "/actions",
+        label: "Actions",
+        icon: Wrench,
+        permission: canReadKeyInventory,
+      },
     ],
   },
   {
