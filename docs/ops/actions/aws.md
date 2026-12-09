@@ -1,6 +1,6 @@
 # Acting on AWS: the write policy (preview)
 
-Part of the [operator guide](../ACTIONS.md). AWS has been run against AWS's own emulator only. The calls follow the AWS
+Part of the [operator guide](../ACTIONS.md). AWS has been run against AWS's own emulator only (25 of 25 live checks on 2026-12-05, recorded in `docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md`; the emulator does not enforce IAM or key policies). The calls follow the AWS
 API reference as read on 2026-12-03 and have not run on a real account, so this type stays Preview.
 
 ## What 1.8 does on AWS

@@ -122,6 +122,13 @@ func (r *providerRouter) PreviewFor(ctx context.Context, tenant, sourceID string
 	return ok && p.Preview(), nil
 }
 
+// PreviewPlan is PreviewFor for cryptoact.IsPreview; a source that does not
+// route has no executor to label.
+func (r *providerRouter) PreviewPlan(ctx context.Context, tenant string, p cryptoact.Plan) bool {
+	preview, err := r.PreviewFor(ctx, tenant, p.Resource.SourceID)
+	return err == nil && preview
+}
+
 // actionPreview looks up the routed type in reg and reports its Preview label
 // for one source. A type or source that does not route is an error.
 func actionPreview(ctx context.Context, reg *cryptoact.Registry, actionType, tenant, sourceID string) (bool, error) {

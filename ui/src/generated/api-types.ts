@@ -4877,6 +4877,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/access/stepdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Standing super-admin accounts and step-down progress per host (preview)
+         * @description W47-08, D-341, D-357. Lists the accounts that hold root or unrestricted sudo outside a bootstrap window, each host that has been stepped down to a narrow account with its observation state (`observing`, `verified`, `switched_back`, `reference_moved`, `retired`, `privileged_expired_unverified`), the hosts of a standing super-admin that have not been stepped down (`not_stepped_down`), and the retired credentials whose source account nobody has confirmed disabled (`account.bootstrap_not_disabled` stays open until the administrator confirms it; Kryptkeeper never disables an account at its source). Needs `report.read` and `credential.list`. Audited `access.stepdown.report`. Reads stored facts only; it contacts no host.
+         */
+        get: operations["getStepdownReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/crypto/policy": {
         parameters: {
             query?: never;
@@ -6770,6 +6790,8 @@ export interface components {
             can_undo?: boolean;
             /** Format: date-time */
             undoable_until?: string;
+            /** @description The executor of this run is Preview: it has not run against a real system of its kind */
+            preview?: boolean;
         };
         ActionSuggestion: {
             type?: string;
@@ -6779,10 +6801,17 @@ export interface components {
             finding_code?: string;
             rationale?: string;
         };
+        /**
+         * @description The two cloud types (crypto.key.enable_rotation, crypto.default_encryption.set)
+         *     take asset_id. The three host and credential types (access.stepdown.apply,
+         *     access.credential.rotate, access.credential.retire) take resource_id, the
+         *     managed target id or the stored credential id. Giving the other one is a 400.
+         */
         ActionProposalRequest: {
-            asset_id: string;
+            asset_id?: string;
+            resource_id?: string;
             /** @enum {string} */
-            action_type: "crypto.key.enable_rotation" | "crypto.default_encryption.set";
+            action_type: "crypto.key.enable_rotation" | "crypto.default_encryption.set" | "access.stepdown.apply" | "access.credential.rotate" | "access.credential.retire";
             rationale?: string;
         };
         ActionPlanView: {
@@ -6792,6 +6821,8 @@ export interface components {
             warning?: string;
             suggested?: boolean;
             finding_code?: string;
+            /** @description The executor that would run this plan is Preview */
+            preview?: boolean;
         };
         ActionProposalResult: {
             id?: string;
@@ -8650,6 +8681,52 @@ export interface components {
                 findings: string[];
             }[];
             summary: components["schemas"]["PrivilegePlanSummary"];
+        };
+        StepdownReport: {
+            /** Format: date-time */
+            generated_at: string;
+            /** @description False when the step-down observation source is not wired; hosts then list only the not-stepped-down ones. */
+            observation_available: boolean;
+            standing_super_admin: {
+                credential_id: string;
+                name: string;
+                bootstrap_state?: string;
+                /** @enum {string} */
+                top_privilege_class: "root" | "sudo_all";
+                /** @description Target ids where the account holds root or unrestricted sudo. */
+                hosts: string[];
+            }[];
+            hosts: {
+                target_id: string;
+                target_name?: string;
+                /** @enum {string} */
+                state: "not_stepped_down" | "observing" | "verified" | "switched_back" | "reference_moved" | "retired" | "privileged_expired_unverified";
+                account?: string;
+                privileged_credential_id?: string;
+                narrow_credential_id?: string;
+                /** Format: date-time */
+                switched_at?: string;
+                /** Format: date-time */
+                observation_ends?: string;
+                /** @description An observing host whose window passed with no renewal or deployment; its first one still counts */
+                awaiting_first_use?: boolean;
+                privilege_class?: string;
+            }[];
+            awaiting_source_disable: {
+                credential_id: string;
+                name: string;
+                /** @enum {string} */
+                bootstrap_state: "expired" | "retired";
+            }[];
+            summary: {
+                standing_super_admin_accounts: number;
+                hosts_stepped_down: number;
+                hosts_observing: number;
+                hosts_verified: number;
+                hosts_switched_back: number;
+                hosts_retired: number;
+                awaiting_source_disable: number;
+            };
         };
         PrivilegePlanRecord: {
             id: string;
@@ -22799,6 +22876,49 @@ export interface operations {
                 content?: never;
             };
             /** @description Privilege plans unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStepdownReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["StepdownReport"];
+                    };
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requires report.read and credential.list */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access data unavailable */
             503: {
                 headers: {
                     [name: string]: unknown;

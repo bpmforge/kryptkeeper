@@ -311,3 +311,28 @@ func TestRunsAPIRollbackStillNeedsAttachedValidCredential(t *testing.T) {
 		t.Fatal("rollback mark wrong")
 	}
 }
+
+type runsAPIPreview struct{ runsAPIActing }
+
+func (runsAPIPreview) Preview() bool { return true }
+
+func TestRunsAPIShowsThePreviewLabel(t *testing.T) {
+	e := newRunsAPIEnv(t)
+	run := e.run("acme", "k1")
+	for _, want := range []bool{false, true} {
+		reg := cryptoact.NewRegistry()
+		var a cryptoact.Action = runsAPIActing{fakeActing{ActionKeyEnableRotation}}
+		if want {
+			a = runsAPIPreview{runsAPIActing{fakeActing{ActionKeyEnableRotation}}}
+		}
+		if err := reg.Register(a); err != nil {
+			t.Fatal(err)
+		}
+		e.api.Registry = reg
+		for _, detail := range []bool{false, true} {
+			if got := e.api.view(context.Background(), run, detail).Preview; got != want {
+				t.Fatalf("detail=%v: preview = %v, want %v", detail, got, want)
+			}
+		}
+	}
+}

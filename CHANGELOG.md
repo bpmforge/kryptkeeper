@@ -8,6 +8,26 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-08
+
+Release notes: [docs/release/RELEASE_NOTES_v1.9.0.md](docs/release/RELEASE_NOTES_v1.9.0.md).
+
+### Added
+
+- Step down a Linux host to a narrow account (`access.stepdown.apply`, preview): create the account, test a renewal with it, switch, observe the first real use, switch back on failure. The privileged credential can be retired by `access.credential.retire` once a real renewal or deployment has verified the narrow account.
+- Rotate stored credentials (`access.credential.rotate`): SSH key and Linux password (preview), Vault or OpenBao AppRole secret id, with a scheduler that only proposes. New package `credversions` keeps the current and previous version of each stored secret.
+- Class B actions in the approval queue and proposal API with `resource_id`, a host and credential gate (tenant switch, kill switch, Blocked target, daily cap, one run per resource and its overlaps), and undo of a done class B run as a new proposal where the action defines one.
+- Audit rows for failed steps and verify results of these runs, and SIEM severity `critical` for runs that need attention, failed verification and a step-down switched back.
+- Operator guide section 13 and the AppRole policy page.
+
+### Changed
+
+- The first renewal or deployment result for a stepped-down target decides its observation, however late it comes. After `actions.observation_window_days` an unused host is reported as awaiting first use.
+
+### Known limits
+
+- Step-down, retire, and SSH key and password rotation have run on containers, not on Linux virtual machines (Preview register). See `docs/ROADMAP.md`.
+
 ## [1.8.0] - 2026-12-04
 
 Release notes: [docs/release/RELEASE_NOTES_v1.8.0.md](docs/release/RELEASE_NOTES_v1.8.0.md).

@@ -4,6 +4,7 @@ import { Badge } from "../components/ui";
 import {
   CLASS_LABELS,
   actionTypeLabel,
+  isPreviewAction,
   isPreviewProvider,
   planWarning,
   type ActionPlanStep,
@@ -90,7 +91,9 @@ export function PlanView({
   const keys = Array.from(
     new Set([...Object.keys(plan.before ?? {}), ...Object.keys(plan.after ?? {})]),
   ).sort();
-  const preview = isPreviewProvider(provider, plan.resource?.kind);
+  const preview =
+    isPreviewProvider(provider, plan.resource?.kind) ||
+    isPreviewAction(plan.action_type, plan.before?.kind);
   return (
     <section aria-labelledby={`${id}-h`} className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">

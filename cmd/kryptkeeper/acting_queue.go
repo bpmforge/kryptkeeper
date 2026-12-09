@@ -25,6 +25,9 @@ type actingDeps struct {
 	Audit      bootstrap.AuditProvider
 	Config     bootstrap.ConfigStore
 	Pending    bootstrap.PendingActionStore
+	// Gate re-checks the tenant switch, the kill switch and Blocked before each
+	// forward step of a host or credential run. Built by actingQueueOptions.
+	Gate *bootstrap.HostGate
 	// Leader, when set, restricts the run worker to the HA lease holder.
 	Leader func(ctx context.Context, name string, lease time.Duration) (bool, error)
 }
@@ -62,10 +65,30 @@ func actingQueueOptions(d actingDeps) (bootstrap.ServerOption, func()) {
 		logging.Warnf("acting disabled: registering executors failed (%v)", err)
 		return nil, noop
 	}
+	// The host and credential types (step-down, rotation, retire) have no
+	// crypto source: their gate is the tenant switch, the kill switch, the
+	// resource's own checks and its caps. Without the stores it reads from, the
+	// gate refuses them all.
+	hosts := &bootstrap.HostGate{Settings: creds.Write.Settings, Config: d.Config}
+	if res := bootstrap.NewManagedHostResourcesFromEnv(); res != nil {
+		hosts.Resources = res
+	}
+	d.Gate = hosts
+	stopRotate, err := registerCredRotate(reg, d)
+	if err != nil {
+		logging.Warnf("credential rotation disabled: registering the action failed (%v)", err)
+		stopRotate = noop
+	}
 	runs := cryptoact.NewStore(d.DB, d.IsPostgres)
+	stopStepdown, err := registerStepdown(reg, d, runs)
+	if err != nil {
+		logging.Warnf("step-down disabled: registering the actions failed (%v)", err)
+		stopStepdown = noop
+	}
 	api := &bootstrap.ActionRunsAPI{
 		Auth: d.Auth, Roles: d.Roles, Runs: runs, Registry: reg, Pending: d.Pending, Audit: d.Audit,
 		Gate:  creds.Gate,
+		Hosts: hosts,
 		Grace: bootstrap.ActionRollbackGrace(d.Config),
 	}
 	creds.Targets.Config = d.Config // per-source default-encryption key and rotation period
@@ -78,7 +101,7 @@ func actingQueueOptions(d actingDeps) (bootstrap.ServerOption, func()) {
 		bootstrap.WithActionRunsAPI(api),
 		bootstrap.WithActionProposals(&bootstrap.ActionProposalDeps{
 			Auth: d.Auth, Roles: d.Roles, Audit: d.Audit, Registry: reg, Settings: creds.Write.Settings,
-			Pending: d.Pending, Inventory: creds.Sources, Config: d.Config, Creds: creds.Write,
+			Pending: d.Pending, Inventory: creds.Sources, Config: d.Config, Creds: creds.Write, Hosts: hosts,
 		}),
 		bootstrap.WithActionSettingsAPI(&bootstrap.ActionSettingsAPI{
 			Auth: d.Auth, Roles: d.Roles, Audit: d.Audit, Settings: creds.Write.Settings, Creds: creds.Write,
@@ -87,7 +110,7 @@ func actingQueueOptions(d actingDeps) (bootstrap.ServerOption, func()) {
 	}
 	if !killed {
 		q := &bootstrap.ActingQueue{Registry: reg, Runs: runs, Freshness: cryptoact.DefaultFreshness,
-			Settings: creds.Write.Settings, Config: d.Config}
+			Settings: creds.Write.Settings, Hosts: hosts, Config: d.Config}
 		opts = append(opts, q.ServerOptions()...)
 	}
 
@@ -112,7 +135,7 @@ func actingQueueOptions(d actingDeps) (bootstrap.ServerOption, func()) {
 	done := make(chan struct{})
 	go func() { defer close(done); runner.Run(ctx) }()
 	var once sync.Once
-	stop := func() { once.Do(func() { cancel(); <-done }) }
+	stop := func() { once.Do(func() { cancel(); <-done; stopRotate(); stopStepdown() }) }
 
 	return func(c *bootstrap.ServerConfig) {
 		for _, o := range opts {

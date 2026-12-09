@@ -414,6 +414,7 @@ func TestActionsOnTheEmulator(t *testing.T) {
 	mark = px.mark()
 	propV1 := h.propose("alice", aV1, typRot)
 	runV1 := e.approveToRun("bob", propV1)
+	bentV1 := px.lied() // read before setLie resets the counter
 	px.setLie("", nil)
 	rotOn, _ = est.rotation(t, est.keyV1)
 	n, ops = px.writesSince(mark, keyID(est.keyV1))
@@ -422,8 +423,8 @@ func TestActionsOnTheEmulator(t *testing.T) {
 		mm = runV1.Verify.Mismatches
 	}
 	results.check("D01", runV1.State == "rolled_back" && runV1.ErrorClass == "verify_failed" && runV1.Verify != nil && !runV1.Verify.OK && !rotOn && slices.Equal(ops, []string{"EnableKeyRotation", "DisableKeyRotation"}),
-		fmt.Sprintf("the harness bent %d verify reads to say disabled while the key really was on; %s; mismatches %v; writes %v; key is off", px.lied(), runV1, mm, ops),
-		fmt.Sprintf("%s; mismatches %v; key_on=%v writes=%v lied=%d (the emulator may not return a next rotation date or a period)", runV1, mm, rotOn, ops, px.lied()))
+		fmt.Sprintf("the harness bent %d verify reads to say disabled while the key really was on; %s; mismatches %v; writes %v; key is off", bentV1, runV1, mm, ops),
+		fmt.Sprintf("%s; mismatches %v; key_on=%v writes=%v lied=%d (the emulator may not return a next rotation date or a period)", runV1, mm, rotOn, ops, bentV1))
 
 	// ---- D02: a second client puts the old default back before verify ----
 	hooked := false

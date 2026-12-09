@@ -461,6 +461,7 @@ components:
         finished_at: { type: string, format: date-time }
         can_undo: { type: boolean, description: True while the run is done, inside the grace period and of a class that can be inverted }
         undoable_until: { type: string, format: date-time }
+        preview: { type: boolean, description: "The executor of this run is Preview: it has not run against a real system of its kind" }
     ActionSuggestion:
       type: object
       properties:
@@ -472,10 +473,18 @@ components:
         rationale: { type: string }
     ActionProposalRequest:
       type: object
-      required: [asset_id, action_type]
+      required: [action_type]
+      description: |
+        The two cloud types (crypto.key.enable_rotation, crypto.default_encryption.set)
+        take asset_id. The three host and credential types (access.stepdown.apply,
+        access.credential.rotate, access.credential.retire) take resource_id, the
+        managed target id or the stored credential id. Giving the other one is a 400.
       properties:
         asset_id: { type: string }
-        action_type: { type: string, enum: [crypto.key.enable_rotation, crypto.default_encryption.set] }
+        resource_id: { type: string }
+        action_type:
+          type: string
+          enum: [crypto.key.enable_rotation, crypto.default_encryption.set, access.stepdown.apply, access.credential.rotate, access.credential.retire]
         rationale: { type: string, maxLength: 500 }
     ActionPlanView:
       type: object
@@ -485,6 +494,7 @@ components:
         warning: { type: string, description: A blocking note the approver must accept }
         suggested: { type: boolean }
         finding_code: { type: string }
+        preview: { type: boolean, description: The executor that would run this plan is Preview }
     ActionProposalResult:
       type: object
       properties:

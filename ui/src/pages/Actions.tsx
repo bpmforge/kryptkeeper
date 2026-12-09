@@ -11,6 +11,7 @@ import {
   actionTypeLabel,
   actionsApi,
   isActingType,
+  isPreviewAction,
   isPreviewProvider,
   pendingPlan,
   planWarning,
@@ -143,7 +144,7 @@ function PendingRow({
     <li className="space-y-3 rounded-xl border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{actionTypeLabel(action.action_type)}</span>
-        {isPreviewProvider(provider) ? <PreviewBadge /> : null}
+        {isPreviewProvider(provider) || isPreviewAction(action.action_type, plan?.before?.kind) ? <PreviewBadge /> : null}
         <span className="text-xs text-muted-foreground">
           proposed by {action.proposed_by} on {formatDateTime(action.created_at)}
         </span>
@@ -355,7 +356,7 @@ export default function Actions() {
                   <td className="py-2 pr-4">{actionTypeLabel(r.action_type)}</td>
                   <td className="py-2 pr-4 font-mono text-xs break-all">
                     {r.resource?.kind} {r.resource?.id}{" "}
-                    {isPreviewProvider(providers.get(r.resource?.source_id ?? ""), r.resource?.kind) ? <PreviewBadge /> : null}
+                    {r.preview || isPreviewProvider(providers.get(r.resource?.source_id ?? ""), r.resource?.kind) ? <PreviewBadge /> : null}
                   </td>
                   <td className="py-2 pr-4">
                     <Badge tone={stateTone(r.state)}>{stateLabel(r.state)}</Badge>

@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"kryptkeeper/internal/credrotate"
+	"kryptkeeper/internal/credversions"
 	"kryptkeeper/internal/cryptoact"
 	actaws "kryptkeeper/internal/cryptoact/aws"
 	actazure "kryptkeeper/internal/cryptoact/azure"
@@ -23,6 +25,7 @@ import (
 	"kryptkeeper/internal/cryptoinventory"
 	"kryptkeeper/internal/cryptopolicy"
 	"kryptkeeper/internal/logging"
+	"kryptkeeper/internal/stepdown"
 )
 
 // W46-04 (D-379, D-380, D-384): propose a fix from a finding. A request names
@@ -66,6 +69,9 @@ type ActionProposalDeps struct {
 	// provider probes (W46-06..08) plug into; nil answers cannot_tell.
 	Creds *ActionWriteCredentials
 	Probe WriteAccessProbe
+	// Hosts is the gate of the 1.9 host and credential types (step-down,
+	// rotation, retire). Without it they answer 503.
+	Hosts *HostGate
 	Now   func() time.Time
 }
 
@@ -74,6 +80,16 @@ func (d *ActionProposalDeps) now() time.Time {
 		return d.Now()
 	}
 	return time.Now()
+}
+
+// ref is the identifier the input names for its type, and whether the input
+// is shaped for the type (a cloud type takes asset_id, a host or credential
+// type takes resource_id, never both).
+func (in ActionProposalInput) ref() (string, bool) {
+	if hostActingType(in.ActionType) {
+		return in.ResourceID, in.AssetID == ""
+	}
+	return in.AssetID, in.ResourceID == ""
 }
 
 func (d *ActionProposalDeps) ready() bool {
@@ -113,6 +129,8 @@ type ActionPlanView struct {
 	// Suggested says a finding currently suggests this fix.
 	Suggested   bool   `json:"suggested"`
 	FindingCode string `json:"finding_code,omitempty"`
+	// Preview says the executor that would run this plan is Preview.
+	Preview bool `json:"preview"`
 }
 
 // ActionProposalResult is what a created proposal returns.
@@ -130,7 +148,12 @@ type ActionProposalResult struct {
 // or actingSystemProposer for a scheduled proposal (which holds no approver
 // role).
 type ActionProposalInput struct {
-	AssetID    string `json:"asset_id"`
+	// AssetID names the inventory asset of a cloud type. ResourceID names the
+	// managed target (access.stepdown.apply) or the stored credential
+	// (access.credential.rotate and .retire) of a host or credential type.
+	// Exactly one is set, by the type.
+	AssetID    string `json:"asset_id,omitempty"`
+	ResourceID string `json:"resource_id,omitempty"`
 	ActionType string `json:"action_type"`
 	Rationale  string `json:"rationale,omitempty"`
 	Proposer   string `json:"-"`
@@ -141,6 +164,11 @@ type actionTarget struct {
 	source     ActionSourceState
 	tenant     string
 	resourceID string
+	// sourceID is the plan's source: the asset's source for a cloud type, the
+	// resource itself for a host or credential type.
+	sourceID string
+	// host is set for a host or credential type, which has no asset or source.
+	host       bool
 	suggestion *cryptoinventory.SuggestedAction
 }
 
@@ -150,7 +178,10 @@ type actionTarget struct {
 func (d *ActionProposalDeps) resolveTarget(ctx context.Context, scope cryptoinventory.Scope, assetID, actionType string) (actionTarget, *actionProposalError) {
 	var t actionTarget
 	if !actingTypeAccepted(actionType) {
-		return t, apErr(http.StatusBadRequest, "bad_request", "action_type must be "+strings.Join(actingTypes18, " or "))
+		return t, apErr(http.StatusBadRequest, "bad_request", "action_type must be one of "+strings.Join(actingTypes18, ", "))
+	}
+	if hostActingType(actionType) {
+		return d.resolveHostTarget(ctx, scope, assetID, actionType)
 	}
 	assetID = strings.TrimSpace(assetID)
 	if assetID == "" || len(assetID) > 200 {
@@ -164,7 +195,7 @@ func (d *ActionProposalDeps) resolveTarget(ctx context.Context, scope cryptoinve
 		logging.Warnf("action proposals: inventory read failed: %v", err)
 		return t, apUnavailable()
 	}
-	t.asset, t.tenant = asset, actionTenant(asset.Tenant)
+	t.asset, t.tenant, t.sourceID = asset, actionTenant(asset.Tenant), asset.SourceID
 	src, err := d.Settings.Source(ctx, t.tenant, asset.SourceID)
 	switch {
 	case errors.Is(err, ErrActionSourceNotFound):
@@ -205,8 +236,11 @@ func (d *ActionProposalDeps) suggestionFor(ctx context.Context, a cryptoinventor
 
 // gate answers not_enabled, naming the missing setting, unless acting is
 // available for the source (kill switch, tenant, source, write credential).
-func (d *ActionProposalDeps) gate(ctx context.Context, t actionTarget) *actionProposalError {
-	av, err := d.Settings.Gate(ctx, t.tenant, t.asset.SourceID)
+func (d *ActionProposalDeps) gate(ctx context.Context, t actionTarget, actionType string) *actionProposalError {
+	if t.host {
+		return d.hostGate(ctx, t, actionType, false)
+	}
+	av, err := d.Settings.Gate(ctx, t.tenant, t.sourceID)
 	switch {
 	case errors.Is(err, ErrActionSourceNotFound):
 		return apErr(http.StatusNotFound, "not_found", "resource not found")
@@ -238,21 +272,22 @@ func (d *ActionProposalDeps) dryRun(ctx context.Context, t actionTarget, actionT
 	if err != nil {
 		return v, apErr(http.StatusServiceUnavailable, "action_unavailable", "no executor is registered for this action type")
 	}
-	plan, err := action.Plan(ctx, cryptoact.PlanRequest{Tenant: t.tenant, SourceID: t.asset.SourceID, ResourceID: t.resourceID})
+	plan, err := action.Plan(ctx, cryptoact.PlanRequest{Tenant: t.tenant, SourceID: t.sourceID, ResourceID: t.resourceID})
 	if err != nil {
 		return v, classifyPlanError(err)
 	}
 	if err := plan.Validate(); err != nil {
 		return v, apErr(http.StatusBadGateway, "plan_invalid", "the dry run produced a plan that failed validation")
 	}
-	if plan.ActionType != actionType || plan.Resource.SourceID != t.asset.SourceID || plan.Resource.ID != t.resourceID {
+	if plan.ActionType != actionType || plan.Resource.SourceID != t.sourceID || plan.Resource.ID != t.resourceID {
 		return v, apErr(http.StatusBadGateway, "plan_invalid", "the dry run named a different resource than the one asked about")
 	}
 	h, err := plan.Hash()
 	if err != nil {
 		return v, apErr(http.StatusBadGateway, "plan_invalid", "the plan could not be hashed")
 	}
-	v = ActionPlanView{Plan: plan, PlanHash: h, Warning: planWarning(plan), Suggested: t.suggestion != nil}
+	v = ActionPlanView{Plan: plan, PlanHash: h, Warning: planWarning(plan), Suggested: t.suggestion != nil,
+		Preview: cryptoact.IsPreview(ctx, action, t.tenant, plan)}
 	if t.suggestion != nil {
 		v.FindingCode = t.suggestion.FindingCode
 	}
@@ -276,6 +311,18 @@ func classifyPlanError(err error) *actionProposalError {
 	case is(actaws.ErrIneligible, actaws.ErrKeyUnusable, actgcp.ErrUnsupportedKey, actgcp.ErrDualRegion, actgcp.ErrKeyLocation,
 		actgcp.ErrBadName, actazure.ErrUnsupportedPolicy, actazure.ErrBadKeyID, actazure.ErrRotateDue, cryptoact.ErrIrreversible):
 		return apErr(http.StatusUnprocessableEntity, "ineligible", "the resource is not eligible for this action")
+	case is(stepdown.ErrNothingToDo):
+		return apErr(http.StatusConflict, "nothing_to_do", "the host already uses the narrow account")
+	case is(stepdown.ErrNotReady, stepdown.ErrPlanSuperseded, stepdown.ErrPlanChanged, stepdown.ErrPlanNotFound, stepdown.ErrPlanIntegrity,
+		credversions.ErrPreviousBusy, credversions.ErrNotVerified):
+		return apErr(http.StatusConflict, "not_ready", "the host or credential is not ready; check its scan, plan and last rotation")
+	case is(stepdown.ErrNotSupported, stepdown.ErrUnsupportedLine, stepdown.ErrChown, stepdown.ErrForeignAccount, stepdown.ErrSharedCred, stepdown.ErrStillInUse,
+		credrotate.ErrNotRotatable, credrotate.ErrSharedCredential, credrotate.ErrNoTarget, credrotate.ErrTargetBlocked, credversions.ErrNotRotatable):
+		return apErr(http.StatusUnprocessableEntity, "ineligible", "the resource is not eligible for this action")
+	case is(stepdown.ErrNotFound, credrotate.ErrNotFound, credversions.ErrNotFound):
+		return apErr(http.StatusNotFound, "not_found", "the resource no longer exists")
+	case is(stepdown.ErrNotConfigured, credrotate.ErrNotConfigured):
+		return apErr(http.StatusServiceUnavailable, "action_unavailable", "this action is not configured on this hub")
 	case is(actaws.ErrNotConfigured, actgcp.ErrNoKey):
 		return apErr(http.StatusConflict, "not_configured", "the tenant policy does not name the target key for this action")
 	case is(actaws.ErrNotFound, actgcp.ErrNotFound, actazure.ErrNotFound):
@@ -302,7 +349,7 @@ func (d *ActionProposalDeps) DryRun(ctx context.Context, scope cryptoinventory.S
 	if e != nil {
 		return ActionPlanView{}, t, e
 	}
-	if e := d.gate(ctx, t); e != nil {
+	if e := d.gate(ctx, t, actionType); e != nil {
 		return ActionPlanView{}, t, e
 	}
 	v, e := d.dryRun(ctx, t, actionType)
@@ -322,11 +369,15 @@ func (d *ActionProposalDeps) Propose(ctx context.Context, scope cryptoinventory.
 	if len(in.Rationale) > actionRationaleMax {
 		return res, actionTarget{}, apErr(http.StatusBadRequest, "bad_request", "rationale is over "+strconv.Itoa(actionRationaleMax)+" characters")
 	}
-	t, e := d.resolveTarget(ctx, scope, in.AssetID, in.ActionType)
+	ref, shaped := in.ref()
+	if !shaped {
+		return res, actionTarget{}, apErr(http.StatusBadRequest, "bad_request", "asset_id names a cloud resource and resource_id a host or credential; send the one the action type takes")
+	}
+	t, e := d.resolveTarget(ctx, scope, ref, in.ActionType)
 	if e != nil {
 		return res, t, e
 	}
-	if e := d.gate(ctx, t); e != nil {
+	if e := d.gate(ctx, t, in.ActionType); e != nil {
 		return res, t, e
 	}
 	view, e := d.dryRun(ctx, t, in.ActionType)
@@ -379,6 +430,9 @@ func capRefusal(cap string, limit int, what string) *actionProposalError {
 // order: open proposals, runs in the last 24 hours, one per resource. The
 // caller holds actionProposeMu.
 func (d *ActionProposalDeps) checkCaps(ctx context.Context, t actionTarget, actionType string) *actionProposalError {
+	if t.host {
+		return d.checkHostCaps(ctx, t, actionType)
+	}
 	lim, err := LoadActionLimits(ctx, d.Config)
 	if err != nil {
 		logging.Warnf("action proposals: limits unreadable, defaults apply: %v", err)
@@ -394,7 +448,7 @@ func (d *ActionProposalDeps) checkCaps(ctx context.Context, t actionTarget, acti
 			continue
 		}
 		ap, perr := parseActingParams(p.Params)
-		if perr != nil || ap.Plan.Resource.SourceID != t.asset.SourceID {
+		if perr != nil || ap.Plan.Resource.SourceID != t.sourceID {
 			continue
 		}
 		open++
@@ -405,7 +459,7 @@ func (d *ActionProposalDeps) checkCaps(ctx context.Context, t actionTarget, acti
 	if open >= lim.MaxOpenPerSource {
 		return capRefusal(capOpenPerSource, lim.MaxOpenPerSource, "this source has too many open proposals; approve or reject some first")
 	}
-	runs, busy, err := d.Settings.runCounts(ctx, t.tenant, t.asset.SourceID, t.resourceID, d.now().Add(-24*time.Hour))
+	runs, busy, err := d.Settings.runCounts(ctx, t.tenant, t.sourceID, t.resourceID, d.now().Add(-24*time.Hour))
 	if err != nil {
 		logging.Warnf("action proposals: run count failed: %v", err)
 		return apUnavailable()
@@ -599,14 +653,20 @@ func (d *ActionProposalDeps) handleDryRun(w http.ResponseWriter, r *http.Request
 		emitAuditEvent(r, d.Audit, pd.ID, action, resActionTarget, "", AuditOutcomeFailure)
 		return
 	}
-	view, t, e := d.DryRun(r.Context(), cryptoScope(pd), in.AssetID, in.ActionType)
+	ref, shaped := in.ref()
+	if !shaped {
+		emitAuditEventDetail(r, d.Audit, pd.ID, action, resActionTarget, auditSafeRef(ref), AuditOutcomeFailure, auditDetail("action_type", in.ActionType, "reason", "bad_request"))
+		writeBadRequest(w, "asset_id names a cloud resource and resource_id a host or credential; send the one the action type takes")
+		return
+	}
+	view, t, e := d.DryRun(r.Context(), cryptoScope(pd), ref, in.ActionType)
 	if e != nil {
-		emitAuditEventDetail(r, d.Audit, pd.ID, action, resActionTarget, in.AssetID, AuditOutcomeFailure, auditDetail("action_type", in.ActionType, "reason", e.Code))
+		emitAuditEventDetail(r, d.Audit, pd.ID, action, resActionTarget, auditSafeRef(ref), AuditOutcomeFailure, auditDetail("action_type", in.ActionType, "reason", e.Code))
 		writeActionProposalError(w, e)
 		return
 	}
-	emitAuditEventDetail(r, d.Audit, pd.ID, action, resActionTarget, t.asset.ID, AuditOutcomeSuccess,
-		auditDetail("action_type", in.ActionType, "source_id", t.asset.SourceID, "resource_id", t.resourceID, "plan_hash", view.PlanHash))
+	emitAuditEventDetail(r, d.Audit, pd.ID, action, resActionTarget, t.auditID(), AuditOutcomeSuccess,
+		auditDetail("action_type", in.ActionType, "source_id", t.sourceID, "resource_id", t.resourceID, "plan_hash", view.PlanHash))
 	writeJSONData(w, view)
 }
 
@@ -632,13 +692,18 @@ func (d *ActionProposalDeps) handleProposals(w http.ResponseWriter, r *http.Requ
 		if e.Status == http.StatusConflict && e.Code == "not_enabled" || e.Status == http.StatusTooManyRequests {
 			outcome = AuditOutcomeDenied
 		}
+		ref, _ := in.ref()
+		key := "asset_id"
+		if hostActingType(in.ActionType) {
+			key = "resource_id"
+		}
 		emitAuditEventDetail(r, d.Audit, pd.ID, action, "pending-action", "", outcome,
-			auditDetail("action_type", in.ActionType, "asset_id", in.AssetID, "reason", e.Code))
+			auditDetail("action_type", in.ActionType, key, auditSafeRef(ref), "reason", e.Code))
 		writeActionProposalError(w, e)
 		return
 	}
 	emitAuditEventDetail(r, d.Audit, pd.ID, action, "pending-action", res.ID, AuditOutcomeSuccess,
-		auditDetail("action_type", in.ActionType, "source_id", t.asset.SourceID, "resource_id", t.resourceID, "plan_hash", res.PlanView.PlanHash))
+		auditDetail("action_type", in.ActionType, "source_id", t.sourceID, "resource_id", t.resourceID, "plan_hash", res.PlanView.PlanHash))
 	w.WriteHeader(http.StatusCreated)
 	writeJSONData(w, res)
 }

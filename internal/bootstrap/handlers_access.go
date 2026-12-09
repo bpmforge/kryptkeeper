@@ -450,6 +450,7 @@ func registerAccessHandlers(mux *http.ServeMux, auth *Authenticator, roles *Cust
 	mux.HandleFunc("/api/v1/access/items", h.items)
 	mux.HandleFunc("/api/v1/access/privilege-plans", h.plansRoot)
 	mux.HandleFunc("/api/v1/access/privilege-plans/{id}", h.plan)
+	mux.HandleFunc("/api/v1/access/stepdown", h.stepdownReport)
 }
 
 // accessAPIFromEnv opens the hub database once for the graph's reads and the

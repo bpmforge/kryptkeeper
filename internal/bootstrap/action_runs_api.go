@@ -46,6 +46,9 @@ type ActionRunsAPI struct {
 	// Gate answers whether acting is available for a source (kill switch,
 	// tenant, source, write credential). Nil refuses undo proposals.
 	Gate func(ctx context.Context, tenant, sourceID string) (ActionAvailability, error)
+	// Hosts is the gate of the 1.9 host and credential types, which have no
+	// source. Nil refuses their undo proposals.
+	Hosts *HostGate
 	// Grace is the rollback grace period (D-384, default 24 hours).
 	Grace func(ctx context.Context) time.Duration
 	Now   func() time.Time // test seam
@@ -104,6 +107,8 @@ type actionRunView struct {
 	FinishedAt    string                  `json:"finished_at,omitempty"`
 	CanUndo       bool                    `json:"can_undo"`
 	UndoableUntil string                  `json:"undoable_until,omitempty"`
+	// Preview labels a run whose executor is Preview (cryptoact.IsPreview).
+	Preview bool `json:"preview"`
 }
 
 func (a *ActionRunsAPI) view(ctx context.Context, r cryptoact.Run, detail bool) actionRunView {
@@ -124,13 +129,45 @@ func (a *ActionRunsAPI) view(ctx context.Context, r cryptoact.Run, detail bool) 
 		if detail {
 			v.Plan = &p
 		}
-		if r.State == cryptoact.StateDone && r.FinishedAt != nil && p.Class == cryptoact.ClassA {
-			until := r.FinishedAt.Add(a.grace(ctx))
+		if a.Registry != nil {
+			if act, err := a.Registry.Get(p.ActionType); err == nil {
+				v.Preview = cryptoact.IsPreview(ctx, act, r.Tenant, p)
+			}
+		}
+		if r.State == cryptoact.StateDone && r.FinishedAt != nil && a.invertible(p) {
+			until := a.undoDeadline(ctx, r, p)
 			v.UndoableUntil = until.UTC().Format(cryptoact.TimeFormat)
 			v.CanUndo = a.now().Before(until)
 		}
 	}
 	return v
+}
+
+// invertible says whether a done run of p may be undone through a new
+// proposal: any class A plan, and a class B plan of an action that defines its
+// own undo (cryptoact.ReversibleB) and is not itself an undo run.
+func (a *ActionRunsAPI) invertible(p cryptoact.Plan) bool {
+	switch {
+	case p.Class == cryptoact.ClassA:
+		return true
+	case p.Class == cryptoact.ClassB && !cryptoact.IsInverted(p) && a.Registry != nil:
+		act, err := a.Registry.Get(p.ActionType)
+		return err == nil && cryptoact.IsInvertibleB(act)
+	}
+	return false
+}
+
+// undoDeadline is the end of the undo window: the rollback grace after the run
+// finished, and for a class B plan no later than the time its old object is
+// kept until (RetainUntil), after which there is nothing to go back to.
+func (a *ActionRunsAPI) undoDeadline(ctx context.Context, r cryptoact.Run, p cryptoact.Plan) time.Time {
+	until := r.FinishedAt.Add(a.grace(ctx))
+	if p.Class == cryptoact.ClassB {
+		if keep, err := time.Parse(cryptoact.TimeFormat, p.RetainUntil); err == nil && keep.Before(until) {
+			until = keep
+		}
+	}
+	return until
 }
 
 func nonNilSteps(s []cryptoact.StepRecord) []cryptoact.StepRecord {
@@ -327,24 +364,44 @@ func (a *ActionRunsAPI) undo(w http.ResponseWriter, r *http.Request, id string) 
 		fail(http.StatusConflict, "the run record cannot be undone")
 		return
 	}
-	if !a.now().Before(run.FinishedAt.Add(a.grace(r.Context()))) {
+	if !a.now().Before(a.undoDeadline(r.Context(), run, plan)) {
 		fail(http.StatusConflict, "the rollback grace period has passed")
 		return
 	}
-	if a.Gate == nil {
-		writeServiceUnavailable(w, "actions are not available on this hub")
-		return
+	if hostActingType(plan.ActionType) {
+		if a.Hosts == nil {
+			writeServiceUnavailable(w, "actions are not available on this hub")
+			return
+		}
+		if err := a.Hosts.Check(r.Context(), run.Tenant, plan, a.now(), false); err != nil {
+			if errors.Is(err, errActingNotEnabled) {
+				fail(http.StatusConflict, "actions are not enabled for this resource: "+strings.TrimPrefix(err.Error(), errActingNotEnabled.Error()+": "))
+			} else if errors.Is(err, errHostBlocked) || errors.Is(err, errHostNotFound) {
+				fail(http.StatusConflict, err.Error())
+			} else {
+				writeServiceUnavailable(w, "settings lookup failed")
+			}
+			return
+		}
+	} else {
+		if a.Gate == nil {
+			writeServiceUnavailable(w, "actions are not available on this hub")
+			return
+		}
+		av, err := a.Gate(r.Context(), run.Tenant, plan.Resource.SourceID)
+		if err != nil {
+			writeServiceUnavailable(w, "settings lookup failed")
+			return
+		}
+		if !av.Allowed {
+			fail(http.StatusConflict, "actions are not enabled for this source: "+av.Missing)
+			return
+		}
 	}
-	av, err := a.Gate(r.Context(), run.Tenant, plan.Resource.SourceID)
-	if err != nil {
-		writeServiceUnavailable(w, "settings lookup failed")
-		return
-	}
-	if !av.Allowed {
-		fail(http.StatusConflict, "actions are not enabled for this source: "+av.Missing)
-		return
-	}
-	inv, err := cryptoact.InvertedPlan(plan, a.now())
+	inv, err := cryptoact.InvertedPlanFor(plan, a.now(), func(t string) bool {
+		act, gerr := a.Registry.Get(t)
+		return gerr == nil && cryptoact.IsInvertibleB(act)
+	})
 	if err != nil {
 		fail(http.StatusConflict, "this run cannot be undone: "+undoReason(err))
 		return

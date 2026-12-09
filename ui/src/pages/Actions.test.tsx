@@ -233,6 +233,32 @@ describe("pending proposals", () => {
     const row = (await screen.findByRole("button", { name: "Review plan" })).closest("li")!;
     expect(within(row).getByText("Preview")).toBeInTheDocument();
   });
+
+  it.each([
+    ["access.stepdown.apply", undefined, true],
+    ["access.credential.retire", undefined, true],
+    ["access.credential.rotate", "ssh_key", true],
+    ["access.credential.rotate", "password", true],
+    ["access.credential.rotate", "approle", false],
+  ])("labels a %s proposal (%s) Preview: %s", async (type, kind, preview) => {
+    const p = plan({
+      action_type: type,
+      class: "B",
+      resource: { source_id: "c1", kind: "outbound_credential", id: "c1" },
+      before: kind ? { kind } : {},
+    });
+    setup({ pending: [pendingRow({ action_type: type, params: { plan: p, plan_hash: HASH } })] });
+    renderPage();
+    const row = (await screen.findByRole("button", { name: "Review plan" })).closest("li")!;
+    expect(within(row).queryAllByText("Preview").length > 0).toBe(preview);
+  });
+
+  it.each([true, false])("shows the hub's Preview label on a run: %s", async (preview) => {
+    setup({ runs: [run({ action_type: "access.stepdown.apply", preview })] });
+    renderPage();
+    const row = (await screen.findByRole("button", { name: /Timeline for/ })).closest("tr")!;
+    expect(within(row).queryByText("Preview") !== null).toBe(preview);
+  });
 });
 
 describe("runs", () => {

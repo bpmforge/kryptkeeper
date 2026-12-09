@@ -1,0 +1,33 @@
+# W47-03 / W47-16: throwaway sshd target for the rotation and step-down lab
+# proof. One file, two distributions (BASE=debian:12 or rockylinux:9). Nothing
+# secret is baked in: the harness installs keys and passwords at run time.
+ARG BASE=docker.io/library/debian:12
+FROM ${BASE}
+ARG SVC=www-data
+ENV DEBIAN_FRONTEND=noninteractive
+RUN if command -v apt-get >/dev/null 2>&1; then \
+      apt-get update && apt-get install -y --no-install-recommends \
+        openssh-server sudo acl passwd nginx openssl iproute2 procps ca-certificates \
+      && rm -rf /var/lib/apt/lists/*; \
+    else \
+      dnf install -y openssh-server sudo acl passwd nginx openssl iproute shadow-utils procps-ng \
+      && dnf clean all; \
+    fi
+# Accounts: kkkey (key rotation), kkpw (password rotation), opsadmin (the
+# bootstrap super-admin with passwordless sudo, which step-down starts from).
+RUN useradd -m -s /bin/bash kkkey && useradd -m -s /bin/bash kkpw && useradd -m -s /bin/bash opsadmin \
+    && echo 'opsadmin ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/90-opsadmin && chmod 0440 /etc/sudoers.d/90-opsadmin \
+    && mkdir -p /run/sshd /var/run/sshd /etc/nginx/ssl \
+    && printf 'PasswordAuthentication yes\nPubkeyAuthentication yes\nKbdInteractiveAuthentication no\nUsePAM yes\n' > /etc/ssh/sshd_config.d/00-kk.conf \
+    && sed -i 's/^\(session.*pam_loginuid.so\)/#\1/' /etc/pam.d/sshd
+# A TLS service whose key only root reads: the step-down plan grants its
+# service account read access with a POSIX ACL.
+RUN openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 30 \
+        -keyout /etc/nginx/ssl/site.key -out /etc/nginx/ssl/site.crt -subj "/CN=kk-fixture.invalid" \
+    && chmod 0644 /etc/nginx/ssl/site.crt && chmod 0600 /etc/nginx/ssl/site.key \
+    && printf 'user %s;\nworker_processes 1;\npid /run/nginx.pid;\nevents { worker_connections 16; }\nhttp {\n  server {\n    listen 8443 ssl;\n    ssl_certificate /etc/nginx/ssl/site.crt;\n    ssl_certificate_key /etc/nginx/ssl/site.key;\n  }\n}\n' "${SVC}" > /etc/nginx/nginx.conf \
+    && nginx -t
+COPY entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+EXPOSE 22
+ENTRYPOINT ["/entrypoint.sh"]

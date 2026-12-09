@@ -457,6 +457,10 @@ type sshInstallInput struct {
 // reporting the outcome IN result. Shared by ExecuteRenewal and InstallMaterial
 // so a PQC wave delivery cannot drift from the renewal install path.
 func (e *RenewalExecutor) installSSHMaterial(ctx context.Context, target ManagedTarget, profile RenewalInstallProfile, in sshInstallInput, result *RenewalExecuteResult) {
+	// W47-07: this is the one place a renewal and a deployment log in to a host,
+	// so it feeds the step-down observation window (see reportStepdownUse).
+	started, accountRefused := time.Now(), false
+	defer func() { reportStepdownUse(ctx, target, started, result.InstallOutcome, accountRefused) }()
 	payload, signer, hostKey, chainPEM, keyPEM, leafFP := in.payload, in.signer, in.hostKey, in.chainPEM, in.keyPEM, in.leafFP
 	verifyHostPort := profile.VerifyHostPort
 	if verifyHostPort == "" {
@@ -490,12 +494,14 @@ func (e *RenewalExecutor) installSSHMaterial(ctx context.Context, target Managed
 		}
 		result.InstallOutcome = "connect_failed"
 		result.InstallDetail = boundInstallDetail(err.Error())
+		accountRefused = sshAuthRefused(err)
 		return
 	}
 	defer func() { _ = closeConn() }()
 
 	executor, endPrivilege, err := payload.elevate(executor)
 	if err != nil {
+		accountRefused = true
 		result.InstallOutcome = "connect_failed"
 		result.InstallDetail = boundInstallDetail(err.Error(), payload.SudoPassword)
 		return
@@ -694,6 +700,29 @@ func (e *RenewalExecutor) appendKeyAudit(ctx context.Context, action, certFP str
 	}); err != nil {
 		logging.Warnf("audit append failed action=%s: %v", action, err)
 	}
+}
+
+// sshAuthRefused reports a dial that reached the host and was refused by its
+// authentication, as opposed to a network failure or a changed host key.
+func sshAuthRefused(err error) bool {
+	return err != nil && strings.Contains(err.Error(), "unable to authenticate")
+}
+
+// reportStepdownUse tells the step-down observation window how one attempt to
+// use the target's credential went (RecordStepdownOutcome). A success counts;
+// a failure counts only when it is the account's: the host refused the login or
+// the elevation, or the account could not write the files or reload the unit.
+// A network failure, a changed host key, a failed config test or verify, and a
+// rollback failure say nothing about the narrow account, and would otherwise
+// switch a healthy host back to its privileged credential. started, not the
+// finish time, is passed so an attempt that began on the privileged credential
+// before a switch never counts against the narrow one.
+func reportStepdownUse(ctx context.Context, target ManagedTarget, started time.Time, outcome string, accountRefused bool) {
+	ok := installSucceeded(outcome)
+	if !ok && !accountRefused && outcome != agentinstall.OutcomeWriteFailed && outcome != agentinstall.OutcomeReloadFailed {
+		return
+	}
+	RecordStepdownOutcome(context.WithoutCancel(ctx), target.Tenant, target.ID, ok, started)
 }
 
 func installSucceeded(outcome string) bool {

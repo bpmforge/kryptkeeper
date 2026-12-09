@@ -34,6 +34,15 @@ func ActionRollbackGrace(store ConfigStore) func(ctx context.Context) time.Durat
 	}
 }
 
+// ActionObservationWindow reads the step-down observation window (D-384) from
+// the config store, with the default on any error.
+func ActionObservationWindow(store ConfigStore) func(ctx context.Context) time.Duration {
+	return func(ctx context.Context) time.Duration {
+		l, _ := LoadActionLimits(ctx, store)
+		return l.ObservationWindow
+	}
+}
+
 // ActionCredentials resolves the clients' credentials for the executors:
 // the source row, its read credential (as the collectors resolve it) and its
 // write credential (D-380). Secrets are returned only to the provider client

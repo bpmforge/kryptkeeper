@@ -244,6 +244,13 @@ func TestSecurityCallerLists(t *testing.T) {
 		{"actazure.NewWriter(", []string{"cmd/kryptkeeper/acting_clients_cloud.go"}, "Azure write clients are built by the factory only"},
 		{"actgcp.NewWriter(", []string{"cmd/kryptkeeper/acting_clients_cloud.go"}, "Google write clients are built by the factory only"},
 		{"ActingQueue{", []string{"cmd/kryptkeeper/acting_queue.go"}, "the queue is built once, with its gate, in the wiring"},
+		// W47: the host and credential types.
+		{"HostGate{", []string{"cmd/kryptkeeper/acting_queue.go"}, "the gate of the step-down and rotation types is built once, in the wiring"},
+		{"NewOutboundSealerFromEnv(", []string{"cmd/kryptkeeper/acting_credrotate.go", "internal/bootstrap/outbound_sealer.go"}, "a sealer opens any stored credential envelope; only the rotation wiring may hold one"},
+		{"ReversibleB{", []string{"cmd/kryptkeeper/acting_credrotate.go", "cmd/kryptkeeper/acting_stepdown.go"}, "only the step-down apply and the rotation define an undo that a done class B run may use"},
+		{"RecordStepdownOutcome(", []string{"internal/bootstrap/renewal_executor.go", "internal/bootstrap/stepdown_report.go"}, "only the one SSH install path feeds the observation window"},
+		{"SetStepdownOutcomeRecorder(", []string{"cmd/kryptkeeper/acting_stepdown.go", "internal/bootstrap/stepdown_report.go"}, "only the step-down wiring installs the observation window's input"},
+		{".PurgeDue(", nil, "a bare version sweep drops an AppRole secret id's previous version without destroying its accessor; the scheduled sweep is Rotator.Finalize"},
 	} {
 		got := secCallers(t, c.pattern)
 		if !slices.Equal(got, c.want) {

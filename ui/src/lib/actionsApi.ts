@@ -84,6 +84,10 @@ export type ActionSettingsPatchResult = {
   pending_action_id?: string;
 };
 
+// ACTING_TYPES are the types the asset-based propose dialog offers. The host
+// and credential types (access.*) name a managed target or a stored credential,
+// not an inventory asset: they are labelled here for the run and approval views
+// and filed through POST /actions/proposals with resource_id (no dialog in 1.9).
 export const ACTING_TYPES = [
   "crypto.key.enable_rotation",
   "crypto.default_encryption.set",
@@ -92,6 +96,9 @@ export const ACTING_TYPES = [
 const TYPE_LABELS: Record<string, string> = {
   "crypto.key.enable_rotation": "Turn on key rotation",
   "crypto.default_encryption.set": "Set default encryption",
+  "access.stepdown.apply": "Step down a host to a narrow account",
+  "access.credential.rotate": "Rotate a stored credential",
+  "access.credential.retire": "Retire a replaced credential",
 };
 export const actionTypeLabel = (t?: string) =>
   t ? (TYPE_LABELS[t] ?? t) : "Unknown action";
@@ -154,6 +161,14 @@ export const CLASS_LABELS: Record<string, string> = {
   A: "Class A: reversible, the prior state is recorded",
   B: "Class B: compensated, the old object is kept for a time",
 };
+
+// The host and credential types are Preview (docs/release/PREVIEW_REGISTER.md),
+// except rotating an AppRole secret id. A run carries the hub's own `preview`;
+// this is for a proposal, which only carries its plan.
+export function isPreviewAction(type?: string, credentialKind?: string): boolean {
+  if (type === "access.stepdown.apply" || type === "access.credential.retire") return true;
+  return type === "access.credential.rotate" && credentialKind !== "approle";
+}
 
 // Azure and Google executors are Preview in 1.8.
 export function isPreviewProvider(...hints: (string | undefined)[]): boolean {

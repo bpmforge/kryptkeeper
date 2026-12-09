@@ -5,7 +5,7 @@ kind it targets. This file lists every preview area, the proof that removes its 
 that proof stands. Rule (D-376): an area with no real-system proof by 2.0 keeps its label in 2.0.
 2.0 does not wait for cloud accounts or paired Bluetooth devices.
 
-Last updated for 1.7 (2026-12-03). Records are under `docs/release/`.
+Last updated for 1.9 (2026-12-05). Records are under `docs/release/`.
 
 | Area | Label in the console | Label goes when | State of the proof | Record |
 |---|---|---|---|---|
@@ -16,7 +16,10 @@ Last updated for 1.7 (2026-12-03). Records are under `docs/release/`.
 | Host encryption (1.6) | None as of 1.7, except macOS | A run on real hosts | Met for Linux (LUKS2, PostgreSQL, MariaDB), Kubernetes (k3s), OpenBao and Windows (BitLocker, agent and agentless), re-run after the 1.6.1 fixes with a clean leak check. Label removed in 1.7. | `LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md` |
 | Host encryption on macOS | Preview (a note on the page) | A run on a real Mac | Not met. Fixtures only; no Mac is under management in the lab. | `LIVE_RESULTS_HOST_ENCRYPTION_v1.6.md`, "Not proven" |
 | Scheduled code scans (1.7) | Preview | The W45-15 run against two Git providers | Run on the self-hosted forge and on a public repository on github.com: findings identical to a pipeline scan, second run unchanged, GET only, no leaks. Not run: GitLab, GitHub Enterprise Server, a GitHub App token, the real daily schedule. | `LIVE_RESULTS_SCHEDULED_SCANS_v1.7.md` |
-| Acting on a finding (1.8) | Preview | A recorded run on a real account of at least one cloud | Not met. AWS key rotation and S3 default encryption are built against AWS's emulator only (the lab record is pending); Azure Key Vault and Google Cloud only against recorded responses that follow each API reference. No real account was used. | To be written by the 1.8 lab proof (W46-15) |
+| Acting on a finding (1.8) | Preview | A recorded run on a real account of at least one cloud | Not met. AWS key rotation and S3 default encryption passed 25 of 25 live checks on AWS's emulator on 2026-12-05 (dry run, two-person approval, verify, undo, automatic rollback, kill switch, refusals, leak scan); that is an emulator run, not a real account. Azure Key Vault and Google Cloud only against recorded responses that follow each API reference. No real account was used. `LIVE_RESULTS_ACTIONS_AWS_v1.8.md` |
+| Step down a Linux host (1.9) | Preview | A run on lab Linux VMs: account, pinned helper, sudoers drop-in, ACLs, narrow login, config test, switch, switch back | Not met. Every named operation passed on two containers (Debian 12, Rocky 9), 2026-12-08. No Linux VM has run it. | `LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md` |
+| Rotate an SSH key or Linux password (1.9) | Preview | A run on two lab Linux distributions: old key refused afterwards, `passwd` reading a pipe, hub killed at each step | Open for the owner. All checks passed on two containers (Debian 12, Rocky 9), 2026-12-08: old key refused, `passwd` read a pipe, resumed after a stop at every step. The stop was the worker, not a killed hub process, and no VM was used. | `LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md` |
+| Rotate an AppRole secret id (1.9) | None as of 1.9 | A run on OpenBao | Met. OpenBao 2.7.3 (and Vault 1.17.6), 2026-12-08, after one fix. Dev mode over plain HTTP; HTTPS and namespaces not run. | `LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md` |
 
 ## Not proven inside areas whose label was removed
 

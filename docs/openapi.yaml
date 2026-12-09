@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "1.8.0"
+  version: "1.9.0"
   description: Enterprise PKI and Crypto Trust Platform REST API
   license:
     name: Apache-2.0
@@ -108,6 +108,7 @@ components:
         finished_at: { type: string, format: date-time }
         can_undo: { type: boolean, description: True while the run is done, inside the grace period and of a class that can be inverted }
         undoable_until: { type: string, format: date-time }
+        preview: { type: boolean, description: "The executor of this run is Preview: it has not run against a real system of its kind" }
     ActionSuggestion:
       type: object
       properties:
@@ -119,10 +120,18 @@ components:
         rationale: { type: string }
     ActionProposalRequest:
       type: object
-      required: [asset_id, action_type]
+      required: [action_type]
+      description: |
+        The two cloud types (crypto.key.enable_rotation, crypto.default_encryption.set)
+        take asset_id. The three host and credential types (access.stepdown.apply,
+        access.credential.rotate, access.credential.retire) take resource_id, the
+        managed target id or the stored credential id. Giving the other one is a 400.
       properties:
         asset_id: { type: string }
-        action_type: { type: string, enum: [crypto.key.enable_rotation, crypto.default_encryption.set] }
+        resource_id: { type: string }
+        action_type:
+          type: string
+          enum: [crypto.key.enable_rotation, crypto.default_encryption.set, access.stepdown.apply, access.credential.rotate, access.credential.retire]
         rationale: { type: string, maxLength: 500 }
     ActionPlanView:
       type: object
@@ -132,6 +141,7 @@ components:
         warning: { type: string, description: A blocking note the approver must accept }
         suggested: { type: boolean }
         finding_code: { type: string }
+        preview: { type: boolean, description: The executor that would run this plan is Preview }
     ActionProposalResult:
       type: object
       properties:
@@ -2260,6 +2270,59 @@ components:
               policy: { type: string }
               findings: { type: array, items: { type: string } }
         summary: { $ref: "#/components/schemas/PrivilegePlanSummary" }
+    StepdownReport:
+      type: object
+      required: [generated_at, observation_available, standing_super_admin, hosts, awaiting_source_disable, summary]
+      properties:
+        generated_at: { type: string, format: date-time }
+        observation_available: { type: boolean, description: "False when the step-down observation source is not wired; hosts then list only the not-stepped-down ones." }
+        standing_super_admin:
+          type: array
+          items:
+            type: object
+            required: [credential_id, name, top_privilege_class, hosts]
+            properties:
+              credential_id: { type: string }
+              name: { type: string }
+              bootstrap_state: { type: string }
+              top_privilege_class: { type: string, enum: [root, sudo_all] }
+              hosts: { type: array, items: { type: string }, description: Target ids where the account holds root or unrestricted sudo. }
+        hosts:
+          type: array
+          items:
+            type: object
+            required: [target_id, state]
+            properties:
+              target_id: { type: string }
+              target_name: { type: string }
+              state: { type: string, enum: [not_stepped_down, observing, verified, switched_back, reference_moved, retired, privileged_expired_unverified] }
+              account: { type: string }
+              privileged_credential_id: { type: string }
+              narrow_credential_id: { type: string }
+              switched_at: { type: string, format: date-time }
+              observation_ends: { type: string, format: date-time }
+              awaiting_first_use: { type: boolean, description: "An observing host whose window passed with no renewal or deployment; its first one still counts" }
+              privilege_class: { type: string }
+        awaiting_source_disable:
+          type: array
+          items:
+            type: object
+            required: [credential_id, name, bootstrap_state]
+            properties:
+              credential_id: { type: string }
+              name: { type: string }
+              bootstrap_state: { type: string, enum: [expired, retired] }
+        summary:
+          type: object
+          required: [standing_super_admin_accounts, hosts_stepped_down, hosts_observing, hosts_verified, hosts_switched_back, hosts_retired, awaiting_source_disable]
+          properties:
+            standing_super_admin_accounts: { type: integer }
+            hosts_stepped_down: { type: integer }
+            hosts_observing: { type: integer }
+            hosts_verified: { type: integer }
+            hosts_switched_back: { type: integer }
+            hosts_retired: { type: integer }
+            awaiting_source_disable: { type: integer }
     PrivilegePlanRecord:
       type: object
       required: [id, tenant, created_by, created_at, plan_version, sha256, status]
@@ -12819,6 +12882,35 @@ paths:
         "404": { description: No such snapshot in this tenant }
         "500": { description: The stored snapshot no longer matches its hash }
         "503": { description: Privilege plans unavailable }
+
+  /access/stepdown:
+    get:
+      operationId: getStepdownReport
+      summary: Standing super-admin accounts and step-down progress per host (preview)
+      description: >-
+        W47-08, D-341, D-357. Lists the accounts that hold root or unrestricted sudo
+        outside a bootstrap window, each host that has been stepped down to a narrow
+        account with its observation state (`observing`, `verified`,
+        `switched_back`, `reference_moved`, `retired`, `privileged_expired_unverified`), the hosts
+        of a standing super-admin that have not been stepped down
+        (`not_stepped_down`), and the retired credentials whose source account nobody
+        has confirmed disabled (`account.bootstrap_not_disabled` stays open until the
+        administrator confirms it; Kryptkeeper never disables an account at its
+        source). Needs `report.read` and `credential.list`. Audited
+        `access.stepdown.report`. Reads stored facts only; it contacts no host.
+      tags: [Access]
+      responses:
+        "200":
+          description: The report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/StepdownReport" }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires report.read and credential.list }
+        "503": { description: Access data unavailable }
 
   /crypto/policy:
     get:

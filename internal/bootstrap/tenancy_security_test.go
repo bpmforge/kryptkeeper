@@ -255,10 +255,12 @@ func secPendingCount(t *testing.T, e *secEnv) int {
 }
 
 // TestSecurityClosedTypeList: the queue's executor table, the acceptance test
-// and the proposal validator all hold exactly the two 1.8 types; rotate_now
-// and the access types are unknown to each of them.
+// and the proposal validator all hold exactly the five types of this release
+// (two cloud types of 1.8, three host and credential types of 1.9); rotate_now
+// and any other access or crypto type are unknown to each of them.
 func TestSecurityClosedTypeList(t *testing.T) {
-	if got := strings.Join(actingTypes18, ","); got != ActionKeyEnableRotation+","+ActionDefaultEncryptionSet {
+	want := strings.Join([]string{ActionKeyEnableRotation, ActionDefaultEncryptionSet, ActionStepdownApply, ActionCredentialRotate, ActionCredentialRetire}, ",")
+	if got := strings.Join(actingTypes18, ","); got != want {
 		t.Fatalf("acting types: %s", got)
 	}
 	reg := cryptoact.NewRegistry()
@@ -267,7 +269,7 @@ func TestSecurityClosedTypeList(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, ty := range []string{"crypto.key.rotate_now", "access.credential.rotate", "access.stepdown.apply", "access.credential.retire", "crypto.key.destroy", "crypto.x", ""} {
+	for _, ty := range []string{"crypto.key.rotate_now", "access.credential.delete", "access.stepdown.remove", "access.account.disable", "crypto.key.destroy", "crypto.x", ""} {
 		if actingTypeAccepted(ty) {
 			t.Errorf("%q accepted", ty)
 		}
@@ -279,6 +281,15 @@ func TestSecurityClosedTypeList(t *testing.T) {
 		}
 		if isActingActionType(ty) && breakGlassActingRefusal(ty) == "" {
 			t.Errorf("break-glass does not refuse %q", ty)
+		}
+	}
+	// Break-glass and the MCP agent never approve any of the five.
+	for _, ty := range actingTypes18 {
+		if breakGlassActingRefusal(ty) == "" || !isActingActionType(ty) {
+			t.Errorf("break-glass does not refuse %q", ty)
+		}
+		if validActionType(ty) != true {
+			t.Errorf("%q is not a pending-action type", ty)
 		}
 	}
 	// A class C action cannot be registered, and a class C plan cannot become

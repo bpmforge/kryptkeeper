@@ -14,6 +14,7 @@ Provider pages, with the exact policy to create for the write credential:
 - [AWS](actions/aws.md)
 - [Azure Key Vault](actions/azure.md)
 - [Google Cloud](actions/google-cloud.md)
+- [Vault and OpenBao AppRole](actions/approle.md) (1.9, rotation)
 
 ## 1. What it does
 
@@ -206,7 +207,7 @@ red banner while it is set.
 | Open proposals per source | 5 | `actions.max_open_per_source`, or `KRYPTKEEPER_ACTIONS_MAX_OPEN_PER_SOURCE` (1 to 50) |
 | Runs per source per rolling 24 hours | 3 | `actions.max_runs_per_day_per_source`, or `KRYPTKEEPER_ACTIONS_MAX_RUNS_PER_DAY` (1 to 50) |
 | Rollback grace (undo of a done run) | 24 hours | `actions.rollback_grace_hours`, or `KRYPTKEEPER_ACTIONS_ROLLBACK_GRACE_HOURS` (1 to 168) |
-| Observation window | 7 days | `actions.observation_window_days`; no 1.8 type uses it |
+| Observation window | 7 days | `actions.observation_window_days` (1 to 90); step-down only: after it an unused host is reported as awaiting first use |
 | One resource per proposal | fixed | A plan that names more than one resource is rejected |
 | One open proposal or active run per resource | fixed | |
 | Proposal expiry | 24 hours | `ACTION_PROPOSAL_TTL_HOURS` |
@@ -233,6 +234,8 @@ provider's own error text:
 | `action.approve` | Approval, with the refusal reason when denied |
 | `action.run.list`, `action.run.read`, `action.run.undo_propose` | Reading runs and proposing an undo |
 | `action.run.needs_attention` | A run whose undo failed |
+| `action.run.step_failed`, `action.run.verify_failed`, `action.run.verified` | Host and credential runs (1.9): a failed step with its error class, the verify result with the names of fields that differ |
+| `access.stepdown.*`, `access.credential.*` | What the step-down and rotation executors did to a host or a credential, by id and state word |
 | `crypto_source.test_write_access` | A write-access test |
 
 The run record is the detailed history: the frozen plan, each step with its error class, the verify result and the
@@ -289,8 +292,58 @@ Kryptkeeper will never read a key's material or a secret value, decrypt or re-en
 a role, create or delete a key, or turn on a source that has no write credential of its own. It changes exactly the one
 resource named in the plan the approver saw, and it says so before it starts.
 
+## 13. Host and credential actions (1.9)
+
+Three more types act on a Linux host or a credential Kryptkeeper stores. They are class B: the old object is kept for a
+stated time, so each can be undone while that time runs. All three are off by default and need the tenant switch
+(section 3); they have **no source and no write credential**, so the source switch and write credential do not apply.
+
+**Preview** (see the [preview register](../release/PREVIEW_REGISTER.md)): `access.stepdown.apply`,
+`access.credential.retire`, and `access.credential.rotate` of an SSH key or a Linux password. Rotating an AppRole secret
+id is not Preview. A dry run and a run answer `preview`, and the console shows the label.
+
+| Type | Resource (`resource_id`) | What it does |
+|---|---|---|
+| `access.stepdown.apply` | A managed Linux target | Creates a narrow account on the host, tests a renewal with it, switches the target to it, observes the first real use, then keeps the privileged credential until you retire it |
+| `access.credential.rotate` | A stored SSH key, Linux password or AppRole secret id | Creates the new secret, stores it as the next version, logs in with it, removes the old one after the grace period |
+| `access.credential.retire` | A stored credential no target uses any more | Deletes Kryptkeeper's stored copy of the replaced privileged credential (it never contacts the host). It has no undo: the copy is destroyed |
+
+**Observation (step-down).** The first renewal or deployment with the narrow account decides: success marks the host
+`verified`; a failure of the account (login, elevation, write or reload) switches the target back to the privileged
+credential. Only a renewal or deployment verifies: rotating the narrow credential, or any other login with it, does
+not. The observation window (section 8) does not end this. After it, a host with no use stays `observing` and the
+step-down report marks it `awaiting_first_use`; its first use counts whenever it comes. Retire needs `verified`. A
+privileged credential that has a bootstrap expiry (D-357) is still destroyed at that expiry, verified or not; after
+that the target cannot be switched back, and a host not yet verified shows `privileged_expired_unverified`.
+
+Propose with `resource_id` instead of `asset_id`:
+
+```
+POST /api/v1/actions/proposals  {"resource_id": "<target or credential id>", "action_type": "access.stepdown.apply"}
+```
+
+**Gate.** At propose and at approve the hub checks, in this order: the kill switch; the tenant switch; that the
+resource exists in your tenant (another tenant's id answers 404); that the target is not **Blocked**; the daily run
+cap for the resource; and that no run or open proposal holds the resource **or one it overlaps** (a credential and the
+hosts that use it overlap, so a rotation and a step-down of the same host never run together). A lookup that fails
+refuses. A tenant has at most 10 open host and credential proposals. Break-glass and the MCP agent cannot approve these
+types; an MCP agent may propose them.
+
+**Undo.** `access.stepdown.apply` and `access.credential.rotate` define an undo. For these, **Undo** on a done run files
+a new proposal whose plan puts the old state back, with its own approval. The window is the shorter of the rollback
+grace (24 hours) and the time the old object is kept (`retain_until` in the plan). Undoing after that time is refused
+before any step runs, and nothing changes. An undo run cannot itself be undone, and one that fails ends
+`needs_attention`. `access.credential.retire` has no undo.
+
+**Scheduled rotation.** The rotation scheduler proposes `access.credential.rotate` for a credential older than its
+limit. It only proposes: a second person still approves, and nothing runs for a tenant that has not switched actions on.
+
+Provider page: [Vault and OpenBao AppRole](actions/approle.md). The step-down account, sudoers and ACL rules are in
+the step-down plan the approver reads.
+
 ## See also
 
 - [CRYPTO_POSTURE.md](CRYPTO_POSTURE.md): the read-only inventory these actions start from
 - [KEY_ROTATION.md](KEY_ROTATION.md): rotating Kryptkeeper's own CA keys, a different thing
 - [Release notes 1.8.0](../release/RELEASE_NOTES_v1.8.0.md)
+- [Release notes 1.9.0](../release/RELEASE_NOTES_v1.9.0.md)

@@ -565,6 +565,15 @@ func (s *SIEMRouter) EmitFromAuditEntry(entry AuditEntry) {
 
 // siemKnownActions gives the established event type and base severity for the
 // audit actions SIEM rules were already written against. Built once.
+// siemCriticalActions are acting events an operator must see whatever their
+// outcome field says: a run that needs a person, a verification that failed
+// after a change, and a step-down switched back to its privileged credential.
+var siemCriticalActions = map[string]bool{
+	"action.run.needs_attention":    true,
+	"action.run.verify_failed":      true,
+	"access.stepdown.switched_back": true,
+}
+
 var siemKnownActions = map[string]struct{ eventType, severity string }{
 	"certificate.issue":  {"cert.issued", "info"},
 	"certificate.revoke": {"cert.revoked", "warning"},
@@ -585,6 +594,9 @@ func mapAuditActionToSIEM(action string, outcome AuditOutcome) (eventType, sever
 	action = strings.TrimSpace(action)
 	if action == "" {
 		return "", "", false
+	}
+	if siemCriticalActions[action] {
+		return action, "critical", true
 	}
 	failed := outcome.Adverse()
 	if m, found := siemKnownActions[action]; found {

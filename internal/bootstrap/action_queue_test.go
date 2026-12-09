@@ -100,7 +100,9 @@ func planHashOf(t *testing.T, a PendingAction) string {
 	return p.PlanHash
 }
 
-var bothTypes = actingTypes18
+// bothTypes are the two cloud types of 1.8, which gate on a crypto source. The
+// host and credential types of 1.9 have their own tests (action_host_test.go).
+var bothTypes = []string{ActionKeyEnableRotation, ActionDefaultEncryptionSet}
 
 func TestActingTypeSets(t *testing.T) {
 	for _, ty := range bothTypes {
@@ -108,7 +110,7 @@ func TestActingTypeSets(t *testing.T) {
 			t.Errorf("%s not accepted", ty)
 		}
 	}
-	for _, ty := range []string{"crypto.key.rotate_now", "crypto.key.destroy", "access.credential.retire", "revoke", "rotate", ""} {
+	for _, ty := range []string{"crypto.key.rotate_now", "crypto.key.destroy", "access.credential.delete", "access.stepdown.remove", "revoke", "rotate", ""} {
 		if actingTypeAccepted(ty) {
 			t.Errorf("%q accepted in 1.8", ty)
 		}
@@ -332,7 +334,9 @@ func TestActingQuorumDefaultsAndPolicy(t *testing.T) {
 		{"crypto.key.enable_rotation", false},
 		{"crypto.key.enable_rotaton=2/3", false}, // typo would leave the real type at 1-of-1
 		{"crypto.key.rotate_now=2/3", false},     // not in 1.8
-		{"access.credential.retire=2/3", false},
+		{"access.credential.retire=2/3", true},   // the 1.9 types may carry a per-class quorum
+		{"access.credential.rotate=2/3,access.stepdown.apply=2/3", true},
+		{"access.credential.delete=2/3", false},
 	}
 	for _, c := range cases {
 		t.Setenv(approvalQuorumPolicyEnv, c.policy)

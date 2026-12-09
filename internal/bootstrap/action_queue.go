@@ -29,7 +29,7 @@ import (
 // hooks that call it are listed in the W46-05 report.
 
 // The 1.8 acting types. crypto.key.rotate_now is not here: it has no undo
-// and does not ship before 1.9.
+// (D-389). The 1.9 types are in action_host_gate.go.
 const (
 	ActionKeyEnableRotation    = "crypto.key.enable_rotation"
 	ActionDefaultEncryptionSet = "crypto.default_encryption.set"
@@ -42,8 +42,11 @@ const (
 	defaultActingProposalTTL = 24 * time.Hour
 )
 
-// actingTypes18 is the whole list of acting types a 1.8 hub accepts.
-var actingTypes18 = []string{ActionKeyEnableRotation, ActionDefaultEncryptionSet}
+// actingTypes18 is the whole list of acting types this hub accepts: the two
+// 1.8 cloud types and the three 1.9 host and credential types (W47). The name
+// is kept for the callers and tests of 1.8.
+var actingTypes18 = []string{ActionKeyEnableRotation, ActionDefaultEncryptionSet,
+	ActionStepdownApply, ActionCredentialRotate, ActionCredentialRetire}
 
 // actingTypeAccepted reports whether t is an acting type this release
 // executes. validActionType should return true for it.
@@ -332,6 +335,9 @@ type ActingQueue struct {
 	// and the daily run cap of the source. The hub's wiring always sets it;
 	// the kill switch environment variable is checked even when it is nil.
 	Settings *ActionSettingsStore
+	// Hosts is the approve-time gate of the 1.9 host and credential types. A
+	// queue without it refuses them: they have no crypto source to gate on.
+	Hosts *HostGate
 	// Config supplies the D-384 limits; nil means the defaults.
 	Config ConfigStore
 	// Freshness must equal the Runs store's window (default one hour).
@@ -385,7 +391,7 @@ func (q *ActingQueue) Executor(actionType string) ActionExecutor {
 		// so racing approvals of different proposals cannot all pass the cap.
 		actingRunMu.Lock()
 		defer actingRunMu.Unlock()
-		if err := q.checkApproveGate(ctx, tenant, plan.Resource.SourceID, now); err != nil {
+		if err := q.checkPlanGate(ctx, tenant, plan, now); err != nil {
 			return nil, err
 		}
 		run, err := q.Runs.Create(ctx, cryptoact.CreateInput{Tenant: tenant, Plan: plan, ApprovalID: action.ID}, now)
@@ -403,6 +409,19 @@ func (q *ActingQueue) Executor(actionType string) ActionExecutor {
 // hub. Two hubs sharing a database are still held to one active run per
 // resource by the unique index of migration 000407.
 var actingRunMu sync.Mutex
+
+// checkPlanGate picks the gate by the plan's type: the host and credential
+// types go through HostGate (no source, no write credential), the cloud types
+// through the source gate.
+func (q *ActingQueue) checkPlanGate(ctx context.Context, tenant string, plan cryptoact.Plan, now time.Time) error {
+	if hostActingType(plan.ActionType) {
+		if q.Hosts == nil {
+			return errHostNotAvailable
+		}
+		return q.Hosts.Check(ctx, tenant, plan, now, true)
+	}
+	return q.checkApproveGate(ctx, tenant, plan.Resource.SourceID, now)
+}
 
 // checkApproveGate is rules 6 and 7 at approve time. The kill switch needs no
 // store. With Settings set it also asks the gate (tenant, source and write
@@ -438,9 +457,10 @@ func (q *ActingQueue) checkApproveGate(ctx context.Context, tenant, sourceID str
 	return nil
 }
 
-// ServerOptions registers the 1.8 acting types with the queue through
+// ServerOptions registers the acting types with the queue through
 // WithActionExecutor. Only types in actingTypes18 are registered, whatever
-// else the registry holds.
+// else the registry holds; a type with no executor in the registry (step-down
+// absent without a credential store) answers an error at approve time.
 func (q *ActingQueue) ServerOptions() []ServerOption {
 	opts := make([]ServerOption, 0, len(actingTypes18)+1)
 	opts = append(opts, func(c *ServerConfig) { c.actingRegistry = q.Registry })
