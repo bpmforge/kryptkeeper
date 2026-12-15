@@ -3,6 +3,89 @@
   "public_releases": { "1.0.0": "e0d82a4", "1.1.0": "6ca9f70", "1.1.1": "f5e8011", "1.1.2": "08ccc8d", "1.1.3": "aa931b7", "1.2.0": "f58af7e", "1.2.1": "3adb276", "1.2.2": "43aedc0", "1.3.0": "0638d61" },
   "records": [
     {
+      "id": "actions-aws-emulator",
+      "headline": true,
+      "area": "Acting on findings (preview)",
+      "title": "Fix a finding with a second person's approval, on AWS's own emulator",
+      "environment": "The AWS emulator (aws-emulator 1.0.1046, signed package, SigV4 on, loopback only), Ubuntu 24.04, Go 1.27.4. No real AWS account. The emulator does not enforce IAM policies.",
+      "what_ran": "Two action types, AWS KMS key rotation on and S3 default encryption on a KMS key: dry run, proposal, approval by a second user bound to the plan hash, verify, undo, automatic rollback when verify fails, the kill switch, refusals (self-approval, the MCP role, a stale or edited plan) and a leak scan of the database, audit rows, API answers and hub log.",
+      "result": "pass",
+      "against": "stand-in",
+      "counts": "25 of 25 checks, 2 named skips",
+      "date": "2026-12-05",
+      "version": "main at 1.8.0 plus a harness-only evidence fix",
+      "note": "This is an emulator run, not a real-account run. Acting is claimed for these two AWS types only. It needs an account for a real AWS, Azure or Google Cloud tenant; Azure Key Vault and Google Cloud executors ran only against recorded responses.",
+      "not_proven": [
+        "IAM: the emulator does not enforce policies, so the least-privilege write policy is untested here.",
+        "Key policies and grants, quotas, throttling, real eventual consistency.",
+        "Real accounts, multiple regions, multi-Region keys, imported or custom-store keys, HSM tiers.",
+        "Azure Key Vault and Google Cloud executors (recorded responses only) and the on-demand key rotation type, which ships no executor.",
+        "The leak scan shows no plaintext marker in what the harness can reach, not that the encryption is sound."
+      ],
+      "evidence": [
+        {
+          "label": "Result line from the record",
+          "source": "docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md",
+          "text": "**Status: passed, 25 of 25 checks plus 2 named skips, 2026-12-05.** Run with `bash tests/live/actions-aws/run.sh` on the lab runner (Ubuntu 24.04, x86_64, Go 1.27.4); it printed `ALL CHECKS PASSED` and exited 0. The run was on `main` (1.8.0) plus one harness-only edit. No assertion was relaxed and no product code changed."
+        },
+        {
+          "label": "Approval, verify and undo rows",
+          "source": "docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md",
+          "text": "| B03 | enable_rotation: second user approves, run done, verify ok, key rotating | PASS | bob approved with the plan hash; run run_fb7da93718af31f27b622a51 state=done error_class=\"\" steps=1 undo_steps=0 verify={ok=true mismatches=[]}; key rotating every 365 days; write ops [EnableKeyRotation] |\n| B04 | enable_rotation: undo proposal approved by a second user, rotation back to the prior state | PASS | undo is a new proposal (alice) approved by bob; run run_025062ebf21a8fb68f7400e7 state=done error_class=\"\" steps=1 undo_steps=0 verify={ok=true mismatches=[]}; key rotation is off again |"
+        },
+        {
+          "label": "Refusals: self-approval, the MCP role, a stale plan hash",
+          "source": "docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md",
+          "text": "| F01 | self-approval refused | PASS | alice approving her own proposal answers 403: forbidden (the proposer cannot approve their own action) |\n| F02 | mcp-agent approval refused | PASS | the mcp-agent role approving answers 403: forbidden (the mcp-agent role may only propose actions (POST /api/v1/pending-actions)) |\n| F03 | stale plan hash (and a missing hash) refused | PASS | bob presenting the hash of an earlier dry run answers 409 (plan_changed (the plan changed since it was proposed or differs from the hash you approved)); presenting none answers 400 (plan_hash_required (approve must carry the plan hash the approver saw)) |"
+        },
+        {
+          "label": "Rollback when verify fails",
+          "source": "docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md",
+          "text": "| E01 | kill switch while a step is parked: no forward step, rolled_back, kill_switch, no write | PASS | the first step was parked at the provider, the hub killed and restarted with KRYPTKEEPER_ACTIONS_DISABLED=true; run run_22707eae5ebdb254cc43ff0b state=rolled_back error_class=\"kill_switch\" steps=0 undo_steps=0 verify={none}; 0 writes forwarded; key still off |\n| E02 | kill switch set: a new proposal is refused and the settings say so | PASS | a new proposal answers 409 not_enabled while the hub runs with the switch set; GET /actions/settings reports kill_switch true |"
+        }
+      ],
+      "record": "docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md"
+    },
+    {
+      "id": "rotation-stepdown-containers",
+      "headline": true,
+      "area": "Credential rotation and step-down (preview)",
+      "title": "Rotate SSH keys, Linux passwords and AppRole secret ids; step a Linux host down to a narrow account",
+      "environment": "Throwaway Debian 12 and Rocky Linux 9 containers running OpenSSH (rootless Podman), OpenBao 2.7.3 and HashiCorp Vault 1.17.6 in dev mode over plain HTTP. No virtual machine and no real account was used.",
+      "what_ran": "The production executors for credential rotation, step-down apply and retire, the run engine and the credential version store: key and password rotation with the old credential refused afterwards, AppRole secret id rotation with the grace period, an eight-step Linux step-down with narrow-account verify, switch, observation and switch-back, undo, injected failures that must roll back, and the worker stopped after every step.",
+      "result": "pass",
+      "against": "stand-in",
+      "counts": "94 of 94 checks",
+      "date": "2026-12-08",
+      "version": "1.9 (main before the release)",
+      "note": "The run found a real server difference for AppRole secret ids and it was fixed. Step-down and SSH or Linux password rotation keep the Preview label: no Linux virtual machine has run them. 'The hub killed' means the worker was stopped after a step and a new worker resumed; no operating-system process was killed.",
+      "not_proven": [
+        "Virtual machines, SELinux enforcing, requiretty, directory-managed accounts.",
+        "A PAM stack with added password-quality or history rules.",
+        "Vault or OpenBao over HTTPS, with a namespace, or sealed or standby.",
+        "A real renewal or deployment job reporting its outcome; a live service reload.",
+        "Windows step-down (out of scope for 1.9)."
+      ],
+      "evidence": [
+        {
+          "label": "Result line from the record",
+          "source": "docs/release/LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md",
+          "text": "Run on 2026-12-08 on the lab runner. **Result: 94 of 94 checks passed.**"
+        },
+        {
+          "label": "Step-down: failure injected, nothing switched, host restored",
+          "source": "docs/release/LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md",
+          "text": "| SD13 | fail-injection: sudoers drop-in removed: narrow verify fails, nothing is switched (target still on the privileged credential), run rolled_back, host back to its start, narrow credential deleted, no step-down state recorded | PASS | PASS | rolled_back, ref unchanged, host clean |\n| SD14 | fail-injection: pinned helper removed: narrow verify fails, nothing is switched (target still on the privileged credential), run rolled_back, host back to its start, narrow credential deleted, no step-down state recorded | PASS | PASS | rolled_back, ref unchanged, host clean |\n| SD15 | fail-injection: narrow key line removed from authorized_keys: narrow verify fails, nothing is switched (target still on the privileged credential), run rolled_back, host back to its start, narrow credential deleted, no step-down state recorded | PASS | PASS | rolled_back, ref unchanged, host clean |"
+        },
+        {
+          "label": "Worker stopped after each of the 8 steps",
+          "source": "docs/release/LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md",
+          "text": "| SD19 | apply: hub killed after each of the 8 steps (before the run recorded it); the target's credential reference logs in at every kill; a fresh worker resumes every run to done with the narrow account working | PASS | PASS | 8 of 8 kill points |"
+        }
+      ],
+      "record": "docs/release/LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md"
+    },
+    {
       "id": "host-encryption",
       "area": "Keys and KMS",
       "title": "Disk, database, Kubernetes and OpenBao encryption posture",

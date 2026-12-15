@@ -139,7 +139,7 @@ The request carries `event_class`, `severity` (`critical`, `high`, `medium`,
   failed channel delivery.
 - An `event_class` ending in `.resolved` (`abi.ResolvedSuffix`) means "clear
   the alert with this `dedupe_key`". Services that can close an alert (PagerDuty
-  resolve, Opsgenie close) should; chat services post it as one more message.
+  resolve) should; chat services post it as one more message.
 - Keep `dedupe_key` stable into the service's own de-duplication field, so a
   retry folds into one alert.
 - Read `Retry-After` with `notify.RetryAfter` and return it as

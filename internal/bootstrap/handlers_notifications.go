@@ -109,11 +109,14 @@ type notificationRuleItem struct {
 	Target        string `json:"target"`
 	Enabled       bool   `json:"enabled"`
 	CreatedAt     string `json:"created_at"`
+	// ChannelRemoved marks a rule whose channel 2.0 removed (the Opsgenie
+	// plugin); the console shows it and the rule cannot deliver.
+	ChannelRemoved bool `json:"channel_removed,omitempty"`
 }
 
 func toNotificationRuleItem(rule NotificationRule, opts map[string]NotificationRuleOption) notificationRuleItem {
 	item := notificationRuleItem{ID: rule.ID, Name: rule.Name, Channel: rule.Channel, Target: rule.Target,
-		Enabled: rule.Enabled, CreatedAt: rule.CreatedAt}
+		Enabled: rule.Enabled, CreatedAt: rule.CreatedAt, ChannelRemoved: removedChannelRule(rule)}
 	opt, ok := opts[rule.ID]
 	if ok {
 		item.TemplateID = opt.TemplateID

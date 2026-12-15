@@ -252,7 +252,7 @@ func TestLiveKeyInventory_HubEndpoint(t *testing.T) {
 		t.Skip("set KK_LIVE_HUB_URL and KK_LIVE_HUB_TOKEN (hub started with AWS_ENDPOINT_URL) to run the hub leg")
 	}
 	symID, rsaID := createAWSKeys(t)
-	req, _ := http.NewRequest(http.MethodGet, hub+"/api/v1/inventory/keys", nil)
+	req, _ := http.NewRequest(http.MethodGet, hub+"/api/v1/crypto/assets?kind=key&state=all&limit=500", nil)
 	req.Header.Set("Authorization", "Bearer "+tok)
 	resp, err := (&http.Client{Timeout: 15 * time.Second}).Do(req)
 	if err != nil {
@@ -260,13 +260,25 @@ func TestLiveKeyInventory_HubEndpoint(t *testing.T) {
 	}
 	defer resp.Body.Close()
 	var body struct {
-		Data keyinventory.KeyInventory `json:"data"`
+		Data struct {
+			Assets []struct {
+				NativeID string `json:"native_id"`
+			} `json:"assets"`
+		} `json:"data"`
 	}
 	if err := jsonDecode(resp, &body); err != nil {
 		t.Fatal(err)
 	}
-	if findKey(body.Data.Keys, symID) == nil || findKey(body.Data.Keys, rsaID) == nil {
-		t.Errorf("AWS keys missing from hub response (%d keys, errors %v)", len(body.Data.Keys), body.Data.Errors)
+	has := func(id string) bool {
+		for _, a := range body.Data.Assets {
+			if strings.Contains(a.NativeID, id) {
+				return true
+			}
+		}
+		return false
+	}
+	if !has(symID) || !has(rsaID) {
+		t.Errorf("AWS keys missing from the stored inventory (%d assets); refresh the source first", len(body.Data.Assets))
 	}
 }
 

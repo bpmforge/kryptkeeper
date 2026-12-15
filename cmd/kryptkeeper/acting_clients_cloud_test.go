@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -207,4 +208,18 @@ func TestBucketKeyComesFromTargetsOnly(t *testing.T) {
 	if _, err := c.bucketKey(context.Background(), req); !errors.Is(err, errActNoTarget) {
 		t.Errorf("unchosen bucket: %v", err)
 	}
+}
+
+// actionPreview (a test helper; the API asks the router per source) looks up the routed type in reg and reports its Preview label
+// for one source. A type or source that does not route is an error.
+func actionPreview(ctx context.Context, reg *cryptoact.Registry, actionType, tenant, sourceID string) (bool, error) {
+	a, err := reg.Get(actionType)
+	if err != nil {
+		return false, err
+	}
+	r, ok := a.(*providerRouter)
+	if !ok {
+		return false, fmt.Errorf("%w: %s is not routed", cryptoact.ErrUnknownType, actionType)
+	}
+	return r.PreviewFor(ctx, tenant, sourceID)
 }

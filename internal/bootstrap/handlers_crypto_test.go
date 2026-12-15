@@ -19,6 +19,7 @@ import (
 
 	"kryptkeeper/internal/cryptoinventory"
 	"kryptkeeper/internal/cryptopolicy"
+	"kryptkeeper/internal/keyinventory"
 	"kryptkeeper/internal/sshkeys"
 )
 
@@ -102,7 +103,7 @@ func newCryptoEnv(t *testing.T) *cryptoEnv {
 		Resolve: cryptoCredentialResolver(creds), Report: cryptoRefreshReport(e.audit), Applied: e.svc.observeFindings,
 	}
 	registerCryptoHandlers(e.mux, e.auth, e.roles, e.svc, e.audit)
-	registerKeyInventoryHandler(e.mux, e.auth, e.roles, e.audit, nil, e.svc)
+	registerKeyInventoryHandler(e.mux, nil, e.svc)
 	t.Cleanup(func() { keyInventoryCrypto = nil })
 	return e
 }
@@ -546,46 +547,38 @@ func TestCryptoTenantIsolation(t *testing.T) {
 	}
 }
 
+// The executive summary still reads the stored cloud keys in the 1.2 collection
+// shape (the HTTP route is gone, W47-12).
 func TestKeyInventoryServedFromTheStore(t *testing.T) {
 	e := newCryptoEnv(t)
 	ctx := context.Background()
-	for _, name := range []string{"aws"} {
-		if _, err := e.svc.Store.CreateSource(ctx, cryptoinventory.Source{ID: "s1", Provider: name, Name: name, CloudIdentity: "123456789012",
-			Scope: cryptoinventory.SourceScope{Regions: []string{"us-east-1"}}, ScheduleMinutes: 60, Enabled: true}, time.Now()); err != nil {
-			t.Fatal(err)
-		}
-	}
-	admin := "crypto-test-token"
-	read := func() keyInvBody {
-		var out keyInvBody
-		rec := e.do(admin, http.MethodGet, "/api/v1/inventory/keys", nil)
-		if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &out) != nil {
-			t.Fatalf("inventory: %d %s", rec.Code, rec.Body.String())
-		}
-		return out
+	if _, err := e.svc.Store.CreateSource(ctx, cryptoinventory.Source{ID: "s1", Provider: "aws", Name: "aws", CloudIdentity: "123456789012",
+		Scope: cryptoinventory.SourceScope{Regions: []string{"us-east-1"}}, ScheduleMinutes: 60, Enabled: true}, time.Now()); err != nil {
+		t.Fatal(err)
 	}
 	withSSHUserInventoryEmpty(t)
-	if got := read(); got.Data.Total != 0 || len(got.Data.Errors) != 1 || got.Data.Errors[0] != "cloud key inventory unavailable: aws-kms" {
-		t.Fatalf("before the first refresh: %+v", got.Data)
+	read := func() keyinventory.KeyInventory { return collectKeyInventory(ctx) }
+	if got := read(); len(got.Keys) != 0 || len(got.Errors) != 1 || sanitizeInventoryErrors(got.Errors)[0] != "cloud key inventory unavailable: aws-kms" {
+		t.Fatalf("before the first refresh: %+v", got)
 	}
 	e.seed("", "s1", estate())
 	if err := e.svc.Store.RecordRun(ctx, "s1", cryptoinventory.StatusOK, "", "", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	got := read()
-	if got.Data.Total != 1 || len(got.Data.Errors) != 0 || strings.Join(got.Data.Providers, ",") != "aws-kms" {
-		t.Fatalf("after: %+v", got.Data)
+	if len(got.Keys) != 1 || len(got.Errors) != 0 {
+		t.Fatalf("after: %+v", got)
 	}
-	k := got.Data.Keys[0]
+	k := got.Keys[0]
 	if k.Provider != "aws-kms" || k.Location != "us-east-1" || k.KeyID != "app-id" || k.Algorithm != "SYMMETRIC_DEFAULT" ||
 		k.PQCReadiness != "quantum_safe" || k.RotationEnabled || k.CreatedAt != "2026-01-02T03:04:05Z" {
-		t.Fatalf("1.2 shape: %+v", k)
+		t.Fatalf("collection shape: %+v", k)
 	}
 	if err := e.svc.Store.RecordRun(ctx, "s1", cryptoinventory.StatusFailed, "access_denied", "", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if got := read(); got.Data.Total != 1 || len(got.Data.Errors) != 1 {
-		t.Fatalf("a failed refresh keeps the last keys and says so: %+v", got.Data)
+	if got := read(); len(got.Keys) != 1 || len(got.Errors) != 1 {
+		t.Fatalf("a failed refresh keeps the last keys and says so: %+v", got)
 	}
 }
 

@@ -135,9 +135,6 @@ func NewStore(db *sql.DB, postgres bool) *Store {
 	return &Store{db: db, postgres: postgres, window: DefaultFreshness}
 }
 
-// WithFreshness overrides the plan freshness window.
-func (s *Store) WithFreshness(d time.Duration) *Store { s.window = d; return s }
-
 // q rewrites "?" placeholders for Postgres.
 func (s *Store) q(query string) string {
 	if !s.postgres {

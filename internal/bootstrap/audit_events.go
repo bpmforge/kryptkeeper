@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"kryptkeeper/internal/clientip"
 	"kryptkeeper/internal/logging"
@@ -39,6 +40,24 @@ func emitAuditEventDetail(r *http.Request, auditProvider AuditProvider, principa
 	}
 }
 
+// auditResourceMax bounds a resource id an audit row records.
+const auditResourceMax = 512
+
+// auditResourceID is a caller-named id as an audit row may record it. Several
+// routes audit the id a request named before they know it exists; a control
+// character or line separator in it would forge a line in a forwarded or
+// printed log, and a long one would bloat every row. Such an id is recorded as
+// "invalid", and an over-long one is cut.
+func auditResourceID(id string) string {
+	if strings.ContainsFunc(id, func(r rune) bool { return unicode.IsControl(r) || r == '\u2028' || r == '\u2029' }) {
+		return "invalid"
+	}
+	if len(id) > auditResourceMax {
+		return strings.ToValidUTF8(id[:auditResourceMax], "")
+	}
+	return id
+}
+
 // emitAuditEventDetailErr is emitAuditEventDetail returning the append error.
 func emitAuditEventDetailErr(r *http.Request, auditProvider AuditProvider, principal, action, resourceType, resourceID string, outcome AuditOutcome, changeSummary string) error {
 	if auditProvider == nil {
@@ -60,7 +79,7 @@ func emitAuditEventDetailErr(r *http.Request, auditProvider AuditProvider, princ
 		ActorType:     actorType,
 		ActorID:       actorID,
 		ResourceType:  resourceType,
-		ResourceID:    resourceID,
+		ResourceID:    auditResourceID(resourceID),
 		TraceID:       strings.TrimSpace(r.Header.Get("X-Request-Id")),
 		Outcome:       outcome,
 		SourceIP:      extractSourceIP(r),

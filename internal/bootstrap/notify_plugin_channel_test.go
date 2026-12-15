@@ -139,12 +139,6 @@ func TestNotifyPluginsRunInTheHub(t *testing.T) {
 					t.Fatalf("pagerduty saw %+v", r)
 				}
 			}},
-		{"opsgenie", "api_key", "og-api-key-0123456789abcdef", `{"api_key":"og-api-key-0123456789abcdef"}`,
-			func(t *testing.T, r seenRequest) {
-				if r.Path != "/v2/alerts" || r.Auth != "GenieKey og-api-key-0123456789abcdef" || r.Body["alias"] != "expiry-abcd" || r.Body["priority"] != "P1" {
-					t.Fatalf("opsgenie saw %+v", r)
-				}
-			}},
 		{"microsoft-teams", "webhook_url", "https://flow.example.com/workflows/abc/invoke?sig=teams-secret-signature", `{"webhook_url":"https://flow.example.com/workflows/abc/invoke?sig=teams-secret-signature"}`,
 			func(t *testing.T, r seenRequest) {
 				atts, _ := r.Body["attachments"].([]any)
@@ -308,7 +302,7 @@ func TestPluginKindsAreEnforcedInTheStore(t *testing.T) {
 func TestPluginChannelTargetValidation(t *testing.T) {
 	ctx := context.Background()
 	mgr := NewDeliveryPluginManager(notifyPluginDB(t), false, nil, nil)
-	id := installPlugin(t, mgr, "opsgenie")
+	id := installPlugin(t, mgr, "pagerduty")
 	creds := &renewalFakeCredStore{meta: OutboundCredentialMeta{ID: "cred-1", CredentialType: CredentialTypeAPIToken}, payload: []byte(`{}`)}
 	check := newPluginChannelTarget(notifyChannel(mgr, creds, nil, nil))
 	pd := AuthPrincipal{ID: "admin", Role: "pki-admin"}

@@ -25,8 +25,8 @@
   (named skips); moto cannot create the key at all (the case skips).
 - GCP KMS: no free emulator; skipped with a named reason unless
   `KK_LIVE_KEYINV_GCP_URL/_KEYRING/_TOKEN` point at one.
-- The HTTP handler (`/api/v1/inventory/keys`) is covered by W24-33 unit tests;
-  the optional hub leg runs only with `KK_LIVE_HUB_URL` + `KK_LIVE_HUB_TOKEN`
+- The optional hub leg reads `GET /api/v1/crypto/assets?kind=key` (the old route is gone, W47-12) and
+  expects a refreshed AWS source; it runs only with `KK_LIVE_HUB_URL` + `KK_LIVE_HUB_TOKEN`
   (start the hub with `AWS_REGION=us-east-1 AWS_ENDPOINT_URL=<emulator>`).
 - The SSH host-key source needs a hub discovery provider (W24-33 unit tests).
 

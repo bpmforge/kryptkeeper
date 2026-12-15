@@ -31,6 +31,9 @@ fi
 # telemetry in text/plain, not a JSON REST resource. Excluding these is
 # what takes drift to 0 honestly, rather than documenting them as REST
 # resources they are not.
+# W47-12: /api/v1/inventory/keys is the removed 1.2 key inventory route. It
+# answers 410 Gone through 2.0.x (404 in 2.1) and is not part of the API, so
+# it has no spec path; the successor is /crypto/assets?kind=key.
 EXCLUDED_MOUNTS=(
   "/acme/"
   "/ocsp"
@@ -43,6 +46,7 @@ EXCLUDED_MOUNTS=(
   "/wstep"
   "/xcep"
   "/metrics"
+  "/api/v1/inventory/keys"
 )
 
 mapfile -t bootstrap_files < <(find "$BOOTSTRAP_DIR" -maxdepth 1 -name '*.go' ! -name '*_test.go' | sort)

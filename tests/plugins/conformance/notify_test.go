@@ -5,7 +5,7 @@
 package conformance
 
 // Mock receivers for the first-party notify plugins (W38-02): Teams
-// Workflows webhook, PagerDuty Events API v2, Opsgenie Alerts API. Each
+// Workflows webhook, PagerDuty Events API v2. Each
 // answers the way the vendor documents (202 on accept, 429 with Retry-After,
 // 5xx on failure) and records what it accepted for NotifySuite.
 
@@ -163,64 +163,6 @@ func newPagerDutyMock(t *testing.T) pagerDutyMock {
 func TestPagerDutyPluginConforms(t *testing.T) {
 	rt := newRuntime(t)
 	NotifySuite(t, Load(t, rt, repoPath(t, "plugins/pagerduty")), newPagerDutyMock(t))
-}
-
-// --- Opsgenie (Alerts API) ---
-
-const ogKey = "opsgenie-key-0123456789abcdef"
-
-type opsgenieMock struct{ *notifyMock }
-
-func (opsgenieMock) KeepsDedupe() bool { return true }
-func (opsgenieMock) CanResolve() bool  { return true }
-
-func (m opsgenieMock) Env() delivery.Env {
-	return anyHostEnv(m.ts, map[string]string{"api_base": "https://api.opsgenie.com", "api_key": ogKey}, []string{"api_key"}, nil)
-}
-
-func newOpsgenieMock(t *testing.T) opsgenieMock {
-	return opsgenieMock{newNotifyMock(t, func(m *notifyMock) http.HandlerFunc {
-		return func(w http.ResponseWriter, r *http.Request) {
-			if r.Header.Get("Authorization") != "GenieKey "+ogKey {
-				w.WriteHeader(http.StatusUnauthorized)
-				return
-			}
-			if m.takeFailure(w) {
-				return
-			}
-			raw, _ := io.ReadAll(r.Body)
-			accept := func(a Alert) {
-				m.record(a)
-				w.WriteHeader(http.StatusAccepted)
-				_, _ = fmt.Fprintf(w, `{"result":"Request will be processed","took":0.1,"requestId":"req-%d"}`, len(m.Received()))
-			}
-			switch {
-			case r.Method == http.MethodPost && r.URL.Path == "/v2/alerts":
-				var b struct {
-					Message  string `json:"message"`
-					Alias    string `json:"alias"`
-					Priority string `json:"priority"`
-				}
-				if json.Unmarshal(raw, &b) != nil || b.Message == "" || len(b.Message) > 130 || b.Alias == "" ||
-					!strings.HasPrefix(b.Priority, "P") {
-					w.WriteHeader(http.StatusUnprocessableEntity)
-					return
-				}
-				accept(Alert{Text: b.Message, Key: b.Alias})
-			case r.Method == http.MethodPost && strings.HasPrefix(r.URL.EscapedPath(), "/v2/alerts/") && strings.HasSuffix(r.URL.Path, "/close") &&
-				r.URL.Query().Get("identifierType") == "alias":
-				alias := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/v2/alerts/"), "/close")
-				accept(Alert{Key: alias, Resolved: true})
-			default:
-				w.WriteHeader(http.StatusNotFound)
-			}
-		}
-	})}
-}
-
-func TestOpsgeniePluginConforms(t *testing.T) {
-	rt := newRuntime(t)
-	NotifySuite(t, Load(t, rt, repoPath(t, "plugins/opsgenie")), newOpsgenieMock(t))
 }
 
 // A notify plugin the hub loads is never asked a delivery operation, and a

@@ -21,8 +21,8 @@ type Alert struct {
 	// Text is every human-readable string the service received for the alert
 	// (title and body, wherever the service puts them).
 	Text string
-	// Key is the service-side de-duplication key (PagerDuty dedup_key, Opsgenie
-	// alias); empty for services that have none.
+	// Key is the service-side de-duplication key (PagerDuty dedup_key);
+	// empty for services that have none.
 	Key string
 	// Resolved is true when the alert cleared an earlier one.
 	Resolved bool

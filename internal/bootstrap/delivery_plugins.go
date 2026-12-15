@@ -46,7 +46,18 @@ var (
 	errPluginInUse         = errors.New("delivery plugin is enabled; disable it first")
 	errPluginKindChanged   = errors.New("manifest: a plugin id keeps one kind across versions")
 	errPluginsOff          = errors.New("delivery plugins are turned off (KRYPTKEEPER_DELIVERY_PLUGINS=off)")
+	// errPluginRemoved wraps the text delivery.RemovedMessage gives ("removed in 2.0").
+	errPluginRemoved = errors.New("removed plugin")
 )
+
+// refuseRemovedPlugin answers an install or a run of a plugin id a release
+// removed (D-329), so the caller sees "removed in 2.0" and not "unknown".
+func refuseRemovedPlugin(id string) error {
+	if msg, ok := delivery.RemovedMessage(id); ok {
+		return fmt.Errorf("%w: %s", errPluginRemoved, msg)
+	}
+	return nil
+}
 
 // DeliveryPluginsEnabledFromEnv reports whether plugins may run at all.
 // KRYPTKEEPER_DELIVERY_PLUGINS=off is the kill switch.
@@ -163,6 +174,9 @@ func (m *DeliveryPluginManager) runtime(ctx context.Context) (*delivery.Runtime,
 func (m *DeliveryPluginManager) Install(ctx context.Context, manifestJSON, wasm []byte, signature, by string) (DeliveryPluginVersion, error) {
 	man, err := abi.ParseManifest(manifestJSON)
 	if err != nil {
+		return DeliveryPluginVersion{}, err
+	}
+	if err := refuseRemovedPlugin(man.ID); err != nil {
 		return DeliveryPluginVersion{}, err
 	}
 	tier, signer, err := m.trust.Classify(manifestJSON, signature)
@@ -484,6 +498,9 @@ func (m *DeliveryPluginManager) Remove(ctx context.Context, id string) error {
 // from the stored bytes (hash re-checked) with exactly the manifest's
 // capabilities, which is what the approval granted.
 func (m *DeliveryPluginManager) Enabled(ctx context.Context, id string) (*delivery.Plugin, DeliveryPluginVersion, error) {
+	if err := refuseRemovedPlugin(id); err != nil {
+		return nil, DeliveryPluginVersion{}, err
+	}
 	p, err := m.Get(ctx, id)
 	if err != nil {
 		return nil, DeliveryPluginVersion{}, err

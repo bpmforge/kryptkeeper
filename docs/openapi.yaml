@@ -1,8 +1,8 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "1.9.0"
-  description: Enterprise PKI and Crypto Trust Platform REST API
+  version: "2.0.0"
+  description: "Kryptkeeper REST API: crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core"
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -814,6 +814,7 @@ components:
         channel: { type: string }
         target: { type: string }
         enabled: { type: boolean }
+        channel_removed: { type: boolean, description: "True when the rule delivers through a channel 2.0 removed (the Opsgenie plugin). The rule is kept and cannot deliver; replace it with a rule on Jira Service Management, PagerDuty or a webhook." }
         created_at: { type: string, format: date-time }
 
     NotificationSilence:
@@ -3480,10 +3481,11 @@ paths:
       description: >-
         Lists, for the caller's tenant scope, what 2.0 removes or changes and what
         to do about it: notification rules that deliver through the Opsgenie
-        plugin, API keys that called the old `GET /inventory/keys` shape in the
-        last 30 days, agents old enough to be on a plain http hub URL, plugin
-        versions signed by a key the hub no longer trusts, and connectors bound to
-        another tenant's credential or one of the wrong type. Agents and plugins
+        plugin, API keys that called the removed 1.2 key inventory route in the
+        last 30 days, tenants with actions enabled and no second approver, sources
+        with acting on and no write credential, agents old enough to be on a plain
+        http hub URL, plugin versions signed by a key the hub no longer trusts, and
+        connectors bound to another tenant's credential or one of the wrong type. Agents and plugins
         are instance-wide, so only a platform super-admin (or a single-tenant hub)
         sees those lines. A finding lists at most 50 names; `count` is the total.
         Names are display names or ids, never secrets. A check that could not run
@@ -12522,33 +12524,27 @@ paths:
         "400": { description: Invalid from size }
         "401": { description: Unauthenticated }
 
-  /inventory/keys:
+  /inventory/ssh-keys:
     get:
-      operationId: getCloudKeyInventory
-      deprecated: true
-      summary: Unified key inventory across cloud KMS, SSH host keys and SSH user keys
+      operationId: listSshKeyInventory
+      summary: SSH host and user keys
       description: >-
-        Deprecated (D-375): 2.0 removes this response shape (no date yet).
-        Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation`
-        and `Link; rel="successor-version"` headers; the body is unchanged.
-        Each provider runs concurrently under a 3 s timeout. SSH host keys
-        come from discovery (algorithms only); SSH user keys from the
-        in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the
-        certificate-side inventory. Read-only: a provider that cannot be
-        reached degrades the result and is named in `errors` rather than
-        failing the request, so one dead cloud never hides the others.
-        Requires `key.manage` or `report.read`.
+        The SSH host keys found by discovery (algorithms only) and the SSH user
+        keys the hub has seen. Metadata only: no key material. Host keys are the
+        caller's tenant's discovery endpoints; the SSH user key inventory is one
+        in-memory list for the whole hub and is returned only to a caller that is
+        not tenant-filtered (multi-tenancy off, or an unscoped super-admin).
+        Sorted by provider, location and key id and paged by `cursor` (an offset
+        taken from `next_cursor`) and `limit`. A source that cannot be read
+        degrades the result and is named in `errors`. Requires `key.manage` or
+        `report.read`.
       tags: [Inventory]
+      parameters:
+        - { name: cursor, in: query, schema: { type: string }, description: The `next_cursor` of the previous page }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
       responses:
         "200":
-          description: Aggregated key inventory with PQC readiness rollup
-          headers:
-            Deprecation:
-              description: RFC 9745 structured date, "@" and Unix seconds
-              schema: { type: string, example: "@1796256000" }
-            Link:
-              description: Replacement route, rel="successor-version"
-              schema: { type: string }
+          description: A page of SSH keys
           content:
             application/json:
               schema:
@@ -12557,23 +12553,13 @@ paths:
                   data:
                     type: object
                     properties:
-                      generated_at: { type: string, format: date-time }
-                      total: { type: integer }
-                      pqc_summary:
-                        type: object
-                        additionalProperties: { type: integer }
-                        description: >-
-                          Counts keyed by vulnerable | quantum_weakened | quantum_safe | unknown.
-                          Served from the stored crypto inventory (D-340); AES-256 keys read quantum_safe (D-342).
-                      providers:
-                        type: array
-                        items: { type: string }
                       keys:
                         type: array
                         items:
                           type: object
                           properties:
-                            provider: { type: string }
+                            provider: { type: string, enum: [ssh-host, ssh-user] }
+                            key_type: { type: string, enum: [host, user] }
                             location: { type: string }
                             key_id: { type: string }
                             algorithm: { type: string }
@@ -12582,24 +12568,17 @@ paths:
                             rotation_enabled: { type: boolean }
                             created_at: { type: string }
                             pqc_readiness: { type: string }
-                            key_type:
-                              type: string
-                              description: Empty for cloud KMS keys; `host` or `user` for SSH keys.
-                            stale:
-                              type: boolean
-                              description: Past its rotation window (SSH user keys).
+                            stale: { type: boolean, description: Past its rotation window (SSH user keys) }
+                      next_cursor: { type: string, description: Empty on the last page }
                       errors:
                         type: array
                         items: { type: string }
                         description: >-
-                          Per-provider failures as generic strings
-                          ("cloud key inventory unavailable: <provider>");
-                          the raw cloud error is logged server-side only.
-                          Presence means a partial result.
-        "401":
-          description: Unauthenticated
-        "403":
-          description: Requires the key.manage or report.read permission (mcp-agent is refused)
+                          Per-source failures as generic strings
+                          ("cloud key inventory unavailable: <provider>"); the raw error is logged only.
+        "400": { description: Invalid cursor }
+        "401": { description: Unauthenticated }
+        "403": { description: Requires key.manage or report.read }
 
   /crypto/assets:
     get:

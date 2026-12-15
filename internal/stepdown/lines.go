@@ -137,7 +137,8 @@ var sensitivePaths = []string{"/etc/shadow", "/etc/gshadow", "/etc/passwd", "/et
 
 func sensitivePath(p string) bool {
 	for _, s := range sensitivePaths {
-		if p == s || strings.HasPrefix(p, s+"/") || strings.HasPrefix(p, s+".") {
+		// "-" and "~" name the backup copies (/etc/shadow-, /etc/passwd~) that hold the same secrets.
+		if p == s || strings.HasPrefix(p, s+"/") || strings.HasPrefix(p, s+".") || strings.HasPrefix(p, s+"-") || strings.HasPrefix(p, s+"~") {
 			return true
 		}
 	}

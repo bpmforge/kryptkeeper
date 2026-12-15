@@ -98,3 +98,18 @@ func TestSudoersTextIsHelperOnly(t *testing.T) {
 		t.Fatalf("%s", txt)
 	}
 }
+
+// Security review 2.0 (SR2-02): the backup copies of the authentication
+// databases are as sensitive as the files themselves.
+func TestSensitivePathCoversBackupCopies(t *testing.T) {
+	for _, p := range []string{"/etc/shadow", "/etc/shadow-", "/etc/gshadow-", "/etc/passwd-", "/etc/group~", "/etc/sudoers.d/x", "/etc/ssh/ssh_host_ed25519_key", "/home/a/.ssh/id_ed25519"} {
+		if !sensitivePath(p) {
+			t.Errorf("%s must be sensitive", p)
+		}
+	}
+	for _, p := range []string{"/etc/ssl/private/site.key", "/etc/nginx/tls/site.pem"} {
+		if sensitivePath(p) {
+			t.Errorf("%s must not be sensitive", p)
+		}
+	}
+}

@@ -22,76 +22,35 @@ type upgradeReadinessSources struct {
 	agents        AgentStore
 	plugins       *DeliveryPluginManager
 	tenants       TenantStore
+	// core is the core database the 2.0 checks read directly (use counter,
+	// acting switches, a rules table a migration has not reached yet). Nil,
+	// or a database that cannot be opened, means those checks cannot run and
+	// are named as such.
+	core  *coreDBRef
+	users UserProvider
+	roles *CustomRoleStore
 	// trust is the key set plugin signatures are checked against; read per
 	// run so it follows what the plugin manager holds.
 	trust func() *PluginTrust
 }
 
-// newUpgradeReadiness registers the 1.7 checks (D-375). The 2.0 design adds
-// its own by calling Register on the result.
+// newUpgradeReadiness registers the checks (D-375): the 1.7 list as it reads
+// for 2.0, and the 2.0 additions (W47-13).
 func newUpgradeReadiness(s upgradeReadinessSources, now func() time.Time) *upgradecheck.Registry {
 	if now == nil {
 		now = time.Now
 	}
 	reg := &upgradecheck.Registry{}
 	reg.Register(
-		upgradecheck.Opsgenie(s.ruleRefs),
+		upgradecheck.ChannelRemovedRules(s.ruleRefs),
 		upgradecheck.KeyInventoryCallers(s.keyCallers, now),
 		upgradecheck.PlainHTTPAgents(s.agentRefs),
 		upgradecheck.RetiredSignerPlugins(s.pluginRefs, s.trustedKeyIDs),
 		upgradecheck.ForeignCredentialConnectors(s.connectorRefs),
+		upgradecheck.NoSecondApprover(s.actionTenants),
+		upgradecheck.ActSourcesWithoutWriteCredential(s.actSources),
 	)
 	return reg
-}
-
-func (s upgradeReadinessSources) ruleRefs(ctx context.Context) ([]upgradecheck.RuleRef, error) {
-	if s.notifications == nil {
-		return nil, nil
-	}
-	rules, err := s.notifications.ListRules(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]upgradecheck.RuleRef, 0, len(rules))
-	for _, r := range rules {
-		out = append(out, upgradecheck.RuleRef{Name: r.Name, Channel: r.Channel, Target: r.Target, Tenant: r.Tenant})
-	}
-	return out, nil
-}
-
-// keyCallers asks the counter store once per tenant in scope; the store only
-// answers for one tenant at a time, which is also what keeps tenants apart.
-func (s upgradeReadinessSources) keyCallers(ctx context.Context, scope upgradecheck.Scope, since time.Time) ([]upgradecheck.KeyCaller, error) {
-	store := KeyInventoryUsage()
-	if store == nil {
-		return nil, nil
-	}
-	tenants := []string{scope.Tenant}
-	if scope.All {
-		tenants = []string{DefaultTenant}
-		if s.tenants != nil {
-			all, err := s.tenants.ListTenants(ctx)
-			if err != nil {
-				return nil, err
-			}
-			for _, t := range all {
-				if t.ID != DefaultTenant {
-					tenants = append(tenants, t.ID)
-				}
-			}
-		}
-	}
-	var out []upgradecheck.KeyCaller
-	for _, t := range tenants {
-		counts, err := store.CountsByKeySince(ctx, t, since)
-		if err != nil {
-			return nil, err
-		}
-		for _, c := range counts {
-			out = append(out, upgradecheck.KeyCaller{KeyID: c.KeyID, Tenant: t})
-		}
-	}
-	return out, nil
 }
 
 func (s upgradeReadinessSources) agentRefs(context.Context) ([]upgradecheck.AgentRef, error) {
@@ -182,6 +141,8 @@ func credentialTypeFits(connectorType, credentialType string) bool {
 // the database the plugin check opened.
 func UpgradeReadinessFromEnv() (*upgradecheck.Registry, func()) {
 	s := upgradeReadinessSources{
+		users:         NewUserProviderFromEnv(),
+		roles:         NewCustomRoleStoreFromEnv(),
 		notifications: NewNotificationProviderFromEnv(),
 		connectors:    newConnectorStoreFromEnv(),
 		credentials:   newOutboundCredentialStoreFromEnv(),
@@ -191,6 +152,7 @@ func UpgradeReadinessFromEnv() (*upgradecheck.Registry, func()) {
 	closeFn := func() {}
 	if db, postgres, err := OpenCoreDBNoMigrate(); err == nil {
 		closeFn = func() { _ = db.Close() }
+		s.core = staticCoreDB(db, postgres)
 		if trust, terr := PluginTrustFromEnv(); terr == nil {
 			s.plugins = NewDeliveryPluginManager(db, postgres, nil, trust)
 			s.trust = func() *PluginTrust { return trust }

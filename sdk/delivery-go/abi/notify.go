@@ -5,13 +5,13 @@
 package abi
 
 // OpNotifySend is the one operation of the notify kind: deliver one alert to
-// the plugin's service (Teams, PagerDuty, Opsgenie, ...).
+// the plugin's service (Teams, PagerDuty, ...).
 const OpNotifySend = "notify.send"
 
 // ResolvedSuffix marks an event class that clears an earlier alert with the
 // same DedupeKey instead of raising one ("certificate.expiry.resolved"). The
 // request has no separate flag, so incident services that can close an alert
-// (PagerDuty resolve, Opsgenie close) key off this; chat services post it as
+// (PagerDuty resolve) key off this; chat services post it as
 // an ordinary message.
 const ResolvedSuffix = ".resolved"
 
@@ -26,7 +26,7 @@ const (
 // NotifySendRequest is one alert. Fields are non-secret context rows (common
 // name, fingerprint, expiry); the hub never puts key material or credentials
 // in them. DedupeKey is stable per underlying problem, so services that
-// de-duplicate (PagerDuty dedup_key, Opsgenie alias) fold repeats into one.
+// de-duplicate (PagerDuty dedup_key) fold repeats into one.
 type NotifySendRequest struct {
 	Invocation
 	EventClass string            `json:"event_class"`

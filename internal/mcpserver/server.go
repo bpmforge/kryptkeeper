@@ -265,12 +265,16 @@ func baseReadTools(hub *HubClient) []readTool {
 	}
 }
 
+// Description is the one-line server description sent in the initialize response.
+const Description = "Kryptkeeper: crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core. Read tools list the inventory, findings and scores; write tools only propose actions for a human to approve."
+
 // NewServer builds the MCP server backed by the given Hub client: read tools
 // plus proposal-only write tools. The write tools can ONLY enqueue a pending
 // action for human approval — there is no direct-mutation path in this server.
 func NewServer(hub *HubClient) *server.MCPServer {
 	s := server.NewMCPServer("kryptkeeper", Version,
 		server.WithToolCapabilities(false),
+		server.WithInstructions(Description),
 	)
 	for _, t := range readTools(hub) {
 		s.AddTool(t.tool, t.handler)

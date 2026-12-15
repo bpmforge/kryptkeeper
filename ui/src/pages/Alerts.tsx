@@ -44,6 +44,9 @@ type RuleV2 = NotificationRule & {
   threshold_pct?: number | null;
   threshold_days?: number | null;
   template_id?: string;
+  // Set by the hub when the rule names a channel 2.0 removed (the Opsgenie
+  // plugin). The rule is kept; it cannot deliver until it moves.
+  channel_removed?: boolean;
 };
 
 type ThresholdUnit = "days" | "percent";
@@ -508,6 +511,12 @@ export default function Alerts() {
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         {rule.channel}
+                        {rule.channel_removed ? (
+                          <Badge tone="danger">
+                            channel removed in 2.0: use Jira Service
+                            Management, PagerDuty or a webhook
+                          </Badge>
+                        ) : null}
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">
                         {rule.target === OWNER_TEAM_TARGET

@@ -39,7 +39,7 @@ A refresh calls list, describe and get-configuration operations only, stores met
 
 Sources made from the 1.2 environment variables (`AWS_REGION`, `AZURE_KEYVAULT_URL` with `AZURE_ACCESS_TOKEN`,
 `GCP_KMS_KEYRING` with `GOOGLE_ACCESS_TOKEN`) still work: the hub creates a read-only source for each at start-up,
-reading only the key service, so `GET /api/v1/inventory/keys` returns the same keys as before, now from the store.
+reading only the key service, so `GET /api/v1/crypto/assets?kind=key` lists the same keys, from the store.
 
 ## Connect an AWS account
 
@@ -163,7 +163,7 @@ curl -sS -X PUT "$HUB/api/v1/crypto/policy" -H "Authorization: Bearer $ADMIN_TOK
 
 The 1.3 release changes one existing label: a symmetric AES-256 key (`SYMMETRIC_DEFAULT`, Google's symmetric
 algorithm, an HMAC key) used to read `vulnerable` in the PQC key counts and now reads `quantum_safe`, because Shor's
-algorithm does not break it. The response shape of `GET /api/v1/inventory/keys` is unchanged.
+algorithm does not break it. (The 1.2 key inventory route that carried this count was removed in 2.0.)
 
 ## Errors you may see on a source
 

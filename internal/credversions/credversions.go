@@ -32,7 +32,7 @@
 //	                                             the failed one is dropped (one
 //	                                             transaction)
 //	Abort(ctx, tenant, ref)                      drop a pending version before Switch
-//	Purge(ctx, tenant, ref) / PurgeDue(ctx)      drop previous, only after verify
+//	Purge(ctx, tenant, ref) / PurgeDue(ctx)      drop previous, only after verify (PurgeDue: tests and tools; the hub sweeps through credrotate.Rotator.Finalize)
 //	                                             and the grace period
 //	GetPolicy, SetPolicy, RecordResult           the rotation policy
 //
@@ -516,8 +516,10 @@ func (s *Store) Purge(ctx context.Context, tenant, ref string) error {
 const purgeSQL = `DELETE FROM credential_versions WHERE status = 'previous' AND grace_expires_at <= ?
 	AND EXISTS (SELECT 1 FROM credential_versions c WHERE c.tenant = credential_versions.tenant AND c.ref = credential_versions.ref AND c.status = 'current' AND c.verified_at <> '')`
 
-// PurgeDue drops every previous version that is due, for the scheduled sweep,
-// and returns how many it dropped.
+// PurgeDue drops every previous version that is due and returns how many it
+// dropped. It only touches this table: a secret that needs a provider-side
+// cleanup first (an AppRole secret id's accessor) must not be swept here, so
+// the hub's scheduled sweep is credrotate.Rotator.Finalize, not this method.
 func (s *Store) PurgeDue(ctx context.Context) (int, error) {
 	n := 0
 	err := s.inTx(ctx, func(tx *sql.Tx) error {

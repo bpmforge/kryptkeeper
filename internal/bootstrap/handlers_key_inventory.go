@@ -6,8 +6,6 @@ package bootstrap
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"kryptkeeper/internal/logging"
 	"net/http"
 	"os"
@@ -30,17 +28,6 @@ import (
 //
 // Read-only: a dead provider degrades the result and is reported, never
 // fatal (the Collect contract, preserved through the handler).
-
-// KeyInventoryResponse is the API shape: the raw inventory plus the PQC
-// rollup, since readiness is the question this endpoint exists to answer.
-type KeyInventoryResponse struct {
-	GeneratedAt string             `json:"generated_at"`
-	Total       int                `json:"total"`
-	PQCSummary  map[string]int     `json:"pqc_summary"`
-	Providers   []string           `json:"providers"`
-	Keys        []keyinventory.Key `json:"keys"`
-	Errors      []string           `json:"errors,omitempty"`
-}
 
 // newKeyInventorySources builds the configured provider sources. A
 // package var so tests inject fakes and CI needs no cloud credentials —
@@ -231,13 +218,16 @@ func firstNonEmptyEnv(names ...string) string {
 	return ""
 }
 
-// registerKeyInventoryHandler mounts the unified cloud key inventory.
+// registerKeyInventoryHandler wires the stored inventory and the discovery
+// provider into the collection the executive summary reads, and mounts the
+// removed route.
 //
-// CLOUD-001: the inventory enumerates every KMS key in the hub's cloud
-// accounts and fans out live to each provider, so authentication alone is
-// not enough. It needs key.manage or report.read, resolved by the same
-// principalPermissions the write gate uses (mcp-agent resolves to nothing).
-func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles *CustomRoleStore, auditProvider AuditProvider, discovery DiscoveryProvider, crypto ...*CryptoInventoryService) {
+// W47-12 (D-340, D-377, D-387): 2.0 removed the 1.2 response shape of
+// GET /api/v1/inventory/keys. The route answers 410 Gone, with the successor
+// in a Link header, for 2.0.x; 2.1 removes the registration and the mux
+// answers 404. It answers every method and needs no credentials, because it
+// returns no inventory data.
+func registerKeyInventoryHandler(mux *http.ServeMux, discovery DiscoveryProvider, crypto ...*CryptoInventoryService) {
 	keyInventoryDiscovery = discovery
 	keyInventoryCrypto = nil
 	if len(crypto) > 0 {
@@ -245,65 +235,7 @@ func registerKeyInventoryHandler(mux *http.ServeMux, auth *Authenticator, roles 
 	}
 	mux.HandleFunc("/api/v1/inventory/keys", func(w http.ResponseWriter, r *http.Request) {
 		setKeyInventoryDeprecationHeaders(w.Header())
-		if r.Method != http.MethodGet {
-			writeMethodNotAllowed(w, http.MethodGet)
-			return
-		}
-		pd, err := auth.AuthenticatePrincipalDetails(r, time.Now())
-		if err != nil {
-			emitAuditEvent(r, auditProvider, "", "inventory.keys", "inventory", "cloud-keys", AuditOutcomeDenied)
-			writeUnauthorized(w)
-			return
-		}
-		principal := pd.ID
-		if perms, admin := principalPermissions(pd, roles); !admin && !perms["key.manage"] && !perms["report.read"] {
-			emitAuditEvent(r, auditProvider, principal, "inventory.keys", "inventory", "cloud-keys", AuditOutcomeDenied)
-			writeForbidden(w, "key.manage or report.read permission required")
-			return
-		}
-
-		recordKeyInventoryUse(r.Context(), pd, time.Now())
-		inv := collectKeyInventoryScoped(r.Context(), cryptoScope(pd))
-
-		resp := KeyInventoryResponse{
-			GeneratedAt: time.Now().UTC().Format(time.RFC3339),
-			Total:       len(inv.Keys),
-			PQCSummary:  map[string]int{},
-			Providers:   []string{},
-			Keys:        inv.Keys,
-			Errors:      sanitizeInventoryErrors(inv.Errors),
-		}
-		if resp.Keys == nil {
-			resp.Keys = []keyinventory.Key{}
-		}
-		seen := map[string]bool{}
-		for _, k := range inv.Keys {
-			readiness := k.PQCReadiness
-			if readiness == "" {
-				readiness = "unknown"
-			}
-			resp.PQCSummary[readiness]++
-			if !seen[k.Provider] {
-				seen[k.Provider] = true
-				resp.Providers = append(resp.Providers, k.Provider)
-			}
-		}
-
-		// A partial result is a success: the request did what it could and
-		// names what it could not. Errors ride in the body, not the status.
-		outcome := "success"
-		if len(inv.Errors) > 0 {
-			outcome = "partial"
-		}
-		emitAuditEventDetail(r, auditProvider, principal, "inventory.keys", "inventory", "cloud-keys", AuditOutcomeSuccess,
-			fmt.Sprintf(`{"result":%q,"keys":%d}`, outcome, resp.Total))
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		if err := json.NewEncoder(w).Encode(struct {
-			Data KeyInventoryResponse `json:"data"`
-		}{Data: resp}); err != nil {
-			logging.Warnf("failed to encode key inventory: %v", err)
-		}
+		writeErrorEnvelope(w, http.StatusGone, "gone",
+			"GET /api/v1/inventory/keys was removed in Kryptkeeper 2.0. Use GET /api/v1/crypto/assets?kind=key.")
 	})
 }

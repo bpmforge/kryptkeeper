@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, RefreshCw } from "lucide-react";
-import { api, type CloudKey, type CryptoAsset } from "../lib/api";
+import { api, type CryptoAsset, type SshKey } from "../lib/api";
 import { scrollableProps } from "../lib/scrollable";
 import { useDebouncedValue } from "../lib/useDebouncedValue";
 import {
@@ -14,7 +14,9 @@ import {
   providerLabel,
   rotationLabel,
   rotationTone,
+  severityLabel,
   severityRank,
+  severityTone,
   sourceStatus,
   stateLabel,
   stateTone,
@@ -99,24 +101,30 @@ function sortValue(
   }
 }
 
-const SSH_PROVIDERS = new Set(["ssh-host", "ssh-user"]);
 const SSH_LABELS: Record<string, string> = {
   "ssh-host": "SSH host key",
   "ssh-user": "SSH user key",
 };
 
 function SshKeys() {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["cloud-key-inventory"],
-    queryFn: api.cloudKeyInventory,
+  const {
+    data,
+    isLoading,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["ssh-key-inventory"],
+    queryFn: ({ pageParam }) =>
+      api.sshKeyInventory({ cursor: pageParam || undefined, limit: 100 }),
+    initialPageParam: "",
+    getNextPageParam: (last) => last.data?.next_cursor || undefined,
     staleTime: 60_000,
     retry: false,
   });
-  const keys = useMemo<CloudKey[]>(
-    () =>
-      (data?.data?.keys ?? []).filter((k) =>
-        SSH_PROVIDERS.has(k.provider ?? ""),
-      ),
+  const keys = useMemo<SshKey[]>(
+    () => data?.pages.flatMap((p) => p.data?.keys ?? []) ?? [],
     [data],
   );
   return (
@@ -210,9 +218,93 @@ function SshKeys() {
           </table>
         </div>
       )}
+      {hasNextPage ? (
+        <div className="mt-3">
+          <Button
+            onClick={() => void fetchNextPage()}
+            disabled={isFetchingNextPage}
+          >
+            Load more
+          </Button>
+        </div>
+      ) : null}
     </Panel>
   );
 }
+
+function KeyRelations({ id }: { id: string }) {
+  const q = useQuery({
+    queryKey: ["crypto-asset", id],
+    queryFn: () => api.cryptoAsset(id),
+    staleTime: 30_000,
+    retry: false,
+  });
+  if (q.isLoading)
+    return <p className="text-sm text-muted-foreground">Loading relations…</p>;
+  if (q.error) return <CryptoError error={q.error} />;
+  const relations = q.data?.data?.relations ?? [];
+  const findings = (q.data?.data?.findings ?? []).filter((f) => !f.suppressed);
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <h3 className="text-xs uppercase tracking-wide text-muted-foreground">
+          Relations ({relations.length})
+        </h3>
+        {relations.length === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            No relations known.
+          </p>
+        ) : (
+          <ul className="mt-1 space-y-1 text-sm">
+            {relations.map((r) => (
+              <li key={`${r.direction}|${r.relation}|${r.id}`}>
+                <span className="text-xs text-muted-foreground">
+                  {RELATION_LABELS[`${r.direction}|${r.relation}`] ??
+                    r.relation}
+                </span>{" "}
+                {r.name || r.id}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div>
+        <h3 className="text-xs uppercase tracking-wide text-muted-foreground">
+          Findings ({findings.length})
+        </h3>
+        {findings.length === 0 ? (
+          <p className="mt-1 text-sm text-muted-foreground">
+            No open findings.
+          </p>
+        ) : (
+          <ul className="mt-1 space-y-1 text-sm">
+            {findings.map((f) => (
+              <li key={`${f.code}|${f.asset_id}`}>
+                <Badge tone={severityTone(f.severity)}>
+                  {severityLabel(f.severity)}
+                </Badge>{" "}
+                {f.message || f.code}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const RELATION_LABELS: Record<string, string> = {
+  "out|protects": "Protects",
+  "in|protects": "Protected by",
+  "out|wraps": "Wraps",
+  "in|wraps": "Wrapped by",
+  "out|stored_in": "Stored in",
+  "in|stored_in": "Holds",
+  "out|used_by": "Used by",
+  "in|used_by": "Uses",
+  "out|same_key_as": "Same key as",
+  "in|same_key_as": "Same key as",
+};
 
 export default function CloudKeys() {
   const navigate = useNavigate();
@@ -225,6 +317,7 @@ export default function CloudKeys() {
     key: "name",
     dir: "asc",
   });
+  const [open, setOpen] = useState<string | null>(null);
   const q = useDebouncedValue(search.trim(), 250);
 
   const summary = useQuery({
@@ -323,7 +416,10 @@ export default function CloudKeys() {
         }
       />
 
-      <section aria-label="Metrics" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <section
+        aria-label="Metrics"
+        className="grid grid-cols-2 gap-4 sm:grid-cols-4"
+      >
         <MetricCard label="Keys" value={sum?.keys?.total ?? "—"} />
         <MetricCard
           label="Customer managed"
@@ -356,7 +452,10 @@ export default function CloudKeys() {
               message="Keys from those sources may be missing or out of date in the table below."
             />
           ) : null}
-          <ul className="flex flex-wrap gap-2 text-xs" aria-label="Per-source status">
+          <ul
+            className="flex flex-wrap gap-2 text-xs"
+            aria-label="Per-source status"
+          >
             {sources.map((s) => {
               const st = sourceStatus(s);
               return (
@@ -375,7 +474,10 @@ export default function CloudKeys() {
       ) : null}
 
       {assetsQ.isLoading ? (
-        <StateMessage title="Loading" message="Reading the stored key inventory…" />
+        <StateMessage
+          title="Loading"
+          message="Reading the stored key inventory…"
+        />
       ) : assetsQ.error ? (
         <CryptoError error={assetsQ.error} onRetry={() => assetsQ.refetch()} />
       ) : keys.length === 0 && !filtered ? (
@@ -523,54 +625,84 @@ export default function CloudKeys() {
                         </button>
                       </th>
                     ))}
+                    <th scope="col" className="py-2 pr-4">
+                      Relations
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((k) => (
-                    <tr key={k.id} className="border-b border-border align-top">
-                      <td className="py-2 pr-4">
-                        <Link
-                          to={keyPath(k.id ?? "")}
-                          className="font-medium text-primary hover:underline"
-                        >
-                          {k.name || k.native_id || k.id}
-                        </Link>
-                        <div className="mt-0.5">
-                          <NativeId value={k.native_id} />
-                        </div>
-                      </td>
-                      <td className="py-2 pr-4">
-                        <div>{providerLabel(providers.get(k.id ?? ""))}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {[k.account, k.region].filter(Boolean).join(" · ") ||
-                            "—"}
-                        </div>
-                      </td>
-                      <td className="py-2 pr-4">{k.algorithm || "—"}</td>
-                      <td className="py-2 pr-4">
-                        {strengthLabel(k.strength_bits)}
-                      </td>
-                      <td className="py-2 pr-4">
-                        <CustodyBadge value={k.custody} />
-                      </td>
-                      <td className="py-2 pr-4">
-                        <Badge tone={rotationTone(k)}>{rotationLabel(k)}</Badge>
-                      </td>
-                      <td className="py-2 pr-4">
-                        <Badge tone={stateTone(k.state)}>
-                          {stateLabel(k.state)}
-                        </Badge>
-                      </td>
-                      <td className="py-2 pr-4">
-                        <QuantumBadge value={k.pqc_readiness} />
-                      </td>
-                      <td className="py-2 pr-4">
-                        <FindingsCell
-                          count={k.finding_count}
-                          severity={k.top_severity}
-                        />
-                      </td>
-                    </tr>
+                    <Fragment key={k.id}>
+                      <tr className="border-b border-border align-top">
+                        <td className="py-2 pr-4">
+                          <Link
+                            to={keyPath(k.id ?? "")}
+                            className="font-medium text-primary hover:underline"
+                          >
+                            {k.name || k.native_id || k.id}
+                          </Link>
+                          <div className="mt-0.5">
+                            <NativeId value={k.native_id} />
+                          </div>
+                        </td>
+                        <td className="py-2 pr-4">
+                          <div>{providerLabel(providers.get(k.id ?? ""))}</div>
+                          <div className="text-xs text-muted-foreground">
+                            {[k.account, k.region]
+                              .filter(Boolean)
+                              .join(" · ") || "—"}
+                          </div>
+                        </td>
+                        <td className="py-2 pr-4">{k.algorithm || "—"}</td>
+                        <td className="py-2 pr-4">
+                          {strengthLabel(k.strength_bits)}
+                        </td>
+                        <td className="py-2 pr-4">
+                          <CustodyBadge value={k.custody} />
+                        </td>
+                        <td className="py-2 pr-4">
+                          <Badge tone={rotationTone(k)}>
+                            {rotationLabel(k)}
+                          </Badge>
+                        </td>
+                        <td className="py-2 pr-4">
+                          <Badge tone={stateTone(k.state)}>
+                            {stateLabel(k.state)}
+                          </Badge>
+                        </td>
+                        <td className="py-2 pr-4">
+                          <QuantumBadge value={k.pqc_readiness} />
+                        </td>
+                        <td className="py-2 pr-4">
+                          <FindingsCell
+                            count={k.finding_count}
+                            severity={k.top_severity}
+                          />
+                        </td>
+                        <td className="py-2 pr-4">
+                          <Button
+                            tone="secondary"
+                            aria-expanded={open === k.id}
+                            aria-label={`${open === k.id ? "Hide" : "Show"} relations and findings for ${k.name || k.native_id || k.id}`}
+                            onClick={() =>
+                              setOpen(open === k.id ? null : (k.id ?? null))
+                            }
+                          >
+                            {open === k.id ? "Hide" : "Show"}
+                          </Button>
+                        </td>
+                      </tr>
+                      {open === k.id ? (
+                        <tr className="border-b border-border">
+                          <td
+                            colSpan={COLUMNS.length + 1}
+                            className="py-3 pr-4"
+                          >
+                            <KeyRelations id={k.id ?? ""} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>

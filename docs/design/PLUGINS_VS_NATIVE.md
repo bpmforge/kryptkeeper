@@ -43,7 +43,7 @@ enforces the important parts: only https, only granted hosts, every key handover
 | **Issuing CAs** | Hub CA, ACME, EST, Vault PKI, EJBCA, AWS Private CA, Google CAS, ADCS (WSTEP) | Sectigo, GlobalSign, Entrust, DigiCert: move to first-party issuer plugins in 1.2 (built native in W36, so they stay native for 1.1) | HARICA, Certum, SSL.com API, Keyfactor or Venafi as an upstream, Microsoft Cloud PKI |
 | **Response check and revoke rules** | always native (D-304, D-306): a plugin issuer's certificate is verified by the hub exactly like a native one | none | none |
 | **Delivery** | agent installs (Linux services, IIS, SQL Server, Exchange, RDP, Windows store), SSH and WinRM, Kubernetes secrets, cert-manager | F5, Citrix, Cloudflare, AWS, Azure, GCP, Vault (already), plus A10, Fortinet, Palo Alto, Akamai, Imperva, Azure Front Door and Fastly | anything else |
-| **Notifications** | email, signed generic webhook, the approval flows (Slack and Teams buttons, because they carry approvals) | Teams alerts, PagerDuty, Opsgenie, Google Chat, Webex | others |
+| **Notifications** | email, signed generic webhook, the approval flows (Slack and Teams buttons, because they carry approvals) | Teams alerts, PagerDuty, Google Chat, Webex (the Opsgenie plugin was removed in 2.0, D-329) | others |
 | **ITSM** | the ticket bridge and approval sync (trust path for approvals) | ServiceNow and Jira move to first-party plugins in 1.2; Zendesk, Freshservice and BMC Helix as new plugins | others |
 | **DNS-01** | Cloudflare, Route 53, Azure DNS, Google Cloud DNS, RFC 2136 (which already covers BIND, PowerDNS, Infoblox and Windows DNS with TSIG) | Akamai, GoDaddy, DigitalOcean, NS1, Gandi, OVH | the long tail |
 | **Inventory sources** | ADCS, cloud certificate stores, CT logs | Sectigo, Entrust, GlobalSign and DigiCert inventory move with their issuers | Venafi and Keyfactor import for migrations |
@@ -72,7 +72,7 @@ enforces the important parts: only https, only granted hosts, every key handover
 - **W36 (CA choice):** no change. The issuers ship native in 1.1. Moving the commercial four to plugins is a
   1.2 roadmap row once issuer plugins exist.
 - **W38 (fits your tools):** builds the plugin-kind framework first, then delivers Teams alerts,
-  PagerDuty and Opsgenie as `notify` plugins, CyberArk and Delinea as `credentials` plugins, and the new
+  PagerDuty (and Opsgenie, since removed) as `notify` plugins, CyberArk and Delinea as `credentials` plugins, and the new
   ITSM systems as `ticket` plugins. The owner routing, retries and ticket-on-failure logic stay
   native, because they are hub behaviour, not vendor APIs.
 - **W40 (standards):** the extra DNS-01 providers become `dns01` plugins instead of native code. Device

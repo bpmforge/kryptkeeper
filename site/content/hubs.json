@@ -306,6 +306,53 @@
       ]
     },
     {
+      "id": "whats-new-2-0",
+      "band": "setup",
+      "cover": {
+        "spec": "U-17"
+      },
+      "title": "What's new in 2.0",
+      "tagline": "Crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core.",
+      "intro": "Kryptkeeper 2.0 names what the product had become. It inventories your certificates, keys and encryption, scores them, and helps you fix what it finds, with a certificate authority and lifecycle manager at its core. The CA, ACME, EST, SCEP, CMP, agent and install pages are unchanged. The 1.8 and 1.9 releases added the acting half: a finding can become a proposal that a second person approves, and the hub can rotate a stored credential or step a Linux host down to a narrow account. Every claim here points at a record on the proof page. Acting ran against AWS's own emulator (25 of 25 checks), and rotation and step-down ran on Debian 12 and Rocky 9 containers (94 of 94 checks). None of it has run on a real cloud account or a Linux virtual machine, so acting and the Linux step-down and key or password rotation keep the Preview label, and acting on a real AWS, Azure or Google Cloud tenant needs an account. 2.0 also removes two things announced in 1.7: the Opsgenie notification plugin, and the 1.2 response shape of the key inventory route, which now answers 410 Gone. Run kryptkeeper doctor upgrade on 1.9 to see what applies to your install.",
+      "docs": [
+        {
+          "title": "Upgrading to 2.0",
+          "path": "docs/UPGRADING_2.0.md"
+        },
+        {
+          "title": "Acting on a finding: operator guide",
+          "path": "docs/ops/ACTIONS.md"
+        },
+        {
+          "title": "Rotating an AppRole secret id",
+          "path": "docs/ops/actions/approle.md"
+        },
+        {
+          "title": "Roadmap",
+          "path": "docs/ROADMAP.md"
+        }
+      ],
+      "points": [
+        {
+          "title": "Posture first, CA at the core",
+          "text": "Inventory and score certificates, keys and encryption, then fix them. Issuing, renewing and installing certificates through ACME, EST, SCEP, CMP and agents is the same as before."
+        },
+        {
+          "title": "Acting is proven only where it ran",
+          "text": "AWS key rotation and S3 default encryption ran on AWS's emulator with two-person approval, verify and undo. Azure and Google Cloud ran against recorded responses. Real accounts are open (Needs an account)."
+        },
+        {
+          "title": "Rotate and step down",
+          "text": "Rotate an SSH key, a Linux password or a Vault or OpenBao AppRole secret id with the old credential kept until the new one is verified, and step a Linux host down to a narrow account (Preview for the Linux parts)."
+        },
+        {
+          "title": "Two removals, with a checker",
+          "text": "The Opsgenie plugin and the 1.2 key inventory response are gone. The doctor command lists the notification rules, API keys and agents each one affects."
+        }
+      ],
+      "walkthroughs": []
+    },
+    {
       "id": "whats-new-1-8",
       "band": "setup",
       "cover": {

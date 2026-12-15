@@ -153,7 +153,7 @@ func (c *actClients) awsFactories() actaws.Factories {
 // registerProviders builds one registry per provider and the routed registry
 // the approval queue and worker use. AWS, Azure and Google are registered; a
 // source of any other provider answers "unknown action type". The Azure and
-// Google executors are Preview (D-380); see actionPreview.
+// Google executors are Preview (D-380); see providerRouter.PreviewFor.
 func (c *actClients) registerProviders() (*cryptoact.Registry, error) {
 	by := map[string]*cryptoact.Registry{}
 

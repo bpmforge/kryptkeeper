@@ -86,6 +86,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	if notificationProvider == nil {
 		panic("notificationProvider must not be nil")
 	}
+	warnRemovedChannelRules(context.Background(), notificationProvider)
 	if dashboardActionProvider == nil {
 		panic("dashboardActionProvider must not be nil")
 	}
@@ -223,7 +224,8 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	registerCodeSigningIssueHandler(mux, auth, certificateProvider, templateProvider, approvalStore, keys, auditProvider)
 	// W17-03: unified cloud KMS key inventory — the PQC denominator for
 	// KEYS, completing the cert-side inventory story.
-	registerKeyInventoryHandler(mux, auth, roleStore, auditProvider, discoveryProvider, cfg.crypto)
+	registerKeyInventoryHandler(mux, discoveryProvider, cfg.crypto)
+	registerSSHKeyInventoryHandler(mux, auth, roleStore, auditProvider)
 	// W41-08: the stored crypto inventory behind it (D-340: preview).
 	registerCryptoHandlers(mux, auth, roleStore, cfg.crypto, auditProvider)
 	// W42-12 (D-346): code scan upload and the repository read API.
@@ -266,7 +268,7 @@ func registerHandlers(cfg *ServerConfig, auth *Authenticator, certSummaryProvide
 	// W38-11: install first-party plugins from the signed catalogue.
 	registerPluginCatalogueHandlers(mux, auth, cfg.plugins, auditProvider)
 	// W45-13 (D-375): what 2.0 changes for this install.
-	registerUpgradeReadinessHandler(mux, auth, newUpgradeReadiness(upgradeReadinessSources{notifications: notificationProvider, connectors: connectorStore, credentials: connectorCreds, agents: agentStore, plugins: cfg.plugins, tenants: tenantStore, trust: pluginTrustOf(cfg.plugins)}, nil), auditProvider)
+	registerUpgradeReadinessHandler(mux, auth, newUpgradeReadiness(upgradeReadinessSources{notifications: notificationProvider, connectors: connectorStore, credentials: connectorCreds, agents: agentStore, plugins: cfg.plugins, tenants: tenantStore, trust: pluginTrustOf(cfg.plugins), core: readinessCoreDB(cfg.plugins), users: userProvider, roles: roleStore}, nil), auditProvider)
 	// v2.1: SPIFFE SVID mint + trust bundle (enabled when a CA engine + trust domain are set).
 	registerSPIFFEHandlers(mux, auth, caProvider, auditProvider)
 	// W7-01: workload attestation (join-token) extending the SVID mint.

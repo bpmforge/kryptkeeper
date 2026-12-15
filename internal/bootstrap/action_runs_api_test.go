@@ -336,3 +336,48 @@ func TestRunsAPIShowsThePreviewLabel(t *testing.T) {
 		}
 	}
 }
+
+// Security review 2.0 (SR2-01): racing undo requests of one run file exactly one
+// undo proposal; the duplicate check and the create are serialised.
+func TestRunsAPIConcurrentUndoFilesOneProposal(t *testing.T) {
+	e := newRunsAPIEnv(t)
+	done := e.run("acme", "key-race")
+	path := "/api/v1/actions/runs/" + done.ID + "/undo"
+	const n = 12
+	codes := make(chan int, n)
+	start := make(chan struct{})
+	for i := 0; i < n; i++ {
+		go func() {
+			<-start
+			codes <- e.call(http.MethodPost, path, e.acme).Code
+		}()
+	}
+	close(start)
+	created, conflict := 0, 0
+	for i := 0; i < n; i++ {
+		switch c := <-codes; c {
+		case http.StatusCreated:
+			created++
+		case http.StatusConflict:
+			conflict++
+		default:
+			t.Errorf("unexpected status %d", c)
+		}
+	}
+	if created != 1 || conflict != n-1 {
+		t.Fatalf("created %d, conflict %d; want 1 and %d", created, conflict, n-1)
+	}
+	open, err := e.pending.List(context.Background(), "pending")
+	if err != nil {
+		t.Fatal(err)
+	}
+	count := 0
+	for _, p := range open {
+		if p.Rationale == undoRationalePrefix+done.ID {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("%d open undo proposals, want 1", count)
+	}
+}

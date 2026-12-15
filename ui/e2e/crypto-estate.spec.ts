@@ -48,6 +48,9 @@ test.describe("crypto estate", () => {
     await expect(page.getByText("Preview").first()).toBeVisible();
     await expect(page.getByRole("cell", { name: SOURCE_NAME })).toBeVisible();
 
+    // The page reads the crypto assets route, never the removed 1.2 route.
+    const apiPaths: string[] = [];
+    page.on("request", (r) => apiPaths.push(new URL(r.url()).pathname));
     await page.goto("/inventory/keys");
     await expect(page).toHaveTitle(/Cloud Keys · Kryptkeeper/);
     const keyLink = page
@@ -55,6 +58,8 @@ test.describe("crypto estate", () => {
       .getByRole("link")
       .first();
     await expect(keyLink).toBeVisible();
+    expect(apiPaths).toContain("/api/v1/crypto/assets");
+    expect(apiPaths.filter((p) => p.endsWith("/inventory/keys"))).toEqual([]);
     await keyLink.click();
 
     await expect(page.getByText(/What this key protects \(\d+\)/)).toBeVisible();

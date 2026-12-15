@@ -236,6 +236,35 @@ describe("Alerts rule form (W30-18)", () => {
   });
 });
 
+describe("Alerts removed channel (W47-11)", () => {
+  it("flags a rule whose channel 2.0 removed and says where to move it", async () => {
+    vi.mocked(api.notificationRules).mockResolvedValue({
+      data: {
+        items: [
+          {
+            id: "r9",
+            name: "on-call pager",
+            threshold_days: 30,
+            channel: "plugin",
+            target: "kryptkeeper.opsgenie/cred-1",
+            enabled: true,
+            channel_removed: true,
+          },
+        ],
+      },
+    } as unknown as never);
+    const user = userEvent.setup();
+    renderPage(<Alerts />);
+    await user.click(
+      await screen.findByRole("button", { name: "Alert rules" }),
+    );
+    expect(await screen.findByText("on-call pager")).toBeInTheDocument();
+    expect(
+      screen.getByText(/channel removed in 2\.0.*Jira Service Management/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Alerts delivery queue (W30-18)", () => {
   it("failed delivery shows Retry and Acknowledge; a dashboard-queued row shows the badge and no external-send claim", async () => {
     renderPage(<Alerts />);
@@ -300,12 +329,15 @@ describe("Alerts delivery failure reason (CB-14)", () => {
         deliveries: [
           {
             ...DELIVERIES[0],
-            failure_reason: "Blocked by the hub's outbound egress guard: loopback is never allowed. Use a LAN address.",
+            failure_reason:
+              "Blocked by the hub's outbound egress guard: loopback is never allowed. Use a LAN address.",
           },
         ],
       },
     } as unknown as never);
     renderPage(<Alerts />);
-    expect(await screen.findByText(/Blocked by the hub's outbound egress guard/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Blocked by the hub's outbound egress guard/),
+    ).toBeInTheDocument();
   });
 });

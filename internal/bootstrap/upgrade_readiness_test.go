@@ -83,7 +83,7 @@ func TestUpgradeReadinessSourcesPerScope(t *testing.T) {
 		return ""
 	}
 	acme := reg.Run(context.Background(), upgradecheck.Scope{Tenant: "acme"})
-	if got := names(acme, upgradecheck.IDOpsgenie); got != "acme-oncall" {
+	if got := names(acme, upgradecheck.IDChannelRemoved); got != "acme-oncall" {
 		t.Errorf("acme opsgenie: %q", got)
 	}
 	if got := names(acme, upgradecheck.IDForeignCred); got != "acme-aws-wrong-type,acme-foreign" {
@@ -93,7 +93,7 @@ func TestUpgradeReadinessSourcesPerScope(t *testing.T) {
 		t.Errorf("tenant scope must not list instance-wide agents: %q", got)
 	}
 	all := reg.Run(context.Background(), upgradecheck.Scope{All: true})
-	if got := names(all, upgradecheck.IDOpsgenie); got != "acme-oncall,globex-oncall" {
+	if got := names(all, upgradecheck.IDChannelRemoved); got != "acme-oncall,globex-oncall" {
 		t.Errorf("all opsgenie: %q", got)
 	}
 	if got := names(all, upgradecheck.IDPlainHTTPAgent); got != "legacy-box" {
@@ -104,43 +104,14 @@ func TestUpgradeReadinessSourcesPerScope(t *testing.T) {
 	}
 }
 
-func TestUpgradeReadinessNilSourcesAreQuiet(t *testing.T) {
-	withKeyUseStore(t, readinessKeyUse{}) // else the lazily opened env database leaks in
+func TestUpgradeReadinessNilSourcesNameTheChecksThatCouldNotRun(t *testing.T) {
 	rep := newUpgradeReadiness(upgradeReadinessSources{}, nil).Run(context.Background(), upgradecheck.Scope{All: true})
-	if len(rep.Findings) != 0 || len(rep.Unchecked) != 0 {
+	if len(rep.Findings) != 0 {
 		t.Fatalf("%+v", rep)
 	}
-}
-
-type readinessKeyUse struct {
-	KeyInventoryUseStore
-	byTenant map[string][]KeyUseCount
-}
-
-func (f readinessKeyUse) CountsByKeySince(_ context.Context, tenant string, _ time.Time) ([]KeyUseCount, error) {
-	return f.byTenant[tenant], nil
-}
-
-func TestUpgradeReadinessKeyCallersPerTenant(t *testing.T) {
-	keyInventoryUsage.mu.Lock()
-	prev, prevTried := keyInventoryUsage.store, keyInventoryUsage.tried
-	keyInventoryUsage.store, keyInventoryUsage.tried = readinessKeyUse{byTenant: map[string][]KeyUseCount{
-		"acme": {{KeyID: "kid-acme", Calls: 3}}, "globex": {{KeyID: "kid-globex", Calls: 1}},
-	}}, true
-	keyInventoryUsage.mu.Unlock()
-	t.Cleanup(func() {
-		keyInventoryUsage.mu.Lock()
-		keyInventoryUsage.store, keyInventoryUsage.tried = prev, prevTried
-		keyInventoryUsage.mu.Unlock()
-	})
-	s := upgradeReadinessSources{tenants: readinessTenants{ids: []string{"acme", "globex"}}}
-	got, err := s.keyCallers(context.Background(), upgradecheck.Scope{Tenant: "acme"}, time.Now())
-	if err != nil || len(got) != 1 || got[0].KeyID != "kid-acme" {
-		t.Fatalf("acme: %v %v", got, err)
-	}
-	got, _ = s.keyCallers(context.Background(), upgradecheck.Scope{All: true}, time.Now())
-	if len(got) != 2 {
-		t.Fatalf("all: %v", got)
+	want := []string{upgradecheck.IDChannelRemoved, upgradecheck.IDKeyInventory, upgradecheck.IDNoSecondAppr, upgradecheck.IDActNoWriteCred}
+	if strings.Join(rep.Unchecked, ",") != strings.Join(want, ",") {
+		t.Fatalf("unchecked = %v, want %v", rep.Unchecked, want)
 	}
 }
 

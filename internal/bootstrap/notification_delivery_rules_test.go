@@ -60,7 +60,7 @@ func newRuleTestStore(t *testing.T) *dbNotificationProvider {
 		channel TEXT NOT NULL CHECK (channel IN ('email','slack','pagerduty','webhook')),
 		target TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
 		created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
-		tenant TEXT NOT NULL DEFAULT '')`); err != nil {
+		tenant TEXT NOT NULL DEFAULT '', channel_removed INTEGER NOT NULL DEFAULT 0)`); err != nil {
 		t.Fatal(err)
 	}
 	return &dbNotificationProvider{store: &sqliteNotificationStore{db: db}}

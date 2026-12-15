@@ -121,7 +121,7 @@ export interface paths {
         };
         /**
          * What 2.0 changes for this install (D-375, W45-13)
-         * @description Lists, for the caller's tenant scope, what 2.0 removes or changes and what to do about it: notification rules that deliver through the Opsgenie plugin, API keys that called the old `GET /inventory/keys` shape in the last 30 days, agents old enough to be on a plain http hub URL, plugin versions signed by a key the hub no longer trusts, and connectors bound to another tenant's credential or one of the wrong type. Agents and plugins are instance-wide, so only a platform super-admin (or a single-tenant hub) sees those lines. A finding lists at most 50 names; `count` is the total. Names are display names or ids, never secrets. A check that could not run is named in `unchecked`, so an empty list never hides a broken check. Requires the `pki-admin` role; every read is audited as `system.upgrade_readiness.read`. `kryptkeeper doctor upgrade` prints the same list for the whole install.
+         * @description Lists, for the caller's tenant scope, what 2.0 removes or changes and what to do about it: notification rules that deliver through the Opsgenie plugin, API keys that called the removed 1.2 key inventory route in the last 30 days, tenants with actions enabled and no second approver, sources with acting on and no write credential, agents old enough to be on a plain http hub URL, plugin versions signed by a key the hub no longer trusts, and connectors bound to another tenant's credential or one of the wrong type. Agents and plugins are instance-wide, so only a platform super-admin (or a single-tenant hub) sees those lines. A finding lists at most 50 names; `count` is the total. Names are display names or ids, never secrets. A check that could not run is named in `unchecked`, so an empty list never hides a broken check. Requires the `pki-admin` role; every read is audited as `system.upgrade_readiness.read`. `kryptkeeper doctor upgrade` prints the same list for the whole install.
          */
         get: operations["getUpgradeReadiness"];
         put?: never;
@@ -4678,7 +4678,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/inventory/keys": {
+    "/inventory/ssh-keys": {
         parameters: {
             query?: never;
             header?: never;
@@ -4686,11 +4686,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Unified key inventory across cloud KMS, SSH host keys and SSH user keys
-         * @deprecated
-         * @description Deprecated (D-375): 2.0 removes this response shape (no date yet). Use `GET /crypto/assets?kind=key`. Every response carries `Deprecation` and `Link; rel="successor-version"` headers; the body is unchanged. Each provider runs concurrently under a 3 s timeout. SSH host keys come from discovery (algorithms only); SSH user keys from the in-memory SSH key inventory. The crypto-agility denominator for KEYS, completing the certificate-side inventory. Read-only: a provider that cannot be reached degrades the result and is named in `errors` rather than failing the request, so one dead cloud never hides the others. Requires `key.manage` or `report.read`.
+         * SSH host and user keys
+         * @description The SSH host keys found by discovery (algorithms only) and the SSH user keys the hub has seen. Metadata only: no key material. Host keys are the caller's tenant's discovery endpoints; the SSH user key inventory is one in-memory list for the whole hub and is returned only to a caller that is not tenant-filtered (multi-tenancy off, or an unscoped super-admin). Sorted by provider, location and key id and paged by `cursor` (an offset taken from `next_cursor`) and `limit`. A source that cannot be read degrades the result and is named in `errors`. Requires `key.manage` or `report.read`.
          */
-        get: operations["getCloudKeyInventory"];
+        get: operations["listSshKeyInventory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7358,6 +7357,8 @@ export interface components {
             channel?: string;
             target?: string;
             enabled?: boolean;
+            /** @description True when the rule delivers through a channel 2.0 removed (the Opsgenie plugin). The rule is kept and cannot deliver; replace it with a rule on Jira Service Management, PagerDuty or a webhook. */
+            channel_removed?: boolean;
             /** Format: date-time */
             created_at?: string;
         };
@@ -22314,37 +22315,32 @@ export interface operations {
             };
         };
     };
-    getCloudKeyInventory: {
+    listSshKeyInventory: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The `next_cursor` of the previous page */
+                cursor?: string;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Aggregated key inventory with PQC readiness rollup */
+            /** @description A page of SSH keys */
             200: {
                 headers: {
-                    /** @description RFC 9745 structured date, "@" and Unix seconds */
-                    Deprecation?: string;
-                    /** @description Replacement route, rel="successor-version" */
-                    Link?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": {
                         data?: {
-                            /** Format: date-time */
-                            generated_at?: string;
-                            total?: number;
-                            /** @description Counts keyed by vulnerable | quantum_weakened | quantum_safe | unknown. Served from the stored crypto inventory (D-340); AES-256 keys read quantum_safe (D-342). */
-                            pqc_summary?: {
-                                [key: string]: number;
-                            };
-                            providers?: string[];
                             keys?: {
-                                provider?: string;
+                                /** @enum {string} */
+                                provider?: "ssh-host" | "ssh-user";
+                                /** @enum {string} */
+                                key_type?: "host" | "user";
                                 location?: string;
                                 key_id?: string;
                                 algorithm?: string;
@@ -22353,16 +22349,23 @@ export interface operations {
                                 rotation_enabled?: boolean;
                                 created_at?: string;
                                 pqc_readiness?: string;
-                                /** @description Empty for cloud KMS keys; `host` or `user` for SSH keys. */
-                                key_type?: string;
-                                /** @description Past its rotation window (SSH user keys). */
+                                /** @description Past its rotation window (SSH user keys) */
                                 stale?: boolean;
                             }[];
-                            /** @description Per-provider failures as generic strings ("cloud key inventory unavailable: <provider>"); the raw cloud error is logged server-side only. Presence means a partial result. */
+                            /** @description Empty on the last page */
+                            next_cursor?: string;
+                            /** @description Per-source failures as generic strings ("cloud key inventory unavailable: <provider>"); the raw error is logged only. */
                             errors?: string[];
                         };
                     };
                 };
+            };
+            /** @description Invalid cursor */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthenticated */
             401: {
@@ -22371,7 +22374,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Requires the key.manage or report.read permission (mcp-agent is refused) */
+            /** @description Requires key.manage or report.read */
             403: {
                 headers: {
                     [name: string]: unknown;

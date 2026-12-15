@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"kryptkeeper/internal/plugins/delivery"
+
 	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "modernc.org/sqlite"
 )
@@ -512,7 +514,7 @@ VALUES ($1, $2, $3, 'queued', 'test') RETURNING id
 
 func (s *sqliteNotificationStore) ListRules(ctx context.Context) ([]NotificationRule, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, threshold_days, channel, target, enabled, created_at, tenant FROM notification_rules ORDER BY created_at ASC`)
+		`SELECT id, name, threshold_days, channel, target, enabled, created_at, tenant, channel_removed FROM notification_rules ORDER BY created_at ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -543,7 +545,7 @@ func (s *sqliteNotificationStore) UpdateRule(ctx context.Context, id string, ena
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE notification_rules SET enabled = ?, target = ?, updated_at = ? WHERE id = ?`, act, target, now, id)
+		`UPDATE notification_rules SET enabled = ?, target = ?, channel_removed = ?, updated_at = ? WHERE id = ?`, act, target, boolToInt(targetNamesRemovedPlugin(target)), now, id)
 	if err != nil {
 		return NotificationRule{}, err
 	}
@@ -551,11 +553,11 @@ func (s *sqliteNotificationStore) UpdateRule(ctx context.Context, id string, ena
 		return NotificationRule{}, fmt.Errorf("rule %q not found", id)
 	}
 	var r NotificationRule
-	var en int
+	var en, removed int
 	err = s.db.QueryRowContext(ctx,
-		`SELECT id, name, threshold_days, channel, target, enabled, created_at, tenant FROM notification_rules WHERE id = ?`, id,
-	).Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &en, &r.CreatedAt, &r.Tenant)
-	r.Enabled = en == 1
+		`SELECT id, name, threshold_days, channel, target, enabled, created_at, tenant, channel_removed FROM notification_rules WHERE id = ?`, id,
+	).Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &en, &r.CreatedAt, &r.Tenant, &removed)
+	r.Enabled, r.ChannelRemoved = en == 1, removed == 1
 	return r, err
 }
 
@@ -574,7 +576,7 @@ func (s *sqliteNotificationStore) DeleteRule(ctx context.Context, id string) err
 
 func (s *postgresNotificationStore) ListRules(ctx context.Context) ([]NotificationRule, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, threshold_days, channel, target, enabled, created_at, tenant FROM notification_rules ORDER BY created_at ASC`)
+		`SELECT id, name, threshold_days, channel, target, enabled, created_at, tenant, channel_removed FROM notification_rules ORDER BY created_at ASC`)
 	if err != nil {
 		return nil, err
 	}
@@ -602,10 +604,10 @@ func (s *postgresNotificationStore) CreateRuleForTenant(ctx context.Context, ten
 func (s *postgresNotificationStore) UpdateRule(ctx context.Context, id string, enabled bool, target string) (NotificationRule, error) {
 	var r NotificationRule
 	err := s.db.QueryRowContext(ctx,
-		`UPDATE notification_rules SET enabled = $1, target = $2, updated_at = NOW() WHERE id = $3
-		 RETURNING id, name, threshold_days, channel, target, enabled, created_at, tenant`,
-		enabled, target, id,
-	).Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &r.Enabled, &r.CreatedAt, &r.Tenant)
+		`UPDATE notification_rules SET enabled = $1, target = $2, channel_removed = $4, updated_at = NOW() WHERE id = $3
+		 RETURNING id, name, threshold_days, channel, target, enabled, created_at, tenant, channel_removed`,
+		enabled, target, id, targetNamesRemovedPlugin(target),
+	).Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &r.Enabled, &r.CreatedAt, &r.Tenant, &r.ChannelRemoved)
 	if err == sql.ErrNoRows {
 		return NotificationRule{}, fmt.Errorf("rule %q not found", id)
 	}
@@ -627,11 +629,11 @@ func scanNotificationRulesSQLite(rows *sql.Rows) ([]NotificationRule, error) {
 	var out []NotificationRule
 	for rows.Next() {
 		var r NotificationRule
-		var en int
-		if err := rows.Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &en, &r.CreatedAt, &r.Tenant); err != nil {
+		var en, removed int
+		if err := rows.Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &en, &r.CreatedAt, &r.Tenant, &removed); err != nil {
 			return nil, err
 		}
-		r.Enabled = en == 1
+		r.Enabled, r.ChannelRemoved = en == 1, removed == 1
 		out = append(out, r)
 	}
 	return out, rows.Err()
@@ -641,10 +643,19 @@ func scanNotificationRulesPostgres(rows *sql.Rows) ([]NotificationRule, error) {
 	var out []NotificationRule
 	for rows.Next() {
 		var r NotificationRule
-		if err := rows.Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &r.Enabled, &r.CreatedAt, &r.Tenant); err != nil {
+		if err := rows.Scan(&r.ID, &r.Name, &r.ThresholdDays, &r.Channel, &r.Target, &r.Enabled, &r.CreatedAt, &r.Tenant, &r.ChannelRemoved); err != nil {
 			return nil, err
 		}
 		out = append(out, r)
 	}
 	return out, rows.Err()
+}
+
+// targetNamesRemovedPlugin reports whether a plugin-channel target
+// ("<plugin id>/<credential id>") names a plugin an earlier release removed
+// (D-329). Moving a rule to another target clears its channel_removed mark.
+func targetNamesRemovedPlugin(target string) bool {
+	id, _, _ := strings.Cut(target, "/")
+	_, ok := delivery.RemovedMessage(id)
+	return ok
 }

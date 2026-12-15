@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kryptkeeper</title>
-<meta name="description" content="Kryptkeeper is an open-source, self-hosted PKI and certificate lifecycle platform: a CA, ACME/EST/SCEP/CMP enrollment, discovery, and unattended renewal. Apache 2.0.">
+<meta name="description" content="Kryptkeeper is open-source crypto posture: inventory, score and fix your certificates, keys and encryption, with a CA and lifecycle manager at its core (ACME, EST, SCEP, CMP, agents). Apache 2.0.">
 <meta property="og:title" content="Kryptkeeper">
-<meta property="og:description" content="Self-hosted PKI and certificate lifecycle management. Apache 2.0.">
+<meta property="og:description" content="Crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core. Apache 2.0.">
 <meta property="og:url" content="https://kryptkeeper.io/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kryptkeeper">
@@ -44,11 +44,11 @@
 <main id="main">
 <div class="hero stacked">
   <div class="stack">
-    <span class="label">Open-source PKI · Apache 2.0</span>
-    <h1 style="margin-top:1rem">Run your own certificate authority, and stop finding out about expiry from an outage.</h1>
-    <p class="lede">Kryptkeeper is a self-hosted CA and certificate lifecycle platform. It issues over ACME, EST, SCEP, CMP and Windows autoenrollment, finds the certificates you didn't know about, and renews and installs them without a person in the loop.</p>
+    <span class="label">Open-source crypto posture · Apache 2.0</span>
+    <h1 style="margin-top:1rem">See every certificate, key and encryption setting you have, and fix what is weak before it is an outage.</h1>
+    <p class="lede">Kryptkeeper inventories, scores and helps you fix your certificates, keys and encryption, with a certificate authority and lifecycle manager at its core. It issues over ACME, EST, SCEP, CMP and Windows autoenrollment, finds the certificates you didn't know about, renews and installs them without a person in the loop, and reads key and encryption settings (cloud key services are Preview). Changes to your systems wait for a second person's approval.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/bpmforge/kryptkeeper/releases/tag/v1.9.0">Download v1.9.0</a>
+      <a class="btn primary" href="https://github.com/bpmforge/kryptkeeper/releases/tag/v2.0.0">Download v2.0.0</a>
       <a class="btn" href="https://github.com/bpmforge/kryptkeeper">View on GitHub</a>
       <a class="btn" href="/features/">See it in action</a>
       <a class="btn" href="/try/">Try it in five minutes</a>
@@ -68,7 +68,7 @@
 <section id="capabilities">
   <div class="section-head">
     <span class="label">Capabilities</span>
-    <h2>The whole certificate lifecycle in one place</h2>
+    <h2>Crypto posture and the whole certificate lifecycle in one place</h2>
   </div>
   <!-- hubs:start -->
 <div class="showcase">
@@ -124,7 +124,7 @@
 <div class="more-hubs">
   <h3>Everything else</h3>
   <div class="more-cols">
-<div><span class="label">Set up</span><ul><li><a href="/features/getting-around/">Getting around</a></li><li><a href="/features/certificate-authorities/">Certificate authorities</a></li><li><a href="/features/templates-policy/">Templates and policy</a></li><li><a href="/features/keys-kms/">Keys and KMS</a></li><li><a href="/features/whats-new-1-8/">What's new in 1.8</a></li><li><a href="/features/whats-new-1-7/">What's new in 1.7</a></li><li><a href="/features/whats-new-1-6/">What's new in 1.6</a></li><li><a href="/features/whats-new-1-5/">What's new in 1.5</a></li><li><a href="/features/whats-new-1-4/">What's new in 1.4</a></li><li><a href="/features/whats-new-1-2/">What's new in 1.2</a></li><li><a href="/features/whats-new-1-1/">What's new in 1.1</a></li></ul></div>
+<div><span class="label">Set up</span><ul><li><a href="/features/getting-around/">Getting around</a></li><li><a href="/features/certificate-authorities/">Certificate authorities</a></li><li><a href="/features/templates-policy/">Templates and policy</a></li><li><a href="/features/keys-kms/">Keys and KMS</a></li><li><a href="/features/whats-new-2-0/">What's new in 2.0</a></li><li><a href="/features/whats-new-1-8/">What's new in 1.8</a></li><li><a href="/features/whats-new-1-7/">What's new in 1.7</a></li><li><a href="/features/whats-new-1-6/">What's new in 1.6</a></li><li><a href="/features/whats-new-1-5/">What's new in 1.5</a></li><li><a href="/features/whats-new-1-4/">What's new in 1.4</a></li><li><a href="/features/whats-new-1-2/">What's new in 1.2</a></li><li><a href="/features/whats-new-1-1/">What's new in 1.1</a></li></ul></div>
 <div><span class="label">Issue and renew</span><ul><li><a href="/features/linux-macos-hosts/">Linux and macOS hosts</a></li><li><a href="/features/issuing-certificates/">Issuing certificates</a></li><li><a href="/features/lifecycle/">Renewal and revocation</a></li></ul></div>
 <div><span class="label">Visibility</span><ul><li><a href="/features/alerts-notifications/">Alerts and notifications</a></li><li><a href="/features/compliance-risk/">Compliance, risk and post-quantum</a></li></ul></div>
 <div><span class="label">Govern and extend</span><ul><li><a href="/features/build-your-own/">Build your own integrations</a></li><li><a href="/features/access-tenancy/">Access and tenancy</a></li><li><a href="/features/machine-identity/">Machine and workload identity</a></li></ul></div>
@@ -211,9 +211,9 @@ docker compose up -d</pre>
       <p>Checksums and images are signed keyless with Sigstore cosign, bound to the GitHub release workflow. There is no long-lived signing key to fetch or trust.</p>
       <div class="code">
         <button class="copy" type="button" data-copy="vf">Copy</button>
-<pre id="vf" tabindex="0">cosign verify ghcr.io/bpmforge/kryptkeeper:1.9.0 \
+<pre id="vf" tabindex="0">cosign verify ghcr.io/bpmforge/kryptkeeper:2.0.0 \
   --certificate-identity \
-  "https://github.com/bpmforge/kryptkeeper/.github/workflows/release.yml@refs/tags/v1.9.0" \
+  "https://github.com/bpmforge/kryptkeeper/.github/workflows/release.yml@refs/tags/v2.0.0" \
   --certificate-oidc-issuer \
   "https://token.actions.githubusercontent.com"</pre>
       </div>
@@ -232,10 +232,12 @@ docker compose up -d</pre>
 <ul class="proof-stats" aria-label="Lab records by result">
   <li><span class="pill pass">Pass</span> <b>13</b> real</li>
   <li><span class="pill partial">Partial</span> <b>3</b> real</li>
-  <li><span class="pill mock">Mock pass</span> <b>7</b> mocks only</li>
+  <li><span class="pill mock">Mock pass</span> <b>9</b> mocks only</li>
 </ul>
-<p class="proof-stats-text"><b>Real systems: 13 pass, 3 partial. Mocks only: 7.</b> 1 record includes failed checks.</p>
+<p class="proof-stats-text"><b>Real systems: 13 pass, 3 partial. Mocks only: 9.</b> 1 record includes failed checks.</p>
 <ul class="proof-headlines">
+<li><span class="pill mock">Mock pass</span> <span><a href="/proof/#actions-aws-emulator">Fix a finding with a second person's approval, on AWS's own emulator</a> <span class="pill against">Stand-ins only</span> <span class="muted">2026-12-05 · 25 of 25 checks, 2 named skips</span></span></li>
+<li><span class="pill mock">Mock pass</span> <span><a href="/proof/#rotation-stepdown-containers">Rotate SSH keys, Linux passwords and AppRole secret ids; step a Linux host down to a narrow account</a> <span class="pill against">Stand-ins only</span> <span class="muted">2026-12-08 · 94 of 94 checks</span></span></li>
 <li><span class="pill mock">Mock pass</span> <span><a href="/proof/#crypto-posture-aws">Cloud key and data-encryption inventory on AWS's own emulator</a> <span class="pill against">Stand-ins only</span> <span class="muted">2026-12-01 · 7 of 7 checks</span></span></li>
 <li><span class="pill mock">Mock pass</span> <span><a href="/proof/#aws-emulator">AWS KMS, BYOK import, Private CA and ACM inventory against AWS's own emulator</a> <span class="pill against">Stand-ins only</span> <span class="muted">2026-11-18 · 5 harnesses pass on AWS's emulator; 2 product bugs found and fixed in 1.2.1</span></span></li>
 <li><span class="pill pass">Pass</span> <span><a href="/proof/#day-one-estate">Fresh VM to a verified certificate estate, following the docs</a> <span class="muted">2026-10-28 · 19m 24s from VM creation to verified estate; 29 of 29 certificates counted</span></span></li>

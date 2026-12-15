@@ -81,10 +81,11 @@ export type TeamPolicy = components["schemas"]["TeamPolicy"];
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api/v1";
 
-type CloudKeyInventoryResponse =
-  paths["/inventory/keys"]["get"]["responses"][200]["content"]["application/json"];
-export type CloudKeyInventory = NonNullable<CloudKeyInventoryResponse["data"]>;
-export type CloudKey = NonNullable<CloudKeyInventory["keys"]>[number];
+// SSH host and user keys (W47-01): GET /inventory/ssh-keys.
+type SshKeyInventoryResponse =
+  paths["/inventory/ssh-keys"]["get"]["responses"][200]["content"]["application/json"];
+export type SshKeyPage = NonNullable<SshKeyInventoryResponse["data"]>;
+export type SshKey = NonNullable<SshKeyPage["keys"]>[number];
 
 // Crypto estate (W41, preview): stored cloud key and data-encryption inventory.
 export type CryptoAsset = components["schemas"]["CryptoAsset"];
@@ -1757,9 +1758,11 @@ export const api = {
   codeSigningInventory: () =>
     fetchJSON<ApiDataResponse<CodeSigningInventory>>("/inventory/code-signing"),
 
-  // Cloud KMS key inventory (metadata only; live fan-out to cloud providers).
-  cloudKeyInventory: () =>
-    fetchJSON<CloudKeyInventoryResponse>("/inventory/keys"),
+  // SSH host and user keys (W47-01).
+  sshKeyInventory: (params: { cursor?: string; limit?: number }) =>
+    fetchJSON<SshKeyInventoryResponse>(
+      `/inventory/ssh-keys${queryString(params)}`,
+    ),
 
   // Renewal Autopilot SLO
   renewalSLO: () =>

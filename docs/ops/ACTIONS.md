@@ -1,6 +1,7 @@
 # Acting on a finding: operator guide (preview)
 
-Kryptkeeper 1.8 can change two things in your cloud accounts, and only after a second person has read the exact plan
+Kryptkeeper 1.8 can change two things in your cloud accounts (1.9 adds three types for Linux hosts and stored
+credentials, section 13), and only after a second person has read the exact plan
 and approved it. Everything else in Kryptkeeper still only reads. This guide is for the people who run the hub and
 the people who approve changes.
 

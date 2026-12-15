@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw";
 import * as fx from "./fixtures";
-import { cloudKeyInventory } from "./cloud-keys";
+import { cloudKeyAssets, sshKeyInventory } from "./cloud-keys";
 
 const base = "/api/v1";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -193,7 +193,8 @@ export const handlers = [
   http.get(`${base}/reports/algorithm-sunset`, () => ok(fx.algorithmSunset)),
 
   // Cloud key inventory
-  http.get(`${base}/inventory/keys`, () => ok(cloudKeyInventory)),
+  http.get(`${base}/crypto/assets`, () => ok(cloudKeyAssets)),
+  http.get(`${base}/inventory/ssh-keys`, () => ok(sshKeyInventory)),
 
   // Agents
   http.get(`${base}/agents`, () => ok(fx.agents)),

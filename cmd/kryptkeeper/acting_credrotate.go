@@ -65,6 +65,17 @@ func credSealer() credrotate.Sealer {
 	return unwiredSealer{}
 }
 
+// envelopeCheck makes the version store refuse an envelope the credential
+// store key cannot open (GCM authenticates it), so plaintext that merely looks
+// like base64 never reaches a column. It returns no plaintext and wipes it.
+func envelopeCheck(s credrotate.Sealer) func(string) error {
+	return func(envelope string) error {
+		plain, err := s.Open(envelope)
+		clear(plain)
+		return err
+	}
+}
+
 // registerCredRotate registers the action in reg and, when allowed, starts the
 // scheduler. It returns a stop function; with no database it does nothing.
 func registerCredRotate(reg *cryptoact.Registry, d actingDeps) (func(), error) {
@@ -72,10 +83,11 @@ func registerCredRotate(reg *cryptoact.Registry, d actingDeps) (func(), error) {
 	if reg == nil || d.DB == nil {
 		return noop, nil
 	}
-	versions := credversions.NewStore(d.DB, d.IsPostgres)
+	sealer := credSealer()
+	versions := credversions.NewStore(d.DB, d.IsPostgres, credversions.WithEnvelopeCheck(envelopeCheck(sealer)))
 	targets := &credTargets{db: d.DB, postgres: d.IsPostgres}
 	rot := &credrotate.Rotator{
-		Versions: versions, Sealer: credSealer(), Targets: targets, Dialer: credrotate.SSHDialer{},
+		Versions: versions, Sealer: sealer, Targets: targets, Dialer: credrotate.SSHDialer{},
 		HTTP: credRotateHTTP,
 	}
 	act := credrotate.NewAction(rot)
@@ -310,7 +322,7 @@ func (q *credQueue) auditPropose(ctx context.Context, tenant string, plan crypto
 	if q.audit == nil {
 		return
 	}
-	hash, _ := plan.Hash()
+	hash, _ := plan.Hash() // audit detail only; the proposal itself was validated and hashed when it was created
 	detail, _ := json.Marshal(map[string]string{"action_type": plan.ActionType, "resource_id": plan.Resource.ID, "plan_hash": hash, "scheduled": "true"})
 	if err := q.audit.AppendEntry(context.WithoutCancel(ctx), bootstrap.AuditEntry{
 		Timestamp: time.Now().UTC().Format(time.RFC3339), Action: "action.propose", ActorType: "system", ActorID: credrotate.SystemProposer,

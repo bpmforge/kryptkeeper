@@ -8,6 +8,26 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-09
+
+Release notes: [docs/release/RELEASE_NOTES_v2.0.0.md](docs/release/RELEASE_NOTES_v2.0.0.md). Upgrade guide: [docs/UPGRADING_2.0.md](docs/UPGRADING_2.0.md).
+
+### Removed
+
+- The Opsgenie notification plugin. An install request answers "removed in 2.0". Migration 000410 marks every notification rule that names it `channel_removed`; the rule is kept, shown in the console and in `kryptkeeper doctor upgrade`, and the hub logs one warning at start. Use Jira Service Management, PagerDuty or a webhook.
+- The 1.2 response shape of `GET /api/v1/inventory/keys`. The route answers `410 Gone` with a `Link` to `GET /api/v1/crypto/assets?kind=key` through 2.0.x and `404` from 2.1. SSH host and user keys moved to `GET /api/v1/inventory/ssh-keys`.
+
+### Changed
+
+- Kryptkeeper is now described as crypto posture (inventory, score and fix certificates, keys and encryption) with a CA and lifecycle manager at its core. README, site, proof page, chart and image labels, `--help` banner and MCP description follow. No behaviour of the CA, ACME, EST, SCEP, CMP or agents changes.
+- The console Cloud keys page reads `GET /api/v1/crypto/assets?kind=key`, with relations and findings per key on demand.
+- `kryptkeeper doctor upgrade` and the readiness report add: rules marked `channel_removed`, callers of the removed route in the last 30 days, tenants with actions enabled and fewer than two approvers, and sources with acting enabled and no write credential.
+- `kryptkeeper --help` prints a usage banner (before, an unknown first argument started the hub).
+
+### Known limits
+
+- Acting on cloud resources, Linux step-down and SSH key and password rotation stay Preview (see `docs/release/PREVIEW_REGISTER.md`). Short-lived SSH certificates and Windows step-down are on the roadmap as Later.
+
 ## [1.9.0] - 2026-12-08
 
 Release notes: [docs/release/RELEASE_NOTES_v1.9.0.md](docs/release/RELEASE_NOTES_v1.9.0.md).

@@ -131,8 +131,10 @@ them for internal, SSH and workload CAs, not for WSTEP/autoenrollment.
 
 ## Cloud key inventory endpoint
 
-`GET /api/v1/inventory/keys` requires `key.manage` or `report.read`, and
-returns generic per-provider errors; raw cloud errors are in the hub log only.
+`GET /api/v1/crypto/assets?kind=key` requires `key.manage` or `report.read`, and
+lists the stored cloud keys; a source's last error is a class, never the raw cloud
+error, which is in the hub log only. The 1.2 route was removed in 2.0
+([UPGRADING_2.0.md](../UPGRADING_2.0.md)).
 
 ## Disaster recovery with KMS-held keys
 

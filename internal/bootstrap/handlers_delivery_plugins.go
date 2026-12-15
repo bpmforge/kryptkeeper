@@ -53,6 +53,8 @@ func registerDeliveryPluginHandlers(mux *http.ServeMux, auth *Authenticator, mgr
 			writeNotFound(w, err.Error())
 		case errors.Is(err, errPluginVersionExists), errors.Is(err, errPluginInUse):
 			writeConflict(w, err.Error())
+		case errors.Is(err, errPluginRemoved):
+			writeErrorEnvelope(w, http.StatusGone, "gone", err.Error())
 		case errors.Is(err, delivery.ErrHashMismatch), errors.Is(err, delivery.ErrGrantExceedsManifest), errors.Is(err, delivery.ErrKindNotRunnable), strings.HasPrefix(err.Error(), "manifest:"),
 			errors.Is(err, errPluginSignature), strings.HasPrefix(err.Error(), "plugin signature:"),
 			strings.HasPrefix(err.Error(), "compile plugin"), strings.Contains(err.Error(), "does not export"):

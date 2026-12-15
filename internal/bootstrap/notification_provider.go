@@ -93,6 +93,10 @@ type NotificationRule struct {
 	Target        string `json:"target"`
 	Enabled       bool   `json:"enabled"`
 	CreatedAt     string `json:"created_at"`
+	// ChannelRemoved is true when the rule delivers through a plugin a release
+	// removed (the Opsgenie plugin, 2.0). The rule is kept; nothing it names
+	// will deliver until it moves to another channel.
+	ChannelRemoved bool `json:"channel_removed,omitempty"`
 	// Tenant is the creator's tenant ("" on legacy rows = default tenant). Not
 	// serialised: ownership is enforced server-side, not shown to clients.
 	Tenant string `json:"-"`

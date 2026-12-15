@@ -222,11 +222,11 @@ ${rows}
   const body = `${breadcrumb([["Features", "/features/"]])}
 <header class="page-head">
   <h1>Features</h1>
-  <p class="lede">${hubs.length} areas of the product, each shown on real screens from a running hub. Open one to follow it step by step, in the order you would do the work.</p>
+  <p class="lede">${hubs.length} areas of the product: inventory, score and fix certificates, keys and encryption, with a CA and lifecycle manager at its core. Each is shown on real screens from a running hub. Open one to follow it step by step, in the order you would do the work.</p>
   ${jump}
 </header>
 ${sections}`;
-  return page({ title: "Features", description: "Every area of Kryptkeeper with step-by-step walkthroughs and screenshots from a running hub.", url: "/features/", body });
+  return page({ title: "Features", description: "Every area of Kryptkeeper, crypto posture with a CA and lifecycle manager at its core, with step-by-step walkthroughs and screenshots from a running hub.", url: "/features/", body });
 }
 
 function hubPage(hub) {

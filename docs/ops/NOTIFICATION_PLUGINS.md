@@ -1,13 +1,12 @@
 # Notification plugins: operator runbook (W38-02, D-321)
 
 A notify plugin sends Kryptkeeper alerts to a service the hub has no built-in
-channel for. Three first-party plugins ship in the tree:
+channel for. Two first-party plugins ship in the tree (the Opsgenie plugin was removed in 2.0; see below):
 
 | Plugin id | Sends to | Credential fields (`*` = secret) |
 |---|---|---|
 | `kryptkeeper.microsoft-teams` | a Teams channel, through a Workflows webhook | `webhook_url`* |
 | `kryptkeeper.pagerduty` | PagerDuty, Events API v2 | `routing_key`*, `api_base` (default `https://events.pagerduty.com`) |
-| `kryptkeeper.opsgenie` | Opsgenie, Alerts API | `api_key`*, `api_base` (default `https://api.opsgenie.com`; EU: `https://api.eu.opsgenie.com`) |
 
 Slack, email, the generic webhook and the built-in PagerDuty channel are
 unchanged. A plugin is for a service you want that the built-ins do not cover,
@@ -86,17 +85,19 @@ Needs `APP_NOTIFICATION_PROVIDER=delivery`, like every sending channel.
   does not want retried; 429 and 5xx are failures. Source:
   https://docs.pagerduty.com/developer/send-alert-event and
   https://docs.pagerduty.com/developer/events-api-v2-overview.
-- **Opsgenie** posts to `/v2/alerts` with `Authorization: GenieKey <key>`:
-  `message` (130 characters), `alias` (the event id), `description`,
-  `priority` (critical P1, high P2, medium P3, low P4) and `details`; a
-  `.resolved` event posts to `/v2/alerts/{alias}/close?identifierType=alias`.
-  Opsgenie accepts with 202 and processes asynchronously, so a 202 means
-  "accepted", not "created". Source: https://docs.opsgenie.com/docs/alert-api.
-  **Deprecated (D-329).** Atlassian stopped selling Opsgenie on 2025-06-04 and
-  ends support on 2027-04-05. The plugin still works, but it will not be
-  validated against a real Opsgenie team, the hub logs a warning when it is
-  installed or loaded, and it is removed in 2.0. Move alerts to Jira Service
-  Management, PagerDuty or a webhook.
+
+## The Opsgenie plugin was removed in 2.0 (D-329)
+
+Atlassian stopped selling Opsgenie on 2025-06-04 and ends support on 2027-04-05, so 2.0 removed the
+`kryptkeeper.opsgenie` plugin. Installing it answers "removed in 2.0", and a plugin already installed no longer runs.
+Move alerts to Jira Service Management (the ITSM channel, [ITSM.md](ITSM.md)), PagerDuty (the built-in channel or the
+plugin above) or a signed generic webhook.
+
+A notification rule that named the plugin is **kept**, not deleted: migration 000410 marks it `channel_removed`, the
+Alerts page shows it with a "channel removed" badge, `kryptkeeper doctor upgrade` and the readiness report list it, and
+the hub logs one warning at start. It cannot deliver until you replace it: create a rule on another channel and delete
+the old one (a rule's channel cannot be edited). See
+[UPGRADING_2.0.md](../UPGRADING_2.0.md).
 
 ## When a send fails
 
@@ -121,7 +122,7 @@ for delivery plugins, with the plugin's kind in the detail.
   the hub's TLS trust and egress policy. A redirect off that host is refused.
 - Proven against local stand-in receivers only
   ([LIVE_RESULTS_NOTIFY_PLUGINS_v1.1.md](../release/LIVE_RESULTS_NOTIFY_PLUGINS_v1.1.md));
-  a real Teams flow, PagerDuty service and Opsgenie team are on the ROADMAP's
+  a real Teams flow and PagerDuty service are on the ROADMAP's
   partner-hardware list.
 - The hub kill switch `KRYPTKEEPER_DELIVERY_PLUGINS=off` also stops notify
   plugins; a `plugin` rule then fails closed.

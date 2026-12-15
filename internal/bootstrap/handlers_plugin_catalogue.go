@@ -47,6 +47,8 @@ func registerPluginCatalogueHandlers(mux *http.ServeMux, auth *Authenticator, mg
 			writeNotFound(w, err.Error())
 		case errors.Is(err, errCatalogueIncompat), errors.Is(err, errPluginVersionExists), errors.Is(err, errPluginInUse):
 			writeConflict(w, err.Error())
+		case errors.Is(err, errPluginRemoved):
+			writeErrorEnvelope(w, http.StatusGone, "gone", err.Error())
 		case errors.Is(err, errCatalogueOff), errors.Is(err, errPluginsOff):
 			writeServiceUnavailable(w, err.Error())
 		case errors.Is(err, errCatalogueFetch), errors.Is(err, errCatalogueVerify):

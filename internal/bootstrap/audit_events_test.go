@@ -8,6 +8,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -78,5 +79,26 @@ func TestExtractSourceIP_TrustedProxyAware(t *testing.T) {
 	proxied.Header.Set("X-Forwarded-For", "6.6.6.6, 203.0.113.9")
 	if got := extractSourceIP(proxied); got != "203.0.113.9" {
 		t.Fatalf("trusted proxy: got %q, want rightmost untrusted 203.0.113.9", got)
+	}
+}
+
+// Security review 2.0 (SR2-03): an id a request named is recorded without
+// control characters and without unbounded length.
+func TestAuditResourceIDIsLogSafe(t *testing.T) {
+	cases := map[string]string{
+		"asset-1":                       "asset-1",
+		"arn:aws:kms:us-east-1:1:key/a": "arn:aws:kms:us-east-1:1:key/a",
+		"a\nforged line":                "invalid",
+		"a\r\nb":                        "invalid",
+		"a\x00b":                        "invalid",
+		"a b":                           "invalid",
+	}
+	for in, want := range cases {
+		if got := auditResourceID(in); got != want {
+			t.Errorf("auditResourceID(%q) = %q, want %q", in, got, want)
+		}
+	}
+	if got := auditResourceID(strings.Repeat("x", 5000)); len(got) != auditResourceMax {
+		t.Errorf("long id kept %d bytes, want %d", len(got), auditResourceMax)
 	}
 }

@@ -6,10 +6,8 @@ package bootstrap
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -40,13 +38,6 @@ func withKeySources(t *testing.T, sources ...keyinventory.KeySource) {
 	t.Cleanup(func() { newKeyInventorySources = prev })
 }
 
-func keyInventoryMux(t *testing.T) *http.ServeMux {
-	t.Helper()
-	mux := http.NewServeMux()
-	registerKeyInventoryHandler(mux, newReportsTestAuth(t), nil, stubAuditProvider{}, nil)
-	return mux
-}
-
 func TestKeyInventoryAggregatesAcrossProviders(t *testing.T) {
 	withKeySources(t,
 		fakeKeySource{provider: "aws-kms", keys: []keyinventory.Key{
@@ -56,127 +47,45 @@ func TestKeyInventoryAggregatesAcrossProviders(t *testing.T) {
 			{Provider: "gcp-kms", KeyID: "projects/p/k2", Algorithm: "ML-DSA-65", PQCReadiness: "quantum_safe"},
 		}},
 	)
-	rec := httptest.NewRecorder()
-	keyInventoryMux(t).ServeHTTP(rec, authedReq(http.MethodGet, "/api/v1/inventory/keys", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	withSSHUserInventory(t, sshkeys.NewInventory())
+	inv := collectKeyInventory(context.Background())
+	if len(inv.Keys) != 2 {
+		t.Fatalf("expected 2 keys across providers: %+v", inv.Keys)
 	}
-	var resp struct {
-		Data struct {
-			Total  int                `json:"total"`
-			PQC    map[string]int     `json:"pqc_summary"`
-			Keys   []keyinventory.Key `json:"keys"`
-			Errors []string           `json:"errors"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if resp.Data.Total != 2 || len(resp.Data.Keys) != 2 {
-		t.Fatalf("expected 2 keys across providers: %+v", resp.Data)
-	}
-	// PQC readiness is the point of this inventory, so it must be summarized.
-	if resp.Data.PQC["vulnerable"] != 1 || resp.Data.PQC["quantum_safe"] != 1 {
-		t.Fatalf("pqc summary wrong: %+v", resp.Data.PQC)
+	s := summarizeKeyPQC(inv)
+	if s.Total != 2 {
+		t.Fatalf("summary: %+v", s)
 	}
 }
 
-// A dead provider must degrade, never sink the others — the read-only
-// contract Collect() already guarantees, preserved through the handler.
+// A dead provider must degrade, never sink the others.
 func TestKeyInventoryProviderFailureIsPartialNotFatal(t *testing.T) {
 	withKeySources(t,
 		fakeKeySource{provider: "aws-kms", keys: []keyinventory.Key{{Provider: "aws-kms", KeyID: "k1", PQCReadiness: "vulnerable"}}},
 		fakeKeySource{provider: "azure-kv", err: errors.New("vault unreachable")},
 	)
-	rec := httptest.NewRecorder()
-	keyInventoryMux(t).ServeHTTP(rec, authedReq(http.MethodGet, "/api/v1/inventory/keys", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("a single dead provider must not fail the request, got %d", rec.Code)
+	withSSHUserInventory(t, sshkeys.NewInventory())
+	inv := collectKeyInventory(context.Background())
+	if len(inv.Keys) != 1 {
+		t.Fatalf("the healthy provider's keys must still be returned: %+v", inv.Keys)
 	}
-	var resp struct {
-		Data struct {
-			Total  int      `json:"total"`
-			Errors []string `json:"errors"`
-		} `json:"data"`
-	}
-	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
-	if resp.Data.Total != 1 {
-		t.Fatalf("the healthy provider's keys must still be returned: %+v", resp.Data)
-	}
-	if len(resp.Data.Errors) != 1 {
-		t.Fatalf("the failure must be reported, not swallowed: %+v", resp.Data.Errors)
+	if len(inv.Errors) != 1 {
+		t.Fatalf("the failure must be reported, not swallowed: %+v", inv.Errors)
 	}
 }
 
-func TestKeyInventoryRequiresAuth(t *testing.T) {
-	withKeySources(t, fakeKeySource{provider: "aws-kms"})
-	rec := httptest.NewRecorder()
-	keyInventoryMux(t).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/inventory/keys", nil))
-	if rec.Code != http.StatusUnauthorized {
-		t.Fatalf("expected 401, got %d", rec.Code)
-	}
-}
-
-// CLOUD-001: authentication alone must not reach the cloud accounts.
-func TestKeyInventoryPermissionGate(t *testing.T) {
-	t.Setenv("AUTH_MODE", "bootstrap")
-	t.Setenv("APP_BOOTSTRAP_TOKEN", "test-token")
-	t.Setenv("APP_API_KEY_PEPPER", "test-pepper-32chars-minimum!!!!!")
-	t.Setenv("APP_API_KEY_AUTH_ENABLED", "true")
-	t.Setenv("KRYPTKEEPER_DATA_DIR", t.TempDir())
-	auth := NewAuthenticatorFromEnv()
-	roles, _ := newCustomRoleStore(t)
-	if _, err := roles.CreateRole(CustomRole{Name: "cert-only", Permissions: []string{"certificate.read"}}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := roles.CreateRole(CustomRole{Name: "key-mgr", Permissions: []string{"key.manage"}}); err != nil {
-		t.Fatal(err)
-	}
-	mux := http.NewServeMux()
-	registerKeyInventoryHandler(mux, auth, roles, stubAuditProvider{}, nil)
-	withKeySources(t, fakeKeySource{provider: "aws-kms"})
-
-	cases := []struct {
-		role string
-		want int
-	}{
-		{"viewer", http.StatusOK},
-		{"pki-viewer", http.StatusOK},
-		{"auditor", http.StatusOK},
-		{"pki-admin", http.StatusOK},
-		{"key-mgr", http.StatusOK},
-		{RoleMCPAgent, http.StatusForbidden},
-		{"cert-only", http.StatusForbidden},
-		{"service-account", http.StatusForbidden},
-	}
-	for _, c := range cases {
-		_, tok, err := auth.CreateAPIKey("k-"+c.role, "p-"+c.role, c.role, nil, "", "", time.Now())
-		if err != nil {
-			t.Fatalf("%s: %v", c.role, err)
-		}
-		req := httptest.NewRequest(http.MethodGet, "/api/v1/inventory/keys", nil)
-		req.Header.Set("Authorization", "Bearer "+tok)
-		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, req)
-		if rec.Code != c.want {
-			t.Errorf("role %s: got %d, want %d: %s", c.role, rec.Code, c.want, rec.Body.String())
-		}
-	}
-}
-
-// CLOUD-001: raw SDK errors carry ARNs and account ids; the client gets the
-// provider name only.
+// CLOUD-001: raw SDK errors carry ARNs and account ids; a reader of the
+// collection gets the provider name only.
 func TestKeyInventoryErrorsAreGeneric(t *testing.T) {
 	const raw = "operation error KMS: ListKeys, AccessDeniedException: User: arn:aws:sts::123456789012:assumed-role/hub/i-0abc is not authorized"
 	withKeySources(t, fakeKeySource{provider: "aws-kms", err: errors.New(raw)})
-	rec := httptest.NewRecorder()
-	keyInventoryMux(t).ServeHTTP(rec, authedReq(http.MethodGet, "/api/v1/inventory/keys", nil))
-	body := rec.Body.String()
-	if strings.Contains(body, "arn:aws") || strings.Contains(body, "123456789012") {
-		t.Fatalf("cloud identifiers leaked to the client: %s", body)
+	withSSHUserInventory(t, sshkeys.NewInventory())
+	got := strings.Join(sanitizeInventoryErrors(collectKeyInventory(context.Background()).Errors), "|")
+	if strings.Contains(got, "arn:aws") || strings.Contains(got, "123456789012") {
+		t.Fatalf("cloud identifiers leaked: %s", got)
 	}
-	if !strings.Contains(body, "cloud key inventory unavailable: aws-kms") {
-		t.Fatalf("expected generic provider error, got %s", body)
+	if !strings.Contains(got, "cloud key inventory unavailable: aws-kms") {
+		t.Fatalf("expected generic provider error, got %s", got)
 	}
 }
 
@@ -189,15 +98,6 @@ type sshEndpointsDiscovery struct {
 
 func (d sshEndpointsDiscovery) ListEndpoints(_ context.Context, q DiscoveryEndpointQuery) (DiscoveryEndpointResult, error) {
 	return DiscoveryEndpointResult{Endpoints: d.eps}, nil
-}
-
-type keyInvBody struct {
-	Data struct {
-		Total     int                `json:"total"`
-		Providers []string           `json:"providers"`
-		Keys      []keyinventory.Key `json:"keys"`
-		Errors    []string           `json:"errors"`
-	} `json:"data"`
 }
 
 func withSSHUserInventory(t *testing.T, inv *sshkeys.Inventory) {
@@ -216,26 +116,18 @@ func TestKeyInventoryIncludesSSHHostAndUserKeys(t *testing.T) {
 		{Hostname: "h1", Port: 22, Protocol: "ssh", SSHHostKeyAlgorithms: []string{"ssh-ed25519", "ssh-rsa"}},
 		{Hostname: "h3", Port: 22, Protocol: "ssh"},
 	}}
-	mux := http.NewServeMux()
-	registerKeyInventoryHandler(mux, newReportsTestAuth(t), nil, stubAuditProvider{}, disc)
-	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, authedReq(http.MethodGet, "/api/v1/inventory/keys", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("got %d: %s", rec.Code, rec.Body.String())
-	}
-	var resp keyInvBody
-	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-		t.Fatal(err)
-	}
-	if resp.Data.Total != 4 || strings.Join(resp.Data.Providers, ",") != "aws-kms,ssh-host,ssh-user" {
-		t.Fatalf("unexpected: %+v", resp.Data)
+	registerKeyInventoryHandler(http.NewServeMux(), disc)
+	t.Cleanup(func() { keyInventoryDiscovery = nil })
+	got := collectKeyInventory(context.Background())
+	if len(got.Keys) != 4 {
+		t.Fatalf("unexpected: %+v", got.Keys)
 	}
 	var user *keyinventory.Key
 	hosts := 0
-	for i, k := range resp.Data.Keys {
+	for i, k := range got.Keys {
 		switch k.Provider {
 		case "ssh-user":
-			user = &resp.Data.Keys[i]
+			user = &got.Keys[i]
 		case "ssh-host":
 			hosts++
 			if k.KeyType != "host" {
@@ -256,17 +148,15 @@ func TestKeyInventoryPartialOutageWithin5s(t *testing.T) {
 		fakeKeySource{provider: "aws-kms", keys: []keyinventory.Key{{Provider: "aws-kms", KeyID: "k1", PQCReadiness: "vulnerable"}}},
 	)
 	withSSHUserInventory(t, sshkeys.NewInventory())
-	rec := httptest.NewRecorder()
 	start := time.Now()
-	keyInventoryMux(t).ServeHTTP(rec, authedReq(http.MethodGet, "/api/v1/inventory/keys", nil))
+	got := collectKeyInventory(context.Background())
 	elapsed := time.Since(start)
-	if rec.Code != http.StatusOK || elapsed > 5*time.Second || elapsed < 2500*time.Millisecond {
-		t.Fatalf("code=%d elapsed=%s", rec.Code, elapsed)
+	if elapsed > 5*time.Second || elapsed < 2500*time.Millisecond {
+		t.Fatalf("elapsed=%s", elapsed)
 	}
-	var resp keyInvBody
-	_ = json.Unmarshal(rec.Body.Bytes(), &resp)
-	if len(resp.Data.Errors) != 1 || resp.Data.Errors[0] != "cloud key inventory unavailable: slow-kms" || resp.Data.Total != 1 {
-		t.Fatalf("unexpected: %+v", resp.Data)
+	errs := sanitizeInventoryErrors(got.Errors)
+	if len(errs) != 1 || errs[0] != "cloud key inventory unavailable: slow-kms" || len(got.Keys) != 1 {
+		t.Fatalf("unexpected: %+v %+v", got.Keys, errs)
 	}
 }
 

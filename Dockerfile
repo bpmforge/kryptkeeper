@@ -157,7 +157,7 @@ FROM gcr.io/distroless/static-debian12:nonroot
 ARG HEALTHCHECK_URL=http://127.0.0.1:8080/healthz
 
 LABEL org.opencontainers.image.title="kryptkeeper"
-LABEL org.opencontainers.image.description="Release baseline image for Kryptkeeper (placeholder + real build modes)"
+LABEL org.opencontainers.image.description="Kryptkeeper: crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core"
 LABEL org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY:-unknown}"
 
 COPY --from=builder /out/kryptkeeper /kryptkeeper

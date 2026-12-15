@@ -66,7 +66,7 @@ func (d *ActionProposalDeps) hostGate(ctx context.Context, t actionTarget, actio
 	case errors.Is(err, errHostBusy):
 		return capRefusal(capOnePerRes, 1, "this resource, or one it overlaps, already has an open proposal or an active run")
 	case errors.Is(err, errActingCapReached):
-		lim, _ := LoadActionLimits(ctx, d.Config)
+		lim, _ := LoadActionLimits(ctx, d.Config) // an error reads as the defaults, as at the cap check
 		return capRefusal(capRunsPerDay, lim.MaxRunsPerDay, "this resource has had too many runs in the last 24 hours")
 	case errors.Is(err, errActingNotEnabled):
 		missing := strings.TrimPrefix(err.Error(), errActingNotEnabled.Error()+": ")

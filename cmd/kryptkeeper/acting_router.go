@@ -128,17 +128,3 @@ func (r *providerRouter) PreviewPlan(ctx context.Context, tenant string, p crypt
 	preview, err := r.PreviewFor(ctx, tenant, p.Resource.SourceID)
 	return err == nil && preview
 }
-
-// actionPreview looks up the routed type in reg and reports its Preview label
-// for one source. A type or source that does not route is an error.
-func actionPreview(ctx context.Context, reg *cryptoact.Registry, actionType, tenant, sourceID string) (bool, error) {
-	a, err := reg.Get(actionType)
-	if err != nil {
-		return false, err
-	}
-	r, ok := a.(*providerRouter)
-	if !ok {
-		return false, fmt.Errorf("%w: %s is not routed", cryptoact.ErrUnknownType, actionType)
-	}
-	return r.PreviewFor(ctx, tenant, sourceID)
-}

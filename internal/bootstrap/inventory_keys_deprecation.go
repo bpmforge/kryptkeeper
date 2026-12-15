@@ -15,9 +15,9 @@ import (
 	"kryptkeeper/internal/logging"
 )
 
-// W45-12 (D-375, D-340): notice that 2.0 removes the 1.2 response shape of
-// GET /api/v1/inventory/keys. Nothing about the route's behaviour changes in
-// 1.7; it only says so in its headers and counts who still calls it.
+// W45-12 (D-375, D-340), W47-12: 1.7 marked the 1.2 response shape of
+// GET /api/v1/inventory/keys deprecated and counted its callers; 2.0 removed
+// the shape. The route answers 410 Gone with the same headers.
 //
 // Syntax checked against the RFCs on 2026-12-03:
 //   - RFC 9745 s2: Deprecation is an Item Structured Header whose value is a
@@ -33,8 +33,6 @@ const (
 	keyInventoryDeprecatedAt = 1796256000
 	// keyInventorySuccessor is the replacement route (D-340).
 	keyInventorySuccessor = "/api/v1/crypto/assets?kind=key"
-	// keyInventoryUseRetention bounds the counter table.
-	keyInventoryUseRetention = 90 * 24 * time.Hour
 )
 
 func setKeyInventoryDeprecationHeaders(h http.Header) {
@@ -49,11 +47,12 @@ type KeyUseCount struct {
 	LastDay string // YYYY-MM-DD, UTC
 }
 
-// KeyInventoryUseStore counts calls to the old route per tenant, API key and
-// UTC day. W45-13's readiness report reads it.
+// KeyInventoryUseStore reads the counts of calls to the old route per tenant,
+// API key and UTC day. The 1.7 to 1.9 hubs wrote them; 2.0 no longer writes
+// (W47-12), and the readiness report reads what is left until 2.1 drops the
+// table.
 type KeyInventoryUseStore interface {
 	EnsureSchema(ctx context.Context) error
-	Record(ctx context.Context, tenant, keyID string, at time.Time) error
 	CountsByKeySince(ctx context.Context, tenant string, since time.Time) ([]KeyUseCount, error)
 }
 
@@ -77,19 +76,6 @@ type dbKeyInventoryUseStore struct {
 
 func (s *dbKeyInventoryUseStore) EnsureSchema(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx, keyInventoryUseSchema)
-	return err
-}
-
-func (s *dbKeyInventoryUseStore) Record(ctx context.Context, tenant, keyID string, at time.Time) error {
-	day := at.UTC().Format(keyInventoryUseDayLayout)
-	q := fmt.Sprintf(`INSERT INTO key_inventory_route_calls (tenant, api_key_id, day, calls) VALUES (%s, %s, %s, 1)
-		ON CONFLICT (tenant, api_key_id, day) DO UPDATE SET calls = key_inventory_route_calls.calls + 1`,
-		s.ph(1), s.ph(2), s.ph(3))
-	if _, err := s.db.ExecContext(ctx, q, tenant, keyID, day); err != nil {
-		return err
-	}
-	cutoff := at.Add(-keyInventoryUseRetention).UTC().Format(keyInventoryUseDayLayout)
-	_, err := s.db.ExecContext(ctx, fmt.Sprintf(`DELETE FROM key_inventory_route_calls WHERE day < %s`, s.ph(1)), cutoff)
 	return err
 }
 
@@ -152,21 +138,4 @@ func KeyInventoryUsage() KeyInventoryUseStore {
 		u.store = newKeyInventoryUseStoreFromEnv()
 	}
 	return u.store
-}
-
-// recordKeyInventoryUse counts one call by an API key. Session and bootstrap
-// callers have no key id and are not counted: the readiness report asks which
-// keys (integrations) still use the old route, and the console moves to the
-// replacement. A counter failure never fails the request.
-func recordKeyInventoryUse(ctx context.Context, pd AuthPrincipal, now time.Time) {
-	if pd.AuthType != AuthTypeAPIKey || pd.Kid == "" {
-		return
-	}
-	store := KeyInventoryUsage()
-	if store == nil {
-		return
-	}
-	if err := store.Record(ctx, pd.Tenant, pd.Kid, now); err != nil {
-		logging.Warnf("key inventory: use counter: %v", err)
-	}
 }

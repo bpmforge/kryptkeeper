@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 FROM gcr.io/distroless/static-debian12:nonroot
 
 LABEL org.opencontainers.image.title="kryptkeeper-mcp"
-LABEL org.opencontainers.image.description="Kryptkeeper MCP server: exposes Hub APIs to AI assistants over stdio"
+LABEL org.opencontainers.image.description="Kryptkeeper MCP server: lets AI assistants read crypto posture and propose fixes for a person to approve, over stdio"
 LABEL org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY:-unknown}"
 
 COPY --from=builder /out/kryptkeeper-mcp /kryptkeeper-mcp

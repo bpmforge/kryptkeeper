@@ -26,7 +26,7 @@ export function canReadOperationalSummaries(role?: string, scopes?: string[]) {
   }
 }
 
-// Mirrors the hub's key.manage-or-report.read gate on GET /inventory/keys
+// Mirrors the hub's key.manage-or-report.read gate on GET /crypto/assets
 // (fixedRolePermissions + legacyRolePermissions). mcp-agent, service-account
 // and cert-only roles are refused; the backend stays authoritative, and the
 // page renders its own state if a custom role gets a 403.

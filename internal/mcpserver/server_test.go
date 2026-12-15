@@ -206,6 +206,12 @@ func TestNewServer_Builds(t *testing.T) {
 	}
 }
 
+func TestDescription_Positioning(t *testing.T) {
+	if !strings.Contains(Description, "crypto posture") || !strings.Contains(Description, "CA and lifecycle manager at its core") {
+		t.Fatalf("description off message: %q", Description)
+	}
+}
+
 func TestToolResult_WrappedInUntrustedEnvelope(t *testing.T) {
 	f := newFakeHub(t)
 	hub := NewHubClient(f.srv.URL, "tok")

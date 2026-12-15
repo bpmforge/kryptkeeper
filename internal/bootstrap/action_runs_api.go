@@ -416,6 +416,10 @@ func (a *ActionRunsAPI) undo(w http.ResponseWriter, r *http.Request, id string) 
 		return
 	}
 	rationale := undoRationalePrefix + run.ID
+	// The duplicate check and the create are one step inside this hub, as they
+	// are for a proposal: two racing requests must not file two undo proposals.
+	actionProposeMu.Lock()
+	defer actionProposeMu.Unlock()
 	open, err := a.Pending.List(r.Context(), "pending")
 	if err != nil {
 		writeServiceUnavailable(w, "queue lookup failed")
@@ -436,7 +440,7 @@ func (a *ActionRunsAPI) undo(w http.ResponseWriter, r *http.Request, id string) 
 		writeServiceUnavailable(w, "create failed")
 		return
 	}
-	hash, _ := inv.Hash()
+	hash, _ := inv.Hash() // audit detail only; the inverted plan was hashed when the proposal was created
 	detail, _ := json.Marshal(map[string]string{"run_id": run.ID, "pending_action_id": created.ID, "plan_hash": hash, "resource": plan.Resource.ID})
 	emitAuditEventDetail(r, a.Audit, pd.ID, actionRunUndoAuditAction, actionRunResource, id, AuditOutcomeSuccess, string(detail))
 	writeJSONStatus(w, http.StatusCreated, struct {

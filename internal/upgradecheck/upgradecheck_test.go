@@ -29,21 +29,53 @@ func names(rep Report, id string) []string {
 	return nil
 }
 
-func TestOpsgenieOnlyPluginChannelWithOpsgenieTarget(t *testing.T) {
-	c := Opsgenie(func(context.Context) ([]RuleRef, error) {
+func TestChannelRemovedRules(t *testing.T) {
+	c := ChannelRemovedRules(func(context.Context) ([]RuleRef, error) {
 		return []RuleRef{
-			{Name: "on-call", Channel: "plugin", Target: OpsgeniePluginID + "/cred-1", Tenant: "a"},
+			{Name: "marked", Channel: "plugin", Target: "kryptkeeper.other/c", Tenant: "a", ChannelRemoved: true},
+			{Name: "by-target", Channel: "plugin", Target: OpsgeniePluginID + "/cred-1", Tenant: "a"},
 			{Name: "chat", Channel: "plugin", Target: "kryptkeeper.teams/cred-2", Tenant: "a"},
 			{Name: "mail", Channel: "email", Target: OpsgeniePluginID + "/x", Tenant: "a"},
 			{Name: "other-tenant", Channel: "plugin", Target: OpsgeniePluginID + "/c", Tenant: "b"},
 		}, nil
 	})
-	got := names(run(t, Scope{Tenant: "a"}, c), IDOpsgenie)
-	if len(got) != 1 || got[0] != "on-call" {
+	got := names(run(t, Scope{Tenant: "a"}, c), IDChannelRemoved)
+	if len(got) != 2 || got[0] != "by-target" || got[1] != "marked" {
 		t.Fatalf("tenant a: %v", got)
 	}
-	if got := names(run(t, Scope{All: true}, c), IDOpsgenie); len(got) != 2 {
+	if got := names(run(t, Scope{All: true}, c), IDChannelRemoved); len(got) != 3 {
 		t.Fatalf("all: %v", got)
+	}
+}
+
+func TestNewChecksNameThemselvesWhenTheirSourceIsMissing(t *testing.T) {
+	for _, c := range []Check{ChannelRemovedRules(nil), NoSecondApprover(nil), ActSourcesWithoutWriteCredential(nil)} {
+		rep := run(t, Scope{All: true}, c)
+		if len(rep.Findings) != 0 || len(rep.Unchecked) != 1 || rep.Unchecked[0] != c.ID {
+			t.Errorf("%s: %+v", c.ID, rep)
+		}
+	}
+}
+
+func TestNoSecondApproverNeedsTwo(t *testing.T) {
+	c := NoSecondApprover(func(context.Context) ([]ActionTenant, error) {
+		return []ActionTenant{{Tenant: "", Approvers: 1}, {Tenant: "acme", Approvers: 0}, {Tenant: "globex", Approvers: 2}}, nil
+	})
+	got := names(run(t, Scope{All: true}, c), IDNoSecondAppr)
+	if len(got) != 2 || got[0] != "acme (0 approvers)" || got[1] != "default (1 approver)" {
+		t.Fatalf("got %v", got)
+	}
+	if got := names(run(t, Scope{Tenant: "acme"}, c), IDNoSecondAppr); len(got) != 1 {
+		t.Fatalf("tenant scope: %v", got)
+	}
+}
+
+func TestActSourcesWithoutWriteCredential(t *testing.T) {
+	c := ActSourcesWithoutWriteCredential(func(context.Context) ([]ActSourceRef, error) {
+		return []ActSourceRef{{Name: "aws-prod", Tenant: "a"}, {Name: "gcp", Tenant: "a", HasWriteCredential: true}}, nil
+	})
+	if got := names(run(t, Scope{All: true}, c), IDActNoWriteCred); len(got) != 1 || got[0] != "aws-prod" {
+		t.Fatalf("got %v", got)
 	}
 }
 

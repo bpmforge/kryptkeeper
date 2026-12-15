@@ -165,6 +165,9 @@ func (c *PluginCatalogue) Rows(ctx context.Context, cat delivery.Catalogue) ([]P
 
 // Install downloads one catalogue entry and installs it exactly as an upload.
 func (c *PluginCatalogue) Install(ctx context.Context, id, version, by string) (DeliveryPluginVersion, error) {
+	if err := refuseRemovedPlugin(id); err != nil {
+		return DeliveryPluginVersion{}, err
+	}
 	cat, err := c.Load(ctx)
 	if err != nil {
 		return DeliveryPluginVersion{}, err

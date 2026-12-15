@@ -13,47 +13,18 @@ import (
 
 // Check ids are stable: the console and scripts key off them.
 const (
-	IDOpsgenie       = "opsgenie_channels"
+	// IDChannelRemoved keeps the 1.7 id: ids are stable, and the console and scripts key off them.
+	IDChannelRemoved = "opsgenie_channels"
 	IDKeyInventory   = "key_inventory_callers"
 	IDPlainHTTPAgent = "agents_plain_http"
 	IDRetiredSigner  = "plugins_retired_signer"
 	IDForeignCred    = "connectors_foreign_credentials"
+	IDNoSecondAppr   = "actions_no_second_approver"
+	IDActNoWriteCred = "sources_act_without_write_credential"
 )
-
-// OpsgeniePluginID is the notify plugin 2.0 removes (D-329).
-const OpsgeniePluginID = "kryptkeeper.opsgenie"
 
 // KeyInventoryWindow is how far back a call to the old route still counts.
 const KeyInventoryWindow = 30 * 24 * time.Hour
-
-// plugin notification rules store their target as "<plugin id>/<credential id>".
-const pluginChannel = "plugin"
-
-// RuleRef is a notification rule, reduced to what the check reads.
-type RuleRef struct{ Name, Channel, Target, Tenant string }
-
-// Opsgenie flags notification rules that deliver through the Opsgenie plugin.
-func Opsgenie(rules func(context.Context) ([]RuleRef, error)) Check {
-	return Check{
-		ID:     IDOpsgenie,
-		Title:  "Notification rules that deliver through Opsgenie",
-		Action: "Move each rule to Jira Service Management, PagerDuty or a webhook before upgrading; 2.0 removes the Opsgenie plugin.",
-		List: func(ctx context.Context, _ Scope) ([]Item, error) {
-			rs, err := rules(ctx)
-			if err != nil {
-				return nil, err
-			}
-			var out []Item
-			for _, r := range rs {
-				id, _, _ := strings.Cut(r.Target, "/")
-				if strings.EqualFold(r.Channel, pluginChannel) && id == OpsgeniePluginID {
-					out = append(out, Item{Name: r.Name, Tenant: r.Tenant})
-				}
-			}
-			return out, nil
-		},
-	}
-}
 
 // KeyCaller is an API key that called the old key inventory route.
 type KeyCaller struct{ KeyID, Tenant string }
@@ -61,11 +32,12 @@ type KeyCaller struct{ KeyID, Tenant string }
 // KeyInventoryCallers flags API keys seen on GET /api/v1/inventory/keys in the
 // last 30 days. A nil source (no counter store) reports nothing: the check
 // cannot tell, and failing the whole report for that would hide the rest.
+// The 2.0 registry passes a source that reads the counter table directly.
 func KeyInventoryCallers(callers func(ctx context.Context, scope Scope, since time.Time) ([]KeyCaller, error), now func() time.Time) Check {
 	return Check{
 		ID:     IDKeyInventory,
-		Title:  "API keys that called GET /api/v1/inventory/keys in the last 30 days",
-		Action: "Switch each integration to GET /api/v1/crypto/assets?kind=key; 2.0 removes the old response shape.",
+		Title:  "API keys that called the removed route GET /api/v1/inventory/keys in the last 30 days",
+		Action: "Switch each integration to GET /api/v1/crypto/assets?kind=key; the old route answers 410 Gone in 2.0 and 404 after that.",
 		List: func(ctx context.Context, scope Scope) ([]Item, error) {
 			if callers == nil {
 				return nil, nil

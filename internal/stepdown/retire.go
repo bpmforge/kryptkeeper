@@ -112,7 +112,7 @@ func (r *Retire) Plan(ctx context.Context, req cryptoact.PlanRequest) (cryptoact
 	if err != nil {
 		return cryptoact.Plan{}, err
 	}
-	m, _ := r.Creds.Meta(ctx, req.Tenant, req.ResourceID)
+	m, _ := r.Creds.Meta(ctx, req.Tenant, req.ResourceID) // check above read it; a failure here only blanks the Before display
 	now := r.now()
 	prm := map[string]string{"tenant": req.Tenant, "credential_ref": req.ResourceID, "stepped_down_hosts": strconv.Itoa(n),
 		"recommended_quorum": RecommendedQuorum}

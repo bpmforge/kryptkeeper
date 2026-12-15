@@ -101,6 +101,10 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "demo" {
 		os.Exit(runDemo(os.Args[2:], os.Stdout, os.Stderr))
 	}
+	if isHelpArg(os.Args) {
+		printHelp(os.Stdout)
+		os.Exit(0)
+	}
 	if len(os.Args) > 1 && os.Args[1] == "--version" {
 		fmt.Printf("kryptkeeper %s (commit %s, built %s)\n", version, commit, date)
 		os.Exit(0)
