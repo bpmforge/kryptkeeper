@@ -46,7 +46,7 @@ func testCertDER(t *testing.T, serial int64, cn string, sans ...string) []byte {
 func issuance(id string, der []byte, sans ...string) map[string]any {
 	return map[string]any{
 		"id": id, "dns_names": sans,
-		"not_before": "2026-10-15T00:00:00Z", "not_after": "2026-12-15T00:00:00Z",
+		"not_before": "2026-10-15T00:00:00Z", "not_after": "2099-12-15T00:00:00Z",
 		"issuer":   map[string]any{"name": "CN=Some CA,O=Some"},
 		"cert_der": base64.StdEncoding.EncodeToString(der),
 	}
@@ -74,7 +74,7 @@ func TestCertSpotterParsesIssuances(t *testing.T) {
 	// crt.sh style: lowercase hex, no leading zeros; matches NormalizeSerial.
 	if e.EntryID != "77" || e.Serial != "abc12" || e.CommonName != "svc.example.com" ||
 		len(e.DNSNames) != 1 || e.Issuer != "CN=Some CA,O=Some" ||
-		e.NotAfter.Format(time.RFC3339) != "2026-12-15T00:00:00Z" {
+		e.NotAfter.Format(time.RFC3339) != "2099-12-15T00:00:00Z" {
 		t.Fatalf("bad entry: %+v", e)
 	}
 	if e.Serial != NormalizeSerial("0A:BC:12") {
