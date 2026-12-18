@@ -9,6 +9,7 @@ import (
 	"crypto/tls"
 	"fmt"
 	"net"
+	"slices"
 	"strings"
 	"time"
 )
@@ -35,6 +36,9 @@ type CryptoPosture struct {
 	NegotiatedGroup   string     `json:"negotiated_group"`
 	OfferedVersions   []string   `json:"offered_versions"`
 	WeakFindings      []string   `json:"weak_findings"`
+	// KeyExchanges are an SSH server's advertised kex algorithms, in its
+	// order of preference. TLS endpoints leave it empty.
+	KeyExchanges []string `json:"key_exchanges,omitempty"`
 	PQC               PQCPosture `json:"pqc"`
 	Error             string     `json:"error,omitempty"`
 }
@@ -56,11 +60,28 @@ var probeVersions = []uint16{
 	tls.VersionTLS10, tls.VersionTLS11, tls.VersionTLS12, tls.VersionTLS13,
 }
 
-// curveName renders a CurveID, naming the ML-KEM hybrid explicitly.
+// pqcGroups are the post-quantum TLS 1.3 groups Go's client can offer: the
+// three RFC 10024 hybrids and pure ML-KEM-1024, the only group the CNSA 2.0
+// TLS profile allows.
+var pqcGroups = []tls.CurveID{tls.X25519MLKEM768, tls.SecP256r1MLKEM768, tls.SecP384r1MLKEM1024, tls.MLKEM1024}
+
+// probeGroups is Go's default list plus MLKEM1024, which the default leaves
+// out: without it the first handshake to a CNSA 2.0-only server fails and the
+// probe records nothing.
+var probeGroups = append(slices.Clone(pqcGroups), tls.X25519, tls.CurveP256, tls.CurveP384, tls.CurveP521)
+
+// curveName renders a CurveID, naming every ML-KEM group explicitly: an
+// unnamed hybrid would read as "CurveID(0x11eb)" and not count as ML-KEM.
 func curveName(id tls.CurveID) string {
 	switch id {
 	case tls.X25519MLKEM768:
 		return "X25519MLKEM768"
+	case tls.SecP256r1MLKEM768:
+		return "SecP256r1MLKEM768"
+	case tls.SecP384r1MLKEM1024:
+		return "SecP384r1MLKEM1024"
+	case tls.MLKEM1024:
+		return "MLKEM1024"
 	case tls.X25519:
 		return "X25519"
 	case tls.CurveP256:
@@ -116,7 +137,7 @@ func (p *PostureProber) ProbeEndpoint(ctx context.Context, host string, port int
 
 	// Default handshake for the negotiated facts.
 	// kryptkeeper:ignore code.tls_verify_disabled reason="posture probe records what the server offers, valid chain or not; no data is exchanged"
-	state, err := p.handshake(ctx, target, &tls.Config{ServerName: host, InsecureSkipVerify: true})
+	state, err := p.handshake(ctx, target, &tls.Config{ServerName: host, InsecureSkipVerify: true, CurvePreferences: probeGroups})
 	if err != nil {
 		cp.Error = err.Error()
 		return cp
@@ -146,12 +167,14 @@ func (p *PostureProber) ProbeEndpoint(ctx context.Context, host string, port int
 		}
 	}
 
-	// PQC offer probe: offer ONLY the ML-KEM hybrid group.
+	// PQC offer probe: offer ONLY the ML-KEM groups, so a server that would
+	// otherwise pick a classical group must either take one or fail. A
+	// CNSA 2.0 server may accept MLKEM1024 alone.
 	if st, err := p.handshake(ctx, target, &tls.Config{
 		// kryptkeeper:ignore code.tls_verify_disabled reason="posture probe records what the server offers, valid chain or not; no data is exchanged"
 		ServerName: host, InsecureSkipVerify: true,
 		MinVersion:       tls.VersionTLS13,
-		CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},
+		CurvePreferences: pqcGroups,
 	}); err == nil && isPQCGroup(curveName(st.CurveID)) {
 		cp.PQC.HybridOffered = true
 	}
@@ -181,4 +204,32 @@ func (p *PostureProber) handshake(ctx context.Context, target string, cfg *tls.C
 		return tls.ConnectionState{}, err
 	}
 	return tconn.ConnectionState(), nil
+}
+
+// sshMLKEMKex are the ML-KEM hybrid SSH key exchanges: OpenSSH 9.9's
+// mlkem768x25519-sha256 (its default from 10.0) and the NIST-curve pair from
+// the IETF SSH ML-KEM hybrid draft.
+var sshMLKEMKex = []string{"mlkem768x25519-sha256", "mlkem768nistp256-sha256", "mlkem1024nistp384-sha384"}
+
+// sshWeakKex use SHA-1 or a 1024-bit group (RFC 9142 says MUST NOT or SHOULD NOT).
+var sshWeakKex = []string{"diffie-hellman-group1-sha1", "diffie-hellman-group14-sha1", "diffie-hellman-group-exchange-sha1"}
+
+// SSHPosture turns an SSH server's advertised key exchanges into the same
+// posture record a TLS endpoint gets, so ML-KEM support on SSH shows up next
+// to ML-KEM on TLS. Nothing is negotiated: the scan stops after KEXINIT.
+func SSHPosture(host string, port int, kex []string) *CryptoPosture {
+	if len(kex) == 0 {
+		return nil
+	}
+	cp := &CryptoPosture{Host: host, Port: port, KeyExchanges: kex}
+	for _, k := range kex {
+		name := strings.TrimSuffix(k, "@openssh.com")
+		if slices.Contains(sshMLKEMKex, name) {
+			cp.PQC.HybridOffered = true
+		}
+		if slices.Contains(sshWeakKex, name) {
+			cp.WeakFindings = append(cp.WeakFindings, "weak key exchange: "+k)
+		}
+	}
+	return cp
 }

@@ -17,15 +17,25 @@ import (
 func TestPQCDeadlines_DaysRemaining(t *testing.T) {
 	now := time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC)
 	ds := pqcDeadlines(now)
-	if len(ds) != 3 {
-		t.Fatalf("expected 3 deadlines, got %d", len(ds))
+	if len(ds) != 9 {
+		t.Fatalf("expected 9 deadlines, got %d", len(ds))
+	}
+	// The CNSA 2.0 acquisition date (2027-01-01) has passed in 2029.
+	if !ds[0].Passed {
+		t.Error("2027 deadline should be passed in 2029")
 	}
 	// CNSA 2.0 software signing is 2030-01-01 → ~365 days from 2029-01-01.
-	if ds[0].DaysRemaining < 360 || ds[0].DaysRemaining > 370 {
-		t.Errorf("unexpected days remaining: %d", ds[0].DaysRemaining)
+	if ds[1].DaysRemaining < 360 || ds[1].DaysRemaining > 370 {
+		t.Errorf("unexpected days remaining: %d", ds[1].DaysRemaining)
 	}
-	if ds[0].Passed {
+	if ds[1].Passed {
 		t.Error("2030 deadline should not be passed in 2029")
+	}
+	// The console takes the first unpassed deadline as the nearest one.
+	for i := 1; i < len(ds); i++ {
+		if ds[i].Date < ds[i-1].Date {
+			t.Errorf("deadlines out of date order: %s before %s", ds[i-1].Date, ds[i].Date)
+		}
 	}
 }
 
@@ -171,8 +181,8 @@ func TestPQCCountdownHandler_JSONAndPDF(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("decode: %v", err)
 	}
-	if len(resp.Data.Deadlines) != 3 {
-		t.Errorf("expected 3 deadlines in payload")
+	if len(resp.Data.Deadlines) != 9 {
+		t.Errorf("expected 9 deadlines in payload")
 	}
 
 	req2 := httptest.NewRequest(http.MethodGet, "/api/v1/reports/pqc-countdown?format=pdf", nil)

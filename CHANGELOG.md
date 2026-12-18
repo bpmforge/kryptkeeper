@@ -8,6 +8,18 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Fixed
+
+- Discovery counted only X25519MLKEM768 as ML-KEM. A TLS server that negotiated SecP256r1MLKEM768, SecP384r1MLKEM1024 or ML-KEM-1024 showed as classical with a `CurveID(0x...)` group; the probe now names and offers all four, so CNSA 2.0 servers that take ML-KEM-1024 only are reached.
+- `VALIDITY_EXCEEDS_200_DAYS` started on 2027-03-15, a year late: CA/B Forum SC-081v3's 200-day maximum applies from 2026-03-15. It now does, and the new `VALIDITY_EXCEEDS_100_DAYS` (15 points) applies from 2027-03-15 to certificates of 101 to 200 days. Risk scores rise for certificates valid longer than 200 days.
+- Post-quantum guidance followed draft and superseded documents. The Algorithm Sunset page cited SP 800-131A rev. 3 and NIST IR 8413 and recommended RSA-3072 or P-256 for RSA-2048 and P-224; it now follows the final NIST IR 8547 (every RSA and ECC size deprecated after 2030, disallowed after 2035) and recommends ML-DSA.
+
+### Added
+
+- SSH discovery records the server's key exchange algorithms and marks the ML-KEM hybrids (`mlkem768x25519-sha256`, the OpenSSH 10 default) as post-quantum offered. SHA-1 and 1024-bit group key exchanges are weak findings.
+- The PQC countdown lists nine dated milestones from NIST IR 8547, CNSA 2.0 and OMB M-26-15, starting with CNSA 2.0 acquisitions on 2027-01-01.
+- The crypto policy recognises FN-DSA, HQC and sntrup761x25519 and warns that they are not (yet) NIST standards. Policy version `2026-12-18`.
+
 ## [2.0.0] - 2026-12-09
 
 Release notes: [docs/release/RELEASE_NOTES_v2.0.0.md](docs/release/RELEASE_NOTES_v2.0.0.md). Upgrade guide: [docs/UPGRADING_2.0.md](docs/UPGRADING_2.0.md).

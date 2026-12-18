@@ -128,8 +128,8 @@ func TestSSHCapturesHostKeyAlgorithms(t *testing.T) {
 			payload = append(payload, l[:]...)
 			payload = append(payload, []byte(s)...)
 		}
-		writeNameList("curve25519-sha256")        // kex_algorithms
-		writeNameList("rsa-sha2-512,ssh-ed25519") // server_host_key_algorithms
+		writeNameList("mlkem768x25519-sha256,sntrup761x25519-sha512@openssh.com,curve25519-sha256,diffie-hellman-group14-sha1") // kex_algorithms
+		writeNameList("rsa-sha2-512,ssh-ed25519")                                                                               // server_host_key_algorithms
 		// Wrap: uint32 pkt_len, byte pad_len, payload, padding.
 		padLen := byte(4)
 		pktLen := uint32(1 + len(payload) + int(padLen))
@@ -154,6 +154,27 @@ func TestSSHCapturesHostKeyAlgorithms(t *testing.T) {
 	}
 	if len(ep.Certs) != 0 {
 		t.Fatal("classic SSH carries no certificate")
+	}
+	cp := ep.CryptoPosture
+	if cp == nil || len(cp.KeyExchanges) != 4 || cp.KeyExchanges[0] != "mlkem768x25519-sha256" {
+		t.Fatalf("key exchanges: %+v", cp)
+	}
+	if !cp.PQC.HybridOffered || cp.PQC.HybridNegotiated {
+		t.Fatalf("ML-KEM kex must read as offered, never negotiated: %+v", cp.PQC)
+	}
+	if len(cp.WeakFindings) != 1 || !strings.Contains(cp.WeakFindings[0], "diffie-hellman-group14-sha1") {
+		t.Fatalf("weak findings: %v", cp.WeakFindings)
+	}
+}
+
+func TestSSHPostureWithoutMLKEM(t *testing.T) {
+	if SSHPosture("h", 22, nil) != nil {
+		t.Fatal("no kex list, no posture")
+	}
+	// sntrup761 is post-quantum but not ML-KEM, so it does not count as offered.
+	cp := SSHPosture("h", 22, []string{"sntrup761x25519-sha512", "curve25519-sha256"})
+	if cp.PQC.HybridOffered || len(cp.WeakFindings) != 0 {
+		t.Fatalf("posture: %+v", cp)
 	}
 }
 

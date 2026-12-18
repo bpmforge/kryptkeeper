@@ -154,6 +154,7 @@ export type DiscoveryEndpointRecord = {
     negotiated_group?: string;
     offered_versions?: string[];
     weak_findings?: string[];
+    key_exchanges?: string[];
     pqc?: {
       hybrid_negotiated?: boolean;
       hybrid_offered?: boolean;

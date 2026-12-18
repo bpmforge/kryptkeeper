@@ -1553,11 +1553,11 @@ var sunsetRules = []sunsetAlgoRule{
 	{
 		id:          "rsa2048_post2030",
 		algorithm:   "RSA-2048 (post-2030)",
-		deadline:    "2031-01-01T00:00:00Z",
-		standard:    "NIST SP 800-131A Rev.3",
+		deadline:    "2036-01-01T00:00:00Z",
+		standard:    "NIST IR 8547 (deprecated after 2030, disallowed after 2035)",
 		status:      "sunset_2030",
 		urgency:     "high",
-		recommended: "RSA-3072, RSA-4096, or ECDSA P-256+",
+		recommended: "ML-DSA-65; RSA-3072 or P-256 only as a stopgap, they share the 2035 cutoff",
 		match: func(c CertificateItem) bool {
 			for _, f := range c.RiskFlags {
 				if f == "NIST_SUNSET_RSA2048" {
@@ -1570,11 +1570,11 @@ var sunsetRules = []sunsetAlgoRule{
 	{
 		id:          "ecc224_post2030",
 		algorithm:   "ECC-224 / P-224 (post-2030)",
-		deadline:    "2031-01-01T00:00:00Z",
-		standard:    "NIST SP 800-131A Rev.3",
+		deadline:    "2036-01-01T00:00:00Z",
+		standard:    "NIST IR 8547 (deprecated after 2030, disallowed after 2035)",
 		status:      "sunset_2030",
 		urgency:     "high",
-		recommended: "ECDSA P-256 or P-384",
+		recommended: "ML-DSA-65; P-256 or P-384 only as a stopgap, they share the 2035 cutoff",
 		match: func(c CertificateItem) bool {
 			for _, f := range c.RiskFlags {
 				if f == "NIST_SUNSET_ECC224" {
@@ -1591,7 +1591,7 @@ var sunsetRules = []sunsetAlgoRule{
 		standard:    "CA/B Forum SC-31",
 		status:      "banned",
 		urgency:     "immediate",
-		recommended: "≤397 day validity (47 days by March 2029)",
+		recommended: "Public TLS: ≤200 days since 2026-03-15, ≤100 from 2027-03-15, ≤47 from 2029-03-15 (SC-081v3)",
 		match: func(c CertificateItem) bool {
 			for _, f := range c.RiskFlags {
 				if f == "VALIDITY_EXCEEDS_397_DAYS" {
@@ -1604,11 +1604,11 @@ var sunsetRules = []sunsetAlgoRule{
 	{
 		id:          "pqc_vulnerable",
 		algorithm:   "Classical algorithms (PQC-vulnerable)",
-		deadline:    "2030-01-01T00:00:00Z",
-		standard:    "CNSA 2.0 / NIST IR 8413",
+		deadline:    "2036-01-01T00:00:00Z",
+		standard:    "NIST IR 8547 (deprecated after 2030, disallowed after 2035); CNSA 2.0 exclusive 2030-2033",
 		status:      "sunset_2030",
 		urgency:     "medium",
-		recommended: "ML-DSA-65, ML-DSA-87, or Hybrid ECDSA+ML-DSA",
+		recommended: "ML-DSA-65 (ML-DSA-87 for CNSA 2.0), or hybrid ECDSA+ML-DSA during the transition",
 		match:       func(c CertificateItem) bool { return c.PQCVulnerable },
 	},
 }

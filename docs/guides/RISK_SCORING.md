@@ -34,12 +34,13 @@ certificate carries at most one of them.
 | `PQC_VULNERABLE` | 10 | Classical (RSA/ECDSA) public key that a quantum computer could break |
 | `WEAK_SIGNATURE` | 30 | Signed with SHA-1, MD5 or MD2 over any key type (SHA1WithRSA, ECDSAWithSHA1, DSAWithSHA1, MD5WithRSA, MD2WithRSA) |
 | `WEAK_RSA_KEY` | 35 | RSA key shorter than 2048 bits |
-| `NIST_SUNSET_RSA2048` | 20 | RSA-2048 key evaluated after 2031-01-01 (NIST SP 800-131A Rev.3 sunset) |
+| `NIST_SUNSET_RSA2048` | 20 | RSA-2048 key evaluated after 2031-01-01, when NIST IR 8547 deprecates it (disallowed after 2035) |
 | `WEAK_EC_KEY` | 20 | ECDSA curve smaller than 256 bits |
-| `NIST_SUNSET_ECC224` | 20 | ECC key of 224 bits or less evaluated after 2031-01-01 |
+| `NIST_SUNSET_ECC224` | 20 | ECC key of 224 bits or less evaluated after 2031-01-01, when NIST IR 8547 deprecates it |
 | `OUTLIVES_NIST_SUNSET` | 10 | RSA-2048 or 224-bit-or-smaller ECC key whose NotAfter is after 2031-01-01 |
 | `VALIDITY_EXCEEDS_397_DAYS` | 10 | Validity period longer than 397 days |
-| `VALIDITY_EXCEEDS_200_DAYS` | 15 | Validity longer than 200 days, evaluated on or after 2027-03-15 (CA/B Forum SC-081v3) |
+| `VALIDITY_EXCEEDS_200_DAYS` | 15 | Validity longer than 200 days, evaluated on or after 2026-03-15 (CA/B Forum SC-081v3) |
+| `VALIDITY_EXCEEDS_100_DAYS` | 15 | Validity longer than 100 days (but not 200), evaluated on or after 2027-03-15 (CA/B Forum SC-081v3) |
 | `SELF_SIGNED` | 15 | Issuer equals subject and the certificate is not a CA |
 | `WILDCARD_SAN` | 5 | Any DNS SAN starts with `*.` |
 | `SAN_SPRAWL` | 5 | More than 25 DNS SANs (blast radius) |

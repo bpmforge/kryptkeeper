@@ -286,7 +286,7 @@ export default function AlgorithmSunset() {
       <PageHeader
         eyebrow="Reports"
         title="Algorithm Sunset"
-        description="NIST 800-131A · CA/B Forum · CNSA 2.0 deprecation timeline."
+        description="NIST IR 8547 · SP 800-131A · CA/B Forum · CNSA 2.0 deprecation timeline."
       />
 
       {q.isLoading && <ReportSkeleton tiles={4} />}

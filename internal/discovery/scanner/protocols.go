@@ -245,8 +245,8 @@ func (p *ProtocolScanner) scanPostgres(ctx context.Context, host string, port in
 	return p.tlsCapture(conn, host, tag, port)
 }
 
-// ScanSSH reads the SSH banner and the server's advertised host-key
-// algorithms from KEXINIT. Classic SSH carries no certificate; the
+// ScanSSH reads the SSH banner and the server's advertised key exchange and
+// host-key algorithms from KEXINIT. Classic SSH carries no certificate; the
 // algorithm list feeds the algorithm-sunset/PQC story.
 func (p *ProtocolScanner) ScanSSH(ctx context.Context, host string, port int) DiscoveredEndpoint {
 	ep := DiscoveredEndpoint{Host: host, Port: port, Protocol: "ssh", ScannedAt: time.Now().UTC()}
@@ -291,7 +291,8 @@ func (p *ProtocolScanner) ScanSSH(ctx context.Context, host string, port int) Di
 		return ep
 	}
 	off := 17
-	if _, off, err = readNameList(payload, off); err != nil { // kex_algorithms (skipped)
+	kexAlgs, off, err := readNameList(payload, off) // kex_algorithms
+	if err != nil {
 		ep.Error = "kex list: " + err.Error()
 		return ep
 	}
@@ -301,6 +302,7 @@ func (p *ProtocolScanner) ScanSSH(ctx context.Context, host string, port int) Di
 		return ep
 	}
 	ep.HostKeyAlgorithms = hostKeyAlgs
+	ep.CryptoPosture = SSHPosture(host, port, kexAlgs)
 	return ep
 }
 

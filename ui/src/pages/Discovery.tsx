@@ -1147,6 +1147,13 @@ export default function Discovery() {
                         {selected.crypto_posture.offered_versions!.join(", ")}
                       </div>
                     ) : null}
+                    {(selected.crypto_posture.key_exchanges?.length ?? 0) >
+                    0 ? (
+                      <div className="mt-1 text-[11px] text-muted-foreground">
+                        key exchange:{" "}
+                        {selected.crypto_posture.key_exchanges!.join(", ")}
+                      </div>
+                    ) : null}
                     {(selected.crypto_posture.weak_findings?.length ?? 0) > 0 ? (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {selected.crypto_posture.weak_findings!.map((w) => (

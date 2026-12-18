@@ -1649,7 +1649,11 @@ func computePQCReadiness(cert *x509.Certificate, chainClassical bool) string {
 	return "vulnerable"
 }
 
-// nistSunsetDate is the NIST SP 800-131A Rev.3 date after which RSA-2048/ECC-224 are disallowed.
+// nistSunsetDate is when RSA-2048 and 224-bit ECC become deprecated. SP
+// 800-57 part 1 disallowed 112-bit keys from this date; the final NIST IR 8547
+// (2026-10-27) replaced that with "deprecated after 2030, disallowed after
+// 2035" for every quantum-vulnerable key size, so the flag now marks the
+// weakest keys entering deprecation, not a ban.
 var nistSunsetDate = time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // sanSprawlThreshold is the DNS SAN count above which a cert is flagged for blast-radius risk.
@@ -1674,6 +1678,7 @@ var riskFlagWeights = map[string]int{
 	"OUTLIVES_NIST_SUNSET":      10,
 	"VALIDITY_EXCEEDS_397_DAYS": 10,
 	"VALIDITY_EXCEEDS_200_DAYS": 15,
+	"VALIDITY_EXCEEDS_100_DAYS": 15,
 	"SELF_SIGNED":               15,
 	"WILDCARD_SAN":              5,
 	"SAN_SPRAWL":                5,
@@ -1681,9 +1686,13 @@ var riskFlagWeights = map[string]int{
 	"NO_CRL_DP":                 5,
 }
 
-// scReduction200DayStart is when CA/B Forum SC-081v3 phase 2 (200-day maximum
-// validity) applies.
-var scReduction200DayStart = time.Date(2027, 3, 15, 0, 0, 0, 0, time.UTC)
+// CA/B Forum SC-081v3 lowers the maximum TLS validity to 200 days from
+// 2026-03-15 and to 100 days from 2027-03-15 (47 days from 2029-03-15).
+// Until 2.0.x the 200-day step was dated 2027-03-15 by mistake (D-390).
+var (
+	scReduction200DayStart = time.Date(2026, 3, 15, 0, 0, 0, 0, time.UTC)
+	scReduction100DayStart = time.Date(2027, 3, 15, 0, 0, 0, 0, time.UTC)
+)
 
 // computeRiskScore is the sum of riskFlagWeights over the flags raised at now,
 // capped at 100. chainClassical only affects the non-vulnerable PQC readiness
@@ -1755,8 +1764,12 @@ func computeRiskFlags(cert *x509.Certificate, chainClassical bool, now time.Time
 	if validity > 397*24*time.Hour {
 		flags = append(flags, "VALIDITY_EXCEEDS_397_DAYS")
 	}
-	if now.After(scReduction200DayStart) && validity > 200*24*time.Hour {
+	// One step flag at most, so a long certificate is not charged twice.
+	switch {
+	case now.After(scReduction200DayStart) && validity > 200*24*time.Hour:
 		flags = append(flags, "VALIDITY_EXCEEDS_200_DAYS")
+	case now.After(scReduction100DayStart) && validity > 100*24*time.Hour:
+		flags = append(flags, "VALIDITY_EXCEEDS_100_DAYS")
 	}
 
 	if cert.Issuer.String() == cert.Subject.String() && !cert.IsCA {

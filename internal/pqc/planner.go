@@ -81,7 +81,11 @@ type Timeline struct {
 
 // Planner generates PQC migration roadmaps from certificate inventory.
 type Planner struct {
-	pqcDeadline time.Time // CNSA 2.0 mandate: 2030
+	// pqcDeadline defaults to 2030-01-01: CNSA 2.0's date for software
+	// signing and networking, a year before NIST IR 8547 deprecates every
+	// quantum-vulnerable algorithm (after 2030) and OMB M-26-15's end-2030
+	// target for federal key establishment.
+	pqcDeadline time.Time
 }
 
 // NewPlanner creates a PQC migration planner.
@@ -207,7 +211,7 @@ func (p *Planner) classifyCert(cert CertRecord) MigrationItem {
 	if cert.IsCodeSigning {
 		item.Priority = PriorityCritical
 		item.Reason = "Code-signing certificate — signatures are long-lived trust anchors; a quantum break enables forged software signatures (harvest-now-forge-later)"
-		item.Action = "Migrate to ML-DSA code-signing ahead of CNSA 2.0 (2030); re-sign critical artifacts"
+		item.Action = "Migrate code signing to ML-DSA-87 or LMS/XMSS ahead of CNSA 2.0 (exclusive by 2030); re-sign critical artifacts"
 		return item
 	}
 

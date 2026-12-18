@@ -9014,7 +9014,7 @@ export interface components {
             }[] | null;
             timeline?: components["schemas"]["PQCMigrationTimeline"];
         };
-        /** @description Matches internal/bootstrap/handlers_pqc_countdown.go's PQCCountdownReport struct — PQC readiness against the CNSA 2.0 / NIST 800-131A deadlines, trending over time. findings (W2-12) is the same exception-aware funnel CryptoPostureReport carries. */
+        /** @description Matches internal/bootstrap/handlers_pqc_countdown.go's PQCCountdownReport struct — PQC readiness against the NIST IR 8547, CNSA 2.0 and US federal (OMB M-26-15) deadlines, in date order, trending over time. findings (W2-12) is the same exception-aware funnel CryptoPostureReport carries. */
         PQCCountdownReport: {
             /** Format: date-time */
             generated_at?: string;
@@ -14000,13 +14000,15 @@ export interface operations {
                                 ssh_banner?: string;
                                 /** @description SSH server's advertised host-key algorithms. */
                                 ssh_host_key_algorithms?: string[];
-                                /** @description On-the-wire TLS posture incl. ML-KEM hybrid detection. */
+                                /** @description On-the-wire posture incl. ML-KEM detection. TLS endpoints carry the negotiated facts; SSH endpoints carry only the advertised key exchanges (nothing is negotiated). */
                                 crypto_posture?: {
                                     negotiated_version?: string;
                                     negotiated_cipher?: string;
                                     negotiated_group?: string;
                                     offered_versions?: string[];
                                     weak_findings?: string[];
+                                    /** @description SSH server's advertised key exchange algorithms, in its order of preference. */
+                                    key_exchanges?: string[];
                                     pqc?: {
                                         hybrid_negotiated?: boolean;
                                         hybrid_offered?: boolean;

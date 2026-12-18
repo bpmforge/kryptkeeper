@@ -87,7 +87,7 @@ func TestRiskScoreAndFlagsAgree(t *testing.T) {
 				PublicKey: &rsa2048.PublicKey, PublicKeyAlgorithm: x509.RSA, IsCA: true,
 				NotBefore: now.Add(-280 * 24 * time.Hour), NotAfter: now.Add(20 * 24 * time.Hour),
 			},
-			wantScore: 20 + 10 + 15, // EXPIRING_30 + PQC + >200d after 2027-03-15
+			wantScore: 20 + 10 + 15, // EXPIRING_30 + PQC + >200d after 2026-03-15
 			wantFlag:  "VALIDITY_EXCEEDS_200_DAYS",
 		},
 		{
@@ -124,20 +124,36 @@ func TestRiskScoreAndFlagsAgree(t *testing.T) {
 	}
 }
 
-// The 200-day rule must follow the injected clock, not the wall clock.
-func TestRiskFlags200DayRuleUsesInjectedNow(t *testing.T) {
+// The SC-081v3 steps must follow the injected clock, not the wall clock:
+// 200 days from 2026-03-15, 100 days from 2027-03-15, one flag at most.
+func TestRiskFlagsValidityStepsUseInjectedNow(t *testing.T) {
 	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	cert := &x509.Certificate{
-		PublicKey: &key.PublicKey, PublicKeyAlgorithm: x509.ECDSA, IsCA: true,
-		NotBefore: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC),
-		NotAfter:  time.Date(2026, 9, 1, 0, 0, 0, 0, time.UTC),
+	cert := func(days int) *x509.Certificate {
+		nb := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		return &x509.Certificate{
+			PublicKey: &key.PublicKey, PublicKeyAlgorithm: x509.ECDSA, IsCA: true,
+			NotBefore: nb, NotAfter: nb.Add(time.Duration(days) * 24 * time.Hour),
+		}
 	}
-	before := time.Date(2027, 3, 14, 0, 0, 0, 0, time.UTC)
-	after := time.Date(2027, 3, 16, 0, 0, 0, 0, time.UTC)
-	if containsFlag(computeRiskFlags(cert, false, before), "VALIDITY_EXCEEDS_200_DAYS") {
-		t.Error("200-day flag raised before 2027-03-15")
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
+	cases := []struct {
+		days      int
+		now       time.Time
+		want, not string
+	}{
+		{243, day(2026, 3, 14), "", "VALIDITY_EXCEEDS_200_DAYS"},
+		{243, day(2026, 3, 16), "VALIDITY_EXCEEDS_200_DAYS", "VALIDITY_EXCEEDS_100_DAYS"},
+		{150, day(2027, 3, 14), "", "VALIDITY_EXCEEDS_100_DAYS"},
+		{150, day(2027, 3, 16), "VALIDITY_EXCEEDS_100_DAYS", "VALIDITY_EXCEEDS_200_DAYS"},
+		{90, day(2027, 3, 16), "", "VALIDITY_EXCEEDS_100_DAYS"},
 	}
-	if !containsFlag(computeRiskFlags(cert, false, after), "VALIDITY_EXCEEDS_200_DAYS") {
-		t.Error("200-day flag missing after 2027-03-15")
+	for _, c := range cases {
+		flags := computeRiskFlags(cert(c.days), false, c.now)
+		if c.want != "" && !containsFlag(flags, c.want) {
+			t.Errorf("%d days on %s: missing %s (%v)", c.days, c.now.Format("2006-01-02"), c.want, flags)
+		}
+		if containsFlag(flags, c.not) {
+			t.Errorf("%d days on %s: unexpected %s (%v)", c.days, c.now.Format("2006-01-02"), c.not, flags)
+		}
 	}
 }

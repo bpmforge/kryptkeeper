@@ -35,7 +35,7 @@ const (
 )
 
 // Version changes whenever a verdict or a date changes.
-const Version = "2026-12"
+const Version = "2026-12-18"
 
 // Parameters add what an algorithm name leaves out.
 type Parameters struct {
@@ -94,7 +94,7 @@ var (
 func isPublicKey(family string) bool {
 	switch family {
 	case FamilyRSA, FamilyEC, FamilyDSA, FamilyDH, FamilySM2, FamilyMLKEM, FamilyMLDSA, FamilySLHDSA,
-		FamilyHashSig, FamilyHybrid, FamilyPreStandard:
+		FamilyHashSig, FamilyHybrid, FamilyPreStandard, FamilyFNDSA, FamilyHQC:
 		return true
 	}
 	return false
@@ -104,7 +104,7 @@ func quantumLabel(c class) string {
 	switch c.family {
 	case FamilyRSA, FamilyEC, FamilyDSA, FamilyDH, FamilySM2:
 		return Vulnerable
-	case FamilyMLKEM, FamilyMLDSA, FamilySLHDSA, FamilyHashSig, FamilyHybrid, FamilyPreStandard:
+	case FamilyMLKEM, FamilyMLDSA, FamilySLHDSA, FamilyHashSig, FamilyHybrid, FamilyPreStandard, FamilyFNDSA, FamilyHQC:
 		return QuantumSafe
 	case FamilyAES, FamilyChaCha20, FamilyHMAC:
 		switch {
@@ -155,7 +155,12 @@ func judgeNIST(c class, on time.Time) (string, string) {
 	case FamilyChaCha20, FamilySM2:
 		return Warn, "not a NIST-approved algorithm"
 	case FamilyPreStandard:
-		return Warn, "pre-standard post-quantum algorithm; move to FIPS 203, 204 or 205"
+		return Warn, "post-quantum algorithm that is not a NIST standard; move to FIPS 203, 204 or 205"
+	case FamilyFNDSA:
+		// No FIPS 206 draft had been published as of December 2026.
+		return Warn, "FN-DSA (FIPS 206) is not yet a published standard; use ML-DSA until it is"
+	case FamilyHQC:
+		return Warn, "HQC is not yet a published standard; use ML-KEM (FIPS 203)"
 	case FamilyMLKEM, FamilyMLDSA, FamilySLHDSA, FamilyHashSig, FamilyHybrid:
 		return Pass, "post-quantum algorithm"
 	}

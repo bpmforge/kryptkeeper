@@ -48,7 +48,8 @@ func TestRiskScoreUS030(t *testing.T) {
 	t.Run("no flags is 0 grade A", func(t *testing.T) {
 		cert := &x509.Certificate{
 			IsCA: true, PublicKeyAlgorithm: x509.UnknownPublicKeyAlgorithm, SignatureAlgorithm: x509.SHA256WithRSA,
-			NotBefore: now.Add(-30 * day), NotAfter: now.Add(300 * day),
+			// 180-day validity: under SC-081v3's 200-day maximum, in force since 2026-03-15.
+			NotBefore: now.Add(-30 * day), NotAfter: now.Add(150 * day),
 		}
 		if flags := computeRiskFlags(cert, false, now); len(flags) != 0 {
 			t.Fatalf("flags = %v, want none", flags)

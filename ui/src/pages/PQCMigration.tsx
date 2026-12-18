@@ -68,7 +68,7 @@ function TimelinePanel({ timeline }: { timeline?: PQCTimeline }) {
   return (
     <Panel
       title="Migration timeline to 2030"
-      subtitle="Certificates by the quarter their validity ends, through the CNSA 2.0 deadline"
+      subtitle="Certificates by the quarter their validity ends, through 2030 (CNSA 2.0 signing; NIST deprecates RSA and ECC after 2030)"
     >
       {!timeline ? (
         <p className="text-sm text-muted-foreground">
@@ -200,7 +200,7 @@ function CountdownPanel() {
 
   return (
     <Panel
-      title="CNSA 2.0 / NIST 800-131A Countdown"
+      title="NIST IR 8547 / CNSA 2.0 Countdown"
       subtitle="Proof of post-quantum migration progress against the deadlines"
     >
       <div className="mb-4 flex justify-end">
@@ -782,7 +782,7 @@ export default function PQCMigration() {
       <PageHeader
         eyebrow="Reports"
         title="PQC Migration"
-        description="Prioritized roadmap to post-quantum (CNSA 2.0 mandate · 2030)."
+        description="Prioritized roadmap to post-quantum (NIST IR 8547: RSA and ECC deprecated after 2030, disallowed after 2035 · CNSA 2.0)."
         actions={
           <Button
             tone="secondary"

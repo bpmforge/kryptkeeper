@@ -366,7 +366,8 @@ func (s *Scanner) captureTLS(ctx context.Context, host string, port int, entry p
 	ep := DiscoveredEndpoint{Host: host, Port: port, Protocol: proto, ScannedAt: time.Now().UTC()}
 	conn, reachable, err := s.dialTLS(ctx, host, port, &tls.Config{
 		// kryptkeeper:ignore code.tls_verify_disabled reason="discovery captures the certificate whatever its chain; trust is judged later by ClassifyChain"
-		InsecureSkipVerify: true, // we want the cert regardless of chain validity
+		InsecureSkipVerify: true,        // we want the cert regardless of chain validity
+		CurvePreferences:   probeGroups, // reach CNSA 2.0 servers that take MLKEM1024 only
 	})
 	ep.Reachable = reachable
 	if err != nil && !reachable {

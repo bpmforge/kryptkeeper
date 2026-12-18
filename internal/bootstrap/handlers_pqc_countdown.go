@@ -30,7 +30,8 @@ type PQCTrendPoint struct {
 }
 
 // PQCCountdownReport is the "proof of progress" artifact: where PQC readiness
-// stands against the CNSA 2.0 / NIST 800-131A deadlines, trending over time.
+// stands against the NIST IR 8547, CNSA 2.0 and US federal deadlines,
+// trending over time.
 type PQCCountdownReport struct {
 	GeneratedAt         string               `json:"generated_at"`
 	Org                 string               `json:"org"`
@@ -50,13 +51,25 @@ type PQCCountdownReport struct {
 
 // pqcDeadlines returns the regulatory PQC milestones relative to now.
 func pqcDeadlines(now time.Time) []PQCDeadline {
+	// Sources, checked 2026-12-18: NIST IR 8547 final (2026-10-27) tables 2
+	// and 4; NSA CNSA 2.0 and CNSSP 15; OMB M-26-15 (2026-06-24) implementing
+	// EO 14412; EO 14306 for TLS 1.3. "After 2030" is read as from 2031-01-01.
+	// Keep the list in date order: the console shows the first unpassed one
+	// as the nearest deadline.
+	day := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 0, 0, 0, 0, time.UTC) }
 	defs := []struct {
 		name string
 		date time.Time
 	}{
-		{"CNSA 2.0 — software/firmware signing", time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)},
-		{"NIST SP 800-131A — RSA-2048/ECC-224 disallowed", time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC)},
-		{"CNSA 2.0 — all national security systems", time.Date(2031, 1, 1, 0, 0, 0, 0, time.UTC)},
+		{"CNSA 2.0 — new national security system acquisitions must comply (CNSSP 15)", day(2027, 1, 1)},
+		{"CNSA 2.0 — software/firmware signing and networking equipment exclusive", day(2030, 1, 1)},
+		{"US federal — TLS 1.3 or later required (EO 14306, M-26-15)", day(2030, 1, 2)},
+		{"US federal — post-quantum key establishment on high-value systems (M-26-15)", day(2030, 12, 31)},
+		{"NIST IR 8547 — RSA, ECDSA, EdDSA, DH and ECDH deprecated; 112-bit symmetric disallowed", day(2031, 1, 1)},
+		{"US federal — post-quantum signatures on high-value systems (M-26-15)", day(2031, 12, 31)},
+		{"CNSA 2.0 — required across all national security systems (CNSSP 15)", day(2031, 12, 31)},
+		{"CNSA 2.0 — web, cloud and operating systems exclusive", day(2033, 1, 1)},
+		{"NIST IR 8547 — RSA, ECDSA, EdDSA, DH and ECDH disallowed", day(2036, 1, 1)},
 	}
 	out := make([]PQCDeadline, 0, len(defs))
 	for _, d := range defs {

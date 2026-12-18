@@ -28,7 +28,9 @@ const (
 	FamilySLHDSA       = "slh-dsa"
 	FamilyHashSig      = "stateful-hash-signature" // LMS, XMSS
 	FamilyHybrid       = "hybrid-kem"
-	FamilyPreStandard  = "pre-standard-pqc" // Kyber, Dilithium, Falcon, SPHINCS+
+	FamilyFNDSA        = "fn-dsa"           // FIPS 206, not yet published
+	FamilyHQC          = "hqc"              // selected March 2025, FIPS not yet published
+	FamilyPreStandard  = "pre-standard-pqc" // Kyber, Dilithium, Falcon, SPHINCS+, NTRU Prime
 	FamilySM2          = "sm2"
 	FamilyUnrecognised = "unknown"
 )
@@ -81,9 +83,15 @@ func classify(algorithm string, p Parameters) class {
 			}
 		}
 		return c
+	case has("FNDSA"):
+		return pqcClass(FamilyFNDSA, compact, "FNDSA", map[int]int{512: 128, 1024: 256})
+	case token("HQC") || has("HQC128", "HQC192", "HQC256"):
+		return pqcClass(FamilyHQC, compact, "HQC", map[int]int{128: 128, 192: 192, 256: 256})
 	case token("LMS", "HSS", "XMSS", "XMSSMT"):
 		return class{family: FamilyHashSig, strength: 192}
-	case has("KYBER", "DILITHIUM", "FALCON", "SPHINCS"):
+	// sntrup761x25519 (OpenSSH) is post-quantum but not a NIST algorithm;
+	// it must match here before X25519 makes it read as classical.
+	case has("KYBER", "DILITHIUM", "FALCON", "SPHINCS", "SNTRUP"):
 		return class{family: FamilyPreStandard}
 	}
 

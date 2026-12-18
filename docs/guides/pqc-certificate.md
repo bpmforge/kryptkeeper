@@ -12,10 +12,13 @@ are a concern.
 | Variant | Security level | Public key | Signature | NIST level |
 |---------|---------------|------------|-----------|------------|
 | ML-DSA-44 | 128-bit PQC | 1312 bytes | 2420 bytes | 2 |
-| ML-DSA-65 | 192-bit PQC | 1952 bytes | 3293 bytes | 3 |
-| ML-DSA-87 | 256-bit PQC | 2592 bytes | 4595 bytes | 5 |
+| ML-DSA-65 | 192-bit PQC | 1952 bytes | 3309 bytes | 3 |
+| ML-DSA-87 | 256-bit PQC | 2592 bytes | 4627 bytes | 5 |
 
-For most deployments: use **ML-DSA-65** (best balance of security and size).
+Sizes are from FIPS 204 table 2.
+
+For most deployments: use **ML-DSA-65** (best balance of security and size). Use
+**ML-DSA-87** if you must meet NSA CNSA 2.0, which allows no other ML-DSA parameter set.
 
 ## Prerequisites
 
@@ -63,8 +66,9 @@ any CSR that uses a different algorithm.
 
 ## 3. Generate an ML-DSA key pair and CSR
 
-ML-DSA key generation requires the Cloudflare CIRCL library. Use Kryptkeeper's key
-generation API rather than openssl (which doesn't support ML-DSA yet):
+Kryptkeeper's key generation API creates the key in its own key store. OpenSSL 3.5 or later
+can also generate ML-DSA keys and CSRs (`openssl genpkey -algorithm ML-DSA-65`) if you
+prefer to keep the key on the server:
 
 ```bash
 # Generate key + CSR via the Kryptkeeper key generation endpoint
@@ -102,9 +106,11 @@ openssl x509 -in pqc-server.crt -noout -text | grep -A2 "Public Key Algorithm"
 
 ## 5. Hybrid certificate (ECDSA + ML-DSA)
 
-For maximum compatibility during the migration period (2025–2028), use a hybrid cert.
-Hybrid certs contain both an ECDSA signature (for current TLS stacks) and an ML-DSA
-alt-sig extension (for PQC-aware verifiers).
+For compatibility during the migration, use a hybrid cert. Hybrid certs contain both an
+ECDSA signature (for current TLS stacks) and an ML-DSA alt-sig extension (for PQC-aware
+verifiers). This encoding is Kryptkeeper's own (see
+[PQC_HYBRID_ENCODING.md](../PQC_HYBRID_ENCODING.md)); it is not the IETF composite format,
+which was approved in 2026 and is waiting for its RFC number.
 
 ```bash
 # Create a hybrid CA (ECDSA P-256 + ML-DSA-65)
@@ -144,14 +150,49 @@ After issuing PQC certs, the Crypto Posture dashboard (`/crypto-posture`) shows:
 - **Algorithm breakdown**: visual breakdown of RSA/ECDSA/ML-DSA/Hybrid distribution
 - **Grade**: certs signed by ML-DSA or Hybrid CA earn grade A on PQC readiness
 
+## Where post-quantum standards stand (checked December 2026)
+
+| Item | Status |
+|------|--------|
+| ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205) | Final since August 2024 |
+| LMS and XMSS (SP 800-208) | Final; NIST IR 8547 names software and firmware signing as their use |
+| FN-DSA (FIPS 206, from Falcon) | No public draft yet. Kryptkeeper reports FN-DSA keys as "not yet a standard" |
+| HQC (backup KEM to ML-KEM) | Selected March 2025; FIPS still being written |
+| NIST IR 8547 (transition) | Final 2026-10-27: RSA, ECDSA, EdDSA, DH and ECDH at every key size are deprecated after 2030 and disallowed after 2035 |
+| ML-DSA in X.509 (RFC 9881) | Published October 2025 |
+| Hybrid TLS key exchange (RFC 10024) | Published August 2026: X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024 |
+| Composite ML-DSA certificates (IETF LAMPS) | Approved, waiting for an RFC number |
+| Public TLS certificates | No public CA issues ML-DSA certificates for browsers yet; browsers are moving toward Merkle Tree Certificates instead. ML-DSA is for private PKI today |
+
+Kryptkeeper's discovery records which TLS endpoints negotiate or offer an ML-KEM group
+(all three RFC 10024 hybrids and pure ML-KEM-1024) and which SSH servers offer
+`mlkem768x25519-sha256`. Its crypto policy judges keys against NIST IR 8547 (the default
+`nist-2030` profile) or CNSA 2.0 (`cnsa-2.0`: ML-KEM-1024, ML-DSA-87, LMS/XMSS, AES-256 and
+SHA-384 or larger only).
+
+## Deadlines to plan against
+
+| Date | Deadline |
+|------|----------|
+| 2027-01-01 | New US national security system purchases must support CNSA 2.0 (CNSSP 15) |
+| 2030 | CNSA 2.0 exclusive for software and firmware signing and networking equipment |
+| 2030-01-02 | US federal systems must support TLS 1.3 (EO 14306, OMB M-26-15) |
+| End of 2030 | US federal high-value systems use post-quantum key establishment (OMB M-26-15) |
+| After 2030 | NIST deprecates every quantum-vulnerable algorithm (IR 8547) |
+| End of 2031 | US federal high-value systems use post-quantum signatures (OMB M-26-15); CNSA 2.0 required across national security systems |
+| 2033 | CNSA 2.0 exclusive for web browsers, servers, cloud services and operating systems |
+| After 2035 | NIST disallows RSA, ECDSA, EdDSA, DH and ECDH (IR 8547) |
+
+The PQC migration page shows the same list as a countdown.
+
 ## Algorithm migration timeline
 
 | Period | Recommended action |
 |--------|--------------------|
-| 2025–2026 | Issue hybrid certs for new services; inventory legacy RSA/ECDSA |
-| 2026–2027 | Migrate server certs to hybrid (ECDSA+ML-DSA) |
-| 2027–2028 | Migrate CA hierarchy to ML-DSA-65 or ML-DSA-87 |
-| 2028+ | Deprecate classical-only certs per NIST guidance |
+| Now | Inventory every certificate, key, TLS and SSH endpoint; turn on hybrid ML-KEM key exchange where your TLS and SSH software supports it (it protects today's traffic from harvest-now-decrypt-later) |
+| 2027–2028 | Issue hybrid or ML-DSA certificates for new internal services; stand up an ML-DSA CA hierarchy alongside the classical one |
+| 2029–2030 | Move long-lived certificates, code signing and CA hierarchies to ML-DSA (ML-DSA-87 or LMS/XMSS for CNSA 2.0) |
+| 2031–2035 | Retire classical-only certificates; nothing quantum-vulnerable is allowed after 2035 |
 
-NIST formally deprecated RSA, ECDSA, and DH key agreement in 2024 (SP 800-186, SP 800-208).
-All new CAs should be ML-DSA or hybrid from 2026 onward.
+Moving from RSA-2048 to RSA-3072 or ECDSA P-256 does not buy time: NIST IR 8547 gives every
+quantum-vulnerable key size the same 2030 deprecation and 2035 cutoff.

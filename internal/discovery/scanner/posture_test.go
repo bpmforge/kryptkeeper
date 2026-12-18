@@ -105,6 +105,36 @@ func TestPostureDetectsMLKEMOnTheWire(t *testing.T) {
 	}
 }
 
+// A server that only takes the NIST-curve hybrids or pure ML-KEM-1024 (the
+// CNSA 2.0 TLS profile) must count as ML-KEM, both negotiated and offered.
+func TestPostureDetectsEveryMLKEMGroup(t *testing.T) {
+	for _, tc := range []struct {
+		group tls.CurveID
+		name  string
+	}{
+		{tls.SecP256r1MLKEM768, "SecP256r1MLKEM768"},
+		{tls.SecP384r1MLKEM1024, "SecP384r1MLKEM1024"},
+		{tls.MLKEM1024, "MLKEM1024"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			host, port := tlsListener(t, &tls.Config{
+				MinVersion:       tls.VersionTLS13,
+				CurvePreferences: []tls.CurveID{tc.group},
+			})
+			cp := NewPostureProber(3*time.Second).ProbeEndpoint(context.Background(), host, port)
+			if cp.Error != "" {
+				t.Fatalf("probe error: %s", cp.Error)
+			}
+			if cp.NegotiatedGroup != tc.name || !cp.PQC.HybridNegotiated {
+				t.Fatalf("negotiated group %q (ML-KEM %v), want %s", cp.NegotiatedGroup, cp.PQC.HybridNegotiated, tc.name)
+			}
+			if !cp.PQC.HybridOffered {
+				t.Fatal("ML-KEM must be reported offered")
+			}
+		})
+	}
+}
+
 func TestPostureWeakVersionFinding(t *testing.T) {
 	// Server allowing TLS 1.0 (deprecated).
 	host, port := tlsListener(t, &tls.Config{MinVersion: tls.VersionTLS10, MaxVersion: tls.VersionTLS12})
