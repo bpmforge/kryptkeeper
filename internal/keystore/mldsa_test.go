@@ -110,14 +110,11 @@ func TestMLDSARoundTripEncryptDecrypt(t *testing.T) {
 	}
 
 	// Both public keys should marshal to the same bytes.
-	m1, ok1 := pub1.(MLDSAPublicKey)
-	m2, ok2 := pub2.(MLDSAPublicKey)
+	b1, ok1 := MLDSAPublicKeyBytes(pub1)
+	b2, ok2 := MLDSAPublicKeyBytes(pub2)
 	if !ok1 || !ok2 {
-		t.Fatal("public keys are not MLDSAPublicKey")
+		t.Fatal("public keys are not ML-DSA keys")
 	}
-
-	b1, _ := m1.MarshalBinary()
-	b2, _ := m2.MarshalBinary()
 	if len(b1) != len(b2) {
 		t.Fatalf("public key size mismatch: %d vs %d", len(b1), len(b2))
 	}

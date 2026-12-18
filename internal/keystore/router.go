@@ -105,6 +105,13 @@ func (r *Router) CurrentBackendLabel() string {
 	return r.def
 }
 
+// HoldsMLDSA reports whether the backend a create would target holds ML-DSA
+// keys itself, so CheckStorePQCSupport sees through the router.
+func (r *Router) HoldsMLDSA() bool {
+	h, ok := r.backends[r.CurrentBackendLabel()].(MLDSAKeyHolder)
+	return ok && h.HoldsMLDSA()
+}
+
 func (r *Router) storeFor(id string) Store {
 	r.mu.Lock()
 	label, ok := r.assign[id]

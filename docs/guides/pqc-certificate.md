@@ -1,6 +1,8 @@
 # Issue Your First Post-Quantum Certificate
 
-Kryptkeeper implements NIST FIPS 204 (ML-DSA) using Cloudflare CIRCL.
+Kryptkeeper implements NIST FIPS 204 (ML-DSA) with Go's standard `crypto/mldsa`. Builds pinned
+to the Go FIPS module v1.0.0, which has no ML-DSA, and keys created before 2.1 use Cloudflare
+CIRCL instead (see [FIPS posture](../design/FIPS_POSTURE.md)).
 This guide walks through creating a PQC CA and issuing your first quantum-safe certificate.
 
 ## Background
@@ -141,6 +143,19 @@ curl -s -X POST http://localhost:8080/api/v1/templates \
 The hybrid cert is fully compatible with existing TLS stacks (they see the ECDSA signature)
 and provides forward security against quantum attacks (ML-DSA alt-sig is verified by
 PQC-aware clients).
+
+## Keep the CA key in AWS KMS
+
+With `KRYPTKEEPER_KEY_BACKEND=cloudkms` and `KRYPTKEEPER_KMS_PROVIDER=aws` (or `cloudkms` added
+through `KRYPTKEEPER_KEY_BACKENDS` and chosen per CA), an ML-DSA-44, -65 or -87 CA key is created
+in AWS KMS and never leaves it. Kryptkeeper sends KMS the 64-byte ML-DSA message representative
+(mu) rather than the certificate, because KMS takes at most 4096 bytes and large certificates
+and CRLs exceed that; the signature is the same. The IAM role needs `kms:CreateKey`,
+`kms:GetPublicKey`, `kms:Sign` and `kms:TagResource`.
+
+Hybrid (ECDSA + ML-DSA) CA keys still need the software keystore, and PKCS#11, Google Cloud KMS,
+Azure Key Vault and Vault refuse ML-DSA. A build pinned to the Go FIPS module v1.0.0 cannot read
+the KMS public key, so it refuses AWS ML-DSA too.
 
 ## 6. Verify the PQC readiness score
 

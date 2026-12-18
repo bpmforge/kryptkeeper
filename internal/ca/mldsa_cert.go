@@ -157,15 +157,11 @@ func encodeDN(cert *x509.Certificate) (asn1.RawValue, error) {
 
 // encodeLeafSPKI encodes the leaf certificate's SubjectPublicKeyInfo.
 // For classical keys (ECDSA/RSA/Ed25519), it uses x509.MarshalPKIXPublicKey.
-// For ML-DSA keys, it uses CIRCL's MarshalBinary with the correct OID.
+// For ML-DSA keys, it uses the FIPS 204 encoding with the matching OID.
 func encodeLeafSPKI(pub crypto.PublicKey) (certSPKI, error) {
 	// ML-DSA public key — use raw bytes + ML-DSA OID.
-	if mlPub, ok := pub.(keystore.MLDSAPublicKey); ok {
+	if raw, ok := keystore.MLDSAPublicKeyBytes(pub); ok {
 		// Determine which ML-DSA variant by checking the key size.
-		raw, err := mlPub.MarshalBinary()
-		if err != nil {
-			return certSPKI{}, fmt.Errorf("marshal ML-DSA public key: %w", err)
-		}
 		leafOID := mldsaOIDFromPubSize(len(raw))
 		if leafOID == nil {
 			return certSPKI{}, fmt.Errorf("unrecognized ML-DSA public key size %d", len(raw))

@@ -165,14 +165,12 @@ func TestEscrowRecoverRoundTrip(t *testing.T) {
 // keys, the FIPS 204 encoding for ML-DSA.
 func assertPubEqual(t *testing.T, a, b crypto.PublicKey) {
 	t.Helper()
-	if am, ok := a.(keystore.MLDSAPublicKey); ok {
-		bm, ok := b.(keystore.MLDSAPublicKey)
+	if ab, ok := keystore.MLDSAPublicKeyBytes(a); ok {
+		bb, ok := keystore.MLDSAPublicKeyBytes(b)
 		if !ok {
 			t.Fatalf("recovered key type %T is not ML-DSA", b)
 		}
-		ab, err1 := am.MarshalBinary()
-		bb, err2 := bm.MarshalBinary()
-		if err1 != nil || err2 != nil || !bytes.Equal(ab, bb) {
+		if !bytes.Equal(ab, bb) {
 			t.Fatal("ML-DSA public keys are not byte-identical")
 		}
 		return

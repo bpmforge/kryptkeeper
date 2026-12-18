@@ -7,9 +7,11 @@ package bootstrap
 import (
 	"bytes"
 	"context"
+	"crypto"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"fmt"
 	"testing"
 	"time"
 
@@ -36,7 +38,7 @@ func newTestMLDSACAProvider(t *testing.T) (CertificateProvider, *ca.Engine, keys
 	return NewCACertificateProvider(engine, ca.NewMemRevocationStore(), nil, false), engine, keys
 }
 
-func generateTestMLDSACSRPEM(t *testing.T, keys keystore.Store, cn string, sans ...string) (string, keystore.MLDSAPublicKey) {
+func generateTestMLDSACSRPEM(t *testing.T, keys keystore.Store, cn string, sans ...string) (string, crypto.PublicKey) {
 	t.Helper()
 	keyID := "leaf-mldsa-" + cn
 	if _, err := keys.GenerateKey(keyID, keystore.MLDSA65); err != nil {
@@ -51,7 +53,7 @@ func generateTestMLDSACSRPEM(t *testing.T, keys keystore.Store, cn string, sans 
 		t.Fatalf("CreateCertificateRequestMLDSA: %v", err)
 	}
 	csrPEM := string(pem.EncodeToMemory(&pem.Block{Type: "ML-DSA CERTIFICATE REQUEST", Bytes: der}))
-	return csrPEM, signer.Public().(keystore.MLDSAPublicKey)
+	return csrPEM, signer.Public()
 }
 
 func TestCACertificateProviderIssueAndQuery_MLDSALeaf(t *testing.T) {
@@ -105,7 +107,7 @@ func TestCACertificateProviderIssueAndQuery_MLDSALeaf(t *testing.T) {
 	if err != nil {
 		t.Fatalf("re-parse issued cert DER: %v", err)
 	}
-	wantPubBytes, err := leafPub.MarshalBinary()
+	wantPubBytes, err := mldsaPubBytes(leafPub)
 	if err != nil {
 		t.Fatalf("marshal want pub: %v", err)
 	}
@@ -167,4 +169,14 @@ func TestCACertificateProviderIssueCertificate_UnrecognizedPEMBlockType(t *testi
 	if err == nil {
 		t.Fatal("expected an error for an unrecognized PEM block type")
 	}
+}
+
+// mldsaPubBytes returns the FIPS 204 encoding of an ML-DSA public key from
+// either library.
+func mldsaPubBytes(pub crypto.PublicKey) ([]byte, error) {
+	b, ok := keystore.MLDSAPublicKeyBytes(pub)
+	if !ok {
+		return nil, fmt.Errorf("%T is not an ML-DSA public key", pub)
+	}
+	return b, nil
 }

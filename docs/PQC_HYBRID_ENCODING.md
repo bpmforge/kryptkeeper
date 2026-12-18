@@ -110,6 +110,7 @@ ML-DSA signers, so ML-DSA CAs sign revocation data with hand-rolled DER in `inte
 
 ## 7. Software-only keys
 
-ML-DSA and hybrid keys exist only in the software keystore; PKCS#11, cloud KMS and Vault refuse
-them via `keystore.CheckHSMPQCSupport` (error `keystore.ErrPQCHSMUnsupported`). Reasoning and
+ML-DSA and hybrid keys live in the software keystore, except plain ML-DSA keys in AWS KMS
+(D-391). PKCS#11, Vault, GCP and Azure refuse them, and every backend but software refuses
+hybrids, via `keystore.CheckStorePQCSupport` (error `keystore.ErrPQCHSMUnsupported`). Reasoning and
 accepted risk: [ADR_PQC_KEYS_SOFTWARE_ONLY.md](ADR_PQC_KEYS_SOFTWARE_ONLY.md).

@@ -65,13 +65,9 @@ func CreateCertificateHybrid(
 	}
 
 	// Step 1: Encode ML-DSA public key for the AltPublicKey extension.
-	mlPub, ok := mldsaSigner.Public().(keystore.MLDSAPublicKey)
+	mlPubBytes, ok := keystore.MLDSAPublicKeyBytes(mldsaSigner.Public())
 	if !ok {
-		return nil, fmt.Errorf("ML-DSA signer public key is not MLDSAPublicKey: %T", mldsaSigner.Public())
-	}
-	mlPubBytes, err := mlPub.MarshalBinary()
-	if err != nil {
-		return nil, fmt.Errorf("marshal ML-DSA public key: %w", err)
+		return nil, fmt.Errorf("ML-DSA signer public key is not an ML-DSA key: %T", mldsaSigner.Public())
 	}
 
 	// Encode ML-DSA SubjectPublicKeyInfo (for extension value).

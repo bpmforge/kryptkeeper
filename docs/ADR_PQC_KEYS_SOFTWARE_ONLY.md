@@ -40,6 +40,11 @@ Verified against the vendored module sources (not from memory):
    available and approved as a dependency, or (b) a cloud KMS ships
    ML-DSA key support we can integrate (AWS KMS announced ML-DSA
    support in 2025 — integrating it is future work under a new ticket).
+3. **Amended by D-391 (2026-12-18):** trigger (b) fired. Plain ML-DSA keys
+   (44, 65, 87) may live in AWS KMS: `CloudKMSStore.HoldsMLDSA` is true for
+   the aws provider when `crypto/mldsa` is available, and
+   `keystore.CheckStorePQCSupport` lets those through. Hybrids, PKCS#11,
+   Vault, GCP and Azure stay refused.
 
 ## Risk accepted
 
@@ -63,13 +68,17 @@ Verified against the vendored module sources (not from memory):
   whose message ends "(see docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md)", so an operator hitting the
   wall finds the reasoning. Callers branch with `errors.Is`.
 - The refused backend set is `hardwareBackends = {pkcs11, cloudkms, vault}`; `software` passes.
+  `keystore.CheckStorePQCSupport(backend, store, algo)` is the store-aware form the call sites use:
+  a store implementing `MLDSAKeyHolder` that returns true (AWS KMS, D-391; a `Router` asks the
+  backend a create targets) may hold plain ML-DSA. Hybrids are always refused.
   Classical algorithms (including Ed25519) pass this check untouched; Ed25519 limits are a
   separate check (`checkBackendAlgorithm`, `internal/ca/engine.go`).
 - Call sites: `POST /api/v1/keys` (`internal/bootstrap/handlers_keys.go`, W19-19, HTTP 422 before
   `GenerateKey` runs, so no token object is created); `Engine.CreateRootCA`,
   `Engine.CreateIntermediateCA` and `Engine.CreateIntermediateCSR` (`internal/ca/engine.go`).
 - Defence in depth: the pkcs11, Vault and cloud KMS stores also return `ErrUnsupportedAlgo` for
-  ML-DSA/hybrid if called directly (`pkcs11.go`, `vault.go`, `cloudkms*.go`).
+  ML-DSA/hybrid if called directly (`pkcs11.go`, `vault.go`, `cloudkms*.go`), except AWS KMS for
+  plain ML-DSA (`awsKeySpec`).
 - The software store is the only backend that generates ML-DSA/hybrid keys (it has a dedicated
   ML-DSA persistence path and hybrid pair storage in `internal/keystore/software.go`).
   There is no `SupportedAlgorithms` registry in `internal/keystore`; the CA-creation API's

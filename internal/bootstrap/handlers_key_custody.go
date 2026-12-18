@@ -27,7 +27,7 @@ import (
 // PQCCustodyStatement is the single auditor-facing statement of PQC key
 // custody (ADR D-086, W31-19). ui/src/pages/Keys.tsx carries the same literal;
 // TestPQCCustodyStatementMatchesKeysPage fails if the two drift.
-const PQCCustodyStatement = "ML-DSA and hybrid keys are generated and held in the software keystore only (Argon2id + AES-256-GCM). HSM, KMS and Vault backends refuse them with a citation of docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md (D-086). Hardware-backed PQC key custody is not provided."
+const PQCCustodyStatement = "ML-DSA and hybrid keys are generated and held in the software keystore (Argon2id + AES-256-GCM), except plain ML-DSA keys on the AWS KMS backend, which AWS KMS generates and holds (D-391). PKCS#11, Vault, GCP and Azure backends refuse them with a citation of docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md (D-086). PKCS#11 HSM custody of PQC keys is not provided."
 
 // KeyCustodyEntry is one key's custody facts.
 type KeyCustodyEntry struct {
@@ -58,7 +58,7 @@ type KeyCustodyReport struct {
 	// Targets lists the effective key-handling mode of every target visible
 	// to the caller (W23-46).
 	Targets []TargetKeyModeEntry `json:"targets"`
-	// PQCCustody states that ML-DSA/hybrid keys are software-keystore-only.
+	// PQCCustody states where ML-DSA/hybrid keys may live.
 	PQCCustody string `json:"pqc_custody_statement"`
 }
 

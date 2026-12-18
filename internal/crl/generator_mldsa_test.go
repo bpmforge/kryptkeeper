@@ -13,8 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
-
 	"kryptkeeper/internal/ca"
 	"kryptkeeper/internal/keystore"
 )
@@ -60,8 +58,8 @@ func TestGenerateMLDSACA(t *testing.T) {
 	if _, err := asn1.Unmarshal(out.DER, &signed); err != nil {
 		t.Fatal(err)
 	}
-	pub := signer.Public().(*mldsa65.PublicKey)
-	if !mldsa65.Verify(pub, signed.TBS.FullBytes, nil, signed.Sig.Bytes) {
+	pub := signer.Public()
+	if !keystore.VerifyMLDSA(keystore.MLDSA65, pub, signed.TBS.FullBytes, signed.Sig.Bytes) {
 		t.Fatal("CRL signature does not verify under the CA key")
 	}
 }

@@ -21,9 +21,6 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
 	"kryptkeeper/internal/keystore"
 )
 
@@ -245,7 +242,7 @@ type PQCCertificateRequest struct {
 	Subject     pkix.Name
 	DNSNames    []string
 	IPAddresses []net.IP
-	PublicKey   keystore.MLDSAPublicKey
+	PublicKey   crypto.PublicKey // ML-DSA
 	Algorithm   keystore.Algorithm
 }
 
@@ -318,45 +315,12 @@ func mldsaAlgoFromOID(oid asn1.ObjectIdentifier) (keystore.Algorithm, bool) {
 	return "", false
 }
 
-// unmarshalMLDSAPublicKey reconstructs a CIRCL ML-DSA public key of the
-// variant matching algo from its raw MarshalBinary bytes.
-func unmarshalMLDSAPublicKey(algo keystore.Algorithm, raw []byte) (keystore.MLDSAPublicKey, error) {
-	switch algo {
-	case keystore.MLDSA44:
-		pub := &mldsa44.PublicKey{}
-		if err := pub.UnmarshalBinary(raw); err != nil {
-			return nil, err
-		}
-		return pub, nil
-	case keystore.MLDSA65:
-		pub := &mldsa65.PublicKey{}
-		if err := pub.UnmarshalBinary(raw); err != nil {
-			return nil, err
-		}
-		return pub, nil
-	case keystore.MLDSA87:
-		pub := &mldsa87.PublicKey{}
-		if err := pub.UnmarshalBinary(raw); err != nil {
-			return nil, err
-		}
-		return pub, nil
-	}
-	return nil, fmt.Errorf("unsupported ML-DSA algorithm %s", algo)
+// unmarshalMLDSAPublicKey decodes a FIPS 204 public-key encoding.
+func unmarshalMLDSAPublicKey(algo keystore.Algorithm, raw []byte) (crypto.PublicKey, error) {
+	return keystore.ParseMLDSAPublicKey(algo, raw)
 }
 
-// verifyMLDSA dispatches to the CIRCL variant's own Verify function -- there
-// is no generic cross-variant Verify, each of 44/65/87 has its own.
-func verifyMLDSA(algo keystore.Algorithm, pub keystore.MLDSAPublicKey, msg, sig []byte) bool {
-	switch algo {
-	case keystore.MLDSA44:
-		p, ok := pub.(*mldsa44.PublicKey)
-		return ok && mldsa44.Verify(p, msg, nil, sig)
-	case keystore.MLDSA65:
-		p, ok := pub.(*mldsa65.PublicKey)
-		return ok && mldsa65.Verify(p, msg, nil, sig)
-	case keystore.MLDSA87:
-		p, ok := pub.(*mldsa87.PublicKey)
-		return ok && mldsa87.Verify(p, msg, nil, sig)
-	}
-	return false
+// verifyMLDSA checks a pure ML-DSA signature (empty context).
+func verifyMLDSA(algo keystore.Algorithm, pub crypto.PublicKey, msg, sig []byte) bool {
+	return keystore.VerifyMLDSA(algo, pub, msg, sig)
 }

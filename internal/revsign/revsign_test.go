@@ -29,7 +29,7 @@ import (
 type mldsaRevocationFixture struct {
 	root   *ca.CA
 	signer crypto.Signer
-	pub    *mldsa65.PublicKey
+	pub    crypto.PublicKey
 	leaf   *x509.Certificate
 }
 
@@ -48,9 +48,9 @@ func newMLDSARevocationFixture(t *testing.T) *mldsaRevocationFixture {
 	if err != nil {
 		t.Fatalf("Signer: %v", err)
 	}
-	pub, ok := signer.Public().(*mldsa65.PublicKey)
-	if !ok {
-		t.Fatalf("signer public key is %T, want *mldsa65.PublicKey", signer.Public())
+	pub := signer.Public()
+	if !keystore.IsMLDSAPublicKey(pub) {
+		t.Fatalf("signer public key is %T, want an ML-DSA key", pub)
 	}
 
 	leafKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
@@ -160,14 +160,14 @@ func TestMLDSACRLListsRevokedLeaf(t *testing.T) {
 	if !oid.Equal(keystore.OIDMLDsa65) {
 		t.Fatalf("signature algorithm %v, want ML-DSA-65", oid)
 	}
-	if !mldsa65.Verify(f.pub, tbs, nil, sig) {
+	if !keystore.VerifyMLDSA(keystore.MLDSA65, f.pub, tbs, sig) {
 		t.Fatal("ML-DSA signature over TBSCertList does not verify")
 	}
 
 	// Negative: flipping one TBS byte must fail verification.
 	bad := append([]byte(nil), tbs...)
 	bad[len(bad)/2] ^= 0x01
-	if mldsa65.Verify(f.pub, bad, nil, sig) {
+	if keystore.VerifyMLDSA(keystore.MLDSA65, f.pub, bad, sig) {
 		t.Fatal("tampered TBSCertList verified")
 	}
 	// Negative: wrong key must fail.
@@ -175,7 +175,7 @@ func TestMLDSACRLListsRevokedLeaf(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if mldsa65.Verify(otherPub, tbs, nil, sig) {
+	if keystore.VerifyMLDSA(keystore.MLDSA65, otherPub, tbs, sig) {
 		t.Fatal("signature verified under an unrelated key")
 	}
 }
@@ -202,7 +202,7 @@ func TestMLDSACRLEmptyAndNumber(t *testing.T) {
 		t.Errorf("CRL number %v != %v", parsed.Number, n)
 	}
 	tbs, _, sig := splitSignedDER(t, der)
-	if !mldsa65.Verify(f.pub, tbs, nil, sig) {
+	if !keystore.VerifyMLDSA(keystore.MLDSA65, f.pub, tbs, sig) {
 		t.Fatal("signature does not verify")
 	}
 
@@ -255,12 +255,12 @@ func TestMLDSAOCSPGoodAndRevoked(t *testing.T) {
 		if !oid.Equal(keystore.OIDMLDsa65) {
 			t.Fatalf("signature algorithm %v", oid)
 		}
-		if !mldsa65.Verify(f.pub, tbs, nil, sig) {
+		if !keystore.VerifyMLDSA(keystore.MLDSA65, f.pub, tbs, sig) {
 			t.Fatal("OCSP signature does not verify")
 		}
 		bad := append([]byte(nil), tbs...)
 		bad[len(bad)-3] ^= 0x01
-		if mldsa65.Verify(f.pub, bad, nil, sig) {
+		if keystore.VerifyMLDSA(keystore.MLDSA65, f.pub, bad, sig) {
 			t.Fatal("tampered ResponseData verified")
 		}
 

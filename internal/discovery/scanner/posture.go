@@ -29,18 +29,18 @@ type PQCPosture struct {
 
 // CryptoPosture is one endpoint's on-the-wire cryptographic facts.
 type CryptoPosture struct {
-	Host              string     `json:"host"`
-	Port              int        `json:"port"`
-	NegotiatedVersion string     `json:"negotiated_version"`
-	NegotiatedCipher  string     `json:"negotiated_cipher"`
-	NegotiatedGroup   string     `json:"negotiated_group"`
-	OfferedVersions   []string   `json:"offered_versions"`
-	WeakFindings      []string   `json:"weak_findings"`
+	Host              string   `json:"host"`
+	Port              int      `json:"port"`
+	NegotiatedVersion string   `json:"negotiated_version"`
+	NegotiatedCipher  string   `json:"negotiated_cipher"`
+	NegotiatedGroup   string   `json:"negotiated_group"`
+	OfferedVersions   []string `json:"offered_versions"`
+	WeakFindings      []string `json:"weak_findings"`
 	// KeyExchanges are an SSH server's advertised kex algorithms, in its
 	// order of preference. TLS endpoints leave it empty.
-	KeyExchanges []string `json:"key_exchanges,omitempty"`
-	PQC               PQCPosture `json:"pqc"`
-	Error             string     `json:"error,omitempty"`
+	KeyExchanges []string   `json:"key_exchanges,omitempty"`
+	PQC          PQCPosture `json:"pqc"`
+	Error        string     `json:"error,omitempty"`
 }
 
 // PostureProber probes endpoint crypto posture.

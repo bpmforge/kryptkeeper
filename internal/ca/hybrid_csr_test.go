@@ -65,11 +65,11 @@ func TestCreateAndParseCertificateRequestHybrid_RoundTrip(t *testing.T) {
 				t.Error("PrimaryPublicKey mismatch after round-trip")
 			}
 
-			wantAltBytes, err := pair.Secondary.Public().(keystore.MLDSAPublicKey).MarshalBinary()
+			wantAltBytes, err := mldsaPubBytes(pair.Secondary.Public())
 			if err != nil {
 				t.Fatalf("marshal want alt pub: %v", err)
 			}
-			gotAltBytes, err := parsed.AltPublicKey.MarshalBinary()
+			gotAltBytes, err := mldsaPubBytes(parsed.AltPublicKey)
 			if err != nil {
 				t.Fatalf("marshal got alt pub: %v", err)
 			}

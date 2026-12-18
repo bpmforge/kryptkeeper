@@ -160,7 +160,7 @@ func (e *Engine) CreateRootCA(name string, subject pkix.Name, algo keystore.Algo
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	if err := keystore.CheckHSMPQCSupport(e.keyBackendLabel(), algo); err != nil {
+	if err := keystore.CheckStorePQCSupport(e.keyBackendLabel(), e.keys, algo); err != nil {
 		return nil, err
 	}
 	if err := checkBackendAlgorithm(e.keyBackendLabel(), algo); err != nil {
@@ -261,7 +261,7 @@ func (e *Engine) CreateIntermediateCA(name string, subject pkix.Name, algo keyst
 		return nil, fmt.Errorf("parent CA %s is not active", parentCAID)
 	}
 
-	if err := keystore.CheckHSMPQCSupport(e.keyBackendLabel(), algo); err != nil {
+	if err := keystore.CheckStorePQCSupport(e.keyBackendLabel(), e.keys, algo); err != nil {
 		return nil, err
 	}
 	if err := checkBackendAlgorithm(e.keyBackendLabel(), algo); err != nil {
@@ -384,7 +384,7 @@ func (e *Engine) CreateIntermediateCSR(name string, subject pkix.Name, algo keys
 	if keystore.IsMLDSA(algo) || keystore.IsHybrid(algo) {
 		return nil, fmt.Errorf("CSR flow supports classical algorithms only (RSA, ECDSA, Ed25519), not %s", algo)
 	}
-	if err := keystore.CheckHSMPQCSupport(e.keyBackendLabel(), algo); err != nil {
+	if err := keystore.CheckStorePQCSupport(e.keyBackendLabel(), e.keys, algo); err != nil {
 		return nil, err
 	}
 	if err := checkBackendAlgorithm(e.keyBackendLabel(), algo); err != nil {
@@ -942,9 +942,9 @@ func (e *Engine) issueCertificateFromHybridCSR(caID string, req IssuanceRequest)
 	if !ok {
 		return nil, fmt.Errorf("no ML-DSA OID for hybrid algorithm %s", req.HybridCSR.Algorithm)
 	}
-	altPubBytes, err := req.HybridCSR.AltPublicKey.MarshalBinary()
-	if err != nil {
-		return nil, fmt.Errorf("marshal alt public key: %w", err)
+	altPubBytes, ok := keystore.MLDSAPublicKeyBytes(req.HybridCSR.AltPublicKey)
+	if !ok {
+		return nil, fmt.Errorf("hybrid CSR alt public key is not an ML-DSA key: %T", req.HybridCSR.AltPublicKey)
 	}
 	altSPKIDER, err := asn1.Marshal(certSPKI{
 		Algorithm: certAlgID{Algorithm: altOID},
@@ -1301,8 +1301,7 @@ func createCertDER(template, parent *x509.Certificate, signerAlgo keystore.Algor
 // isNonStdlibPublicKey reports whether pub needs the hand-rolled ASN.1 path
 // (stdlib x509 can't encode it into a SubjectPublicKeyInfo at all).
 func isNonStdlibPublicKey(pub crypto.PublicKey) bool {
-	_, ok := pub.(keystore.MLDSAPublicKey)
-	return ok
+	return keystore.IsMLDSAPublicKey(pub)
 }
 
 // createCertDERHybrid creates a hybrid certificate when the CA key is a hybrid pair.
@@ -1313,19 +1312,15 @@ func createCertDERHybrid(template, parent *x509.Certificate, algo keystore.Algor
 // computeSKIForMLDSA derives a Subject Key Identifier from an ML-DSA public key
 // using the raw public key bytes (not PKIX-encoded, since x509.MarshalPKIXPublicKey
 // rejects ML-DSA keys).
-func computeSKIForMLDSA(pub keystore.MLDSAPublicKey) ([]byte, error) {
-	pubBytes, err := pub.MarshalBinary()
-	if err != nil {
-		return nil, fmt.Errorf("marshal ML-DSA public key for SKI: %w", err)
-	}
+func computeSKIForMLDSA(pubBytes []byte) []byte {
 	hash := sha256.Sum256(pubBytes)
-	return hash[:20], nil
+	return hash[:20]
 }
 
 // computeSKIAny computes the SKI for classical or ML-DSA public keys.
 func computeSKIAny(pub crypto.PublicKey, algo keystore.Algorithm) ([]byte, error) {
-	if mlPub, ok := pub.(keystore.MLDSAPublicKey); ok {
-		return computeSKIForMLDSA(mlPub)
+	if raw, ok := keystore.MLDSAPublicKeyBytes(pub); ok {
+		return computeSKIForMLDSA(raw), nil
 	}
 	return computeSKI(pub)
 }

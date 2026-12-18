@@ -21,8 +21,6 @@ import (
 	"testing"
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
 )
 
 var mldsaLevels = []Algorithm{MLDSA44, MLDSA65, MLDSA87}
@@ -31,18 +29,19 @@ func mldsaVerify(t *testing.T, algo Algorithm, pub crypto.PublicKey, msg, sig []
 	t.Helper()
 	switch algo {
 	case MLDSA44:
-		return mldsa44.Verify(pub.(*mldsa44.PublicKey), msg, nil, sig)
+		return VerifyMLDSA(MLDSA44, pub, msg, sig)
 	case MLDSA65:
-		return mldsa65.Verify(pub.(*mldsa65.PublicKey), msg, nil, sig)
+		return VerifyMLDSA(MLDSA65, pub, msg, sig)
 	default:
-		return mldsa87.Verify(pub.(*mldsa87.PublicKey), msg, nil, sig)
+		return VerifyMLDSA(MLDSA87, pub, msg, sig)
 	}
 }
 
 func TestMLDSAPKCS8RoundTripAllLevels(t *testing.T) {
 	for _, algo := range mldsaLevels {
 		t.Run(string(algo), func(t *testing.T) {
-			_, pub, signer, err := generateMLDSAKey(rand.Reader, algo)
+			_, signer, err := generateMLDSAKey(algo)
+			pub := signer.Public()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -75,11 +74,38 @@ func TestMLDSAPKCS8RoundTripAllLevels(t *testing.T) {
 	}
 }
 
-func TestMLDSAPKCS8ExpandedFormFromStore(t *testing.T) {
+// Keys stored since 2.1 are seeds and export in seed form; keys stored by
+// earlier releases are CIRCL expanded keys, which still load and export as
+// expandedKey (D-391).
+func TestMLDSAPKCS8FormFromStore(t *testing.T) {
+	s := newTestStore(t)
+	for _, algo := range mldsaLevels {
+		id := "seed-" + string(algo)
+		if _, err := s.GenerateKey(id, algo); err != nil {
+			t.Fatal(err)
+		}
+		der, err := s.ExportPrivateKeyPKCS8(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var env pkcs8Envelope
+		if _, err := asn1.Unmarshal(der, &env); err != nil {
+			t.Fatal(err)
+		}
+		if env.PrivateKey[0] != 0x80 {
+			t.Fatalf("%s: new stored key should export seed form, got %#x", algo, env.PrivateKey[0])
+		}
+	}
+}
+
+func TestMLDSAPKCS8ExpandedFormFromLegacyStore(t *testing.T) {
 	s := newTestStore(t)
 	for _, algo := range mldsaLevels {
 		id := "exp-" + string(algo)
-		if _, err := s.GenerateKey(id, algo); err != nil {
+		// Write what a pre-2.1 store wrote: CIRCL's expanded private key.
+		seed, _, _ := generateMLDSAKey(algo)
+		_, expanded, _ := legacyExpanded(t, algo, seed)
+		if err := s.encryptAndPersistRaw(id, algo, expanded); err != nil {
 			t.Fatal(err)
 		}
 		der, err := s.ExportPrivateKeyPKCS8(id)
@@ -106,8 +132,8 @@ func TestMLDSAPKCS8ExpandedFormFromStore(t *testing.T) {
 }
 
 func TestMLDSAPKCS8BothForm(t *testing.T) {
-	_, _, signer, _ := generateMLDSAKey(rand.Reader, MLDSA44)
-	sk := signer.(*mldsa44.PrivateKey)
+	seed, _, _ := generateMLDSAKey(MLDSA44)
+	sk := circlFromSeed(MLDSA44, seed).(*mldsa44.PrivateKey)
 	exp, _ := sk.MarshalBinary()
 	inner, _ := asn1.Marshal(mldsaBoth{Seed: sk.Seed(), ExpandedKey: exp})
 	oid, _ := MLDSAOIDForAlgo(MLDSA44)
@@ -125,7 +151,7 @@ func TestMLDSAPKCS8BothForm(t *testing.T) {
 }
 
 func TestParseMLDSAPKCS8Negative(t *testing.T) {
-	_, _, signer, _ := generateMLDSAKey(rand.Reader, MLDSA65)
+	_, signer, _ := generateMLDSAKey(MLDSA65)
 	good, _ := MarshalMLDSAPKCS8(signer)
 	oid65, _ := MLDSAOIDForAlgo(MLDSA65)
 	seedInner := append([]byte{0x80, 0x20}, make([]byte, 32)...)
@@ -163,8 +189,8 @@ func TestParseMLDSAPKCS8Negative(t *testing.T) {
 		}
 	}
 	// Level mismatch: ML-DSA-44 expanded bytes under the 65 OID.
-	_, _, s44, _ := generateMLDSAKey(rand.Reader, MLDSA44)
-	b44, _ := s44.(*mldsa44.PrivateKey).MarshalBinary()
+	seed44, _, _ := generateMLDSAKey(MLDSA44)
+	b44, _ := circlFromSeed(MLDSA44, seed44).(*mldsa44.PrivateKey).MarshalBinary()
 	in, _ := asn1.Marshal(b44)
 	if _, _, err := ParseMLDSAPKCS8(enc(0, oid65, in)); err == nil {
 		t.Error("level mismatch accepted")
@@ -260,7 +286,8 @@ func TestMLDSAPKCS8OpenSSLInterop(t *testing.T) {
 					}
 					pub, _ = s.PublicKey(id)
 				} else {
-					_, p, signer, _ := generateMLDSAKey(rand.Reader, algo)
+					_, signer, _ := generateMLDSAKey(algo)
+					p := signer.Public()
 					pub = p
 					var err error
 					if der, err = MarshalMLDSAPKCS8(signer); err != nil {
@@ -283,7 +310,7 @@ func TestMLDSAPKCS8OpenSSLInterop(t *testing.T) {
 				if blk == nil {
 					t.Fatal("no PUBLIC KEY from openssl")
 				}
-				pubRaw, _ := pub.(MLDSAPublicKey).MarshalBinary()
+				pubRaw, _ := MLDSAPublicKeyBytes(pub)
 				oid, _ := MLDSAOIDForAlgo(algo)
 				want, _ := asn1.Marshal(struct {
 					Algo pkcs8AlgID
@@ -307,4 +334,15 @@ func TestMLDSAPKCS8OpenSSLInterop(t *testing.T) {
 			})
 		}
 	}
+}
+
+// legacyExpanded returns CIRCL's expanded private key for seed, as stored by
+// releases before 2.1.
+func legacyExpanded(t *testing.T, algo Algorithm, seed []byte) (Algorithm, []byte, error) {
+	t.Helper()
+	b := circlExpandedFromSeed(algo, seed)
+	if len(b) != mldsaExpandedSize(algo) {
+		t.Fatalf("%s: expanded key is %d bytes", algo, len(b))
+	}
+	return algo, b, nil
 }

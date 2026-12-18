@@ -44,9 +44,9 @@ func TestCheckFIPSAlgorithm(t *testing.T) {
 	if fips140.Enabled() {
 		// In FIPS mode: approved families pass, hybrids are refused.
 		approved := []Algorithm{RSA4096, ECDSAP256, Ed25519}
-		if !fips140.Enforced() {
-			// ML-DSA is out-of-module: allowed in "on", refused in "only"
-			// (TestFIPSOnlyRefusesMLDSA).
+		if !fips140.Enforced() || StdlibMLDSAAvailable() {
+			// ML-DSA is in-module from module v1.26.0; on v1.0.0 it is
+			// allowed in "on" and refused in "only" (TestFIPSOnlyMLDSA).
 			approved = append(approved, MLDSA65)
 		}
 		for _, algo := range approved {
@@ -174,12 +174,19 @@ func TestFIPSOnlyApprovedAlgorithms(t *testing.T) {
 	}
 }
 
-func TestFIPSOnlyRefusesMLDSA(t *testing.T) {
+func TestFIPSOnlyMLDSA(t *testing.T) {
 	if !fips140.Enforced() {
 		t.Skip("needs GODEBUG=fips140=only")
 	}
 	for _, algo := range []Algorithm{MLDSA44, MLDSA65, MLDSA87} {
 		err := CheckFIPSAlgorithm(algo)
+		if StdlibMLDSAAvailable() {
+			// Module v1.26.0 or later: crypto/mldsa is in-module.
+			if err != nil {
+				t.Errorf("%s: refused although crypto/mldsa is in the module: %v", algo, err)
+			}
+			continue
+		}
 		if err == nil {
 			t.Errorf("%s: must be refused under fips140=only", algo)
 			continue

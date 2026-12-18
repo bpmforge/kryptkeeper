@@ -107,23 +107,15 @@ func CheckKeyConsistency(keys keystore.Store, store Store) ([]KeyConsistencyFind
 // otherwise look identical to a genuine mismatch.
 //
 // ML-DSA is compared by its FIPS 204 public-key encoding rather than by
-// type, because the two sides come from different libraries: the keystore
-// holds a circl key (MarshalBinary), while the certificate's key is
-// whatever x509 parsed -- nil before Go 1.27, and a stdlib crypto/mldsa
-// *PublicKey (Bytes) from 1.27 on. Both produce the same rho||t1 bytes, so
-// the raw encoding is the one representation they share. The stdlib type
-// is matched structurally rather than by name so this builds on the go.mod
-// floor without importing crypto/mldsa.
+// type, because the two sides can come from different libraries: a legacy
+// keystore key is CIRCL's, while the certificate's key is the crypto/mldsa
+// one x509 parsed. Both produce the same rho||t1 bytes.
 func publicKeysEqual(a, b crypto.PublicKey) (equal bool, comparable bool) {
 	if b == nil {
 		return false, false
 	}
-	if am, ok := a.(keystore.MLDSAPublicKey); ok {
-		ab, err := am.MarshalBinary()
-		if err != nil {
-			return false, false
-		}
-		bb, ok := mldsaEncoding(b)
+	if ab, ok := keystore.MLDSAPublicKeyBytes(a); ok {
+		bb, ok := keystore.MLDSAPublicKeyBytes(b)
 		if !ok {
 			return false, false
 		}
@@ -136,19 +128,6 @@ func publicKeysEqual(a, b crypto.PublicKey) (equal bool, comparable bool) {
 		return ae.Equal(b), true
 	}
 	return false, false
-}
-
-// mldsaEncoding returns the FIPS 204 public-key encoding of an ML-DSA key
-// held as either a circl key or a stdlib crypto/mldsa key.
-func mldsaEncoding(k crypto.PublicKey) ([]byte, bool) {
-	switch v := k.(type) {
-	case keystore.MLDSAPublicKey:
-		b, err := v.MarshalBinary()
-		return b, err == nil
-	case interface{ Bytes() []byte }:
-		return v.Bytes(), true
-	}
-	return nil, false
 }
 
 // LogKeyConsistencyFindings logs each finding loudly at startup, pointing at

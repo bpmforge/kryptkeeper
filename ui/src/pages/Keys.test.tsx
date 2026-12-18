@@ -221,7 +221,7 @@ describe("Keys escrow / recover / BYOK (W23-21)", () => {
 
 describe("Keys PQC custody statement (W31-19)", () => {
   const STATEMENT =
-    "ML-DSA and hybrid keys are generated and held in the software keystore only (Argon2id + AES-256-GCM). HSM, KMS and Vault backends refuse them with a citation of docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md (D-086). Hardware-backed PQC key custody is not provided.";
+    "ML-DSA and hybrid keys are generated and held in the software keystore (Argon2id + AES-256-GCM), except plain ML-DSA keys on the AWS KMS backend, which AWS KMS generates and holds (D-391). PKCS#11, Vault, GCP and Azure backends refuse them with a citation of docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md (D-086). PKCS#11 HSM custody of PQC keys is not provided.";
 
   function withPqcKey() {
     vi.mocked(api.keys).mockResolvedValue({

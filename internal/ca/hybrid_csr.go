@@ -34,8 +34,8 @@ type HybridCertificateRequest struct {
 	Subject          pkix.Name
 	DNSNames         []string
 	IPAddresses      []net.IP
-	PrimaryPublicKey crypto.PublicKey // always classical -- keystore.HybridComponents guarantees this
-	AltPublicKey     keystore.MLDSAPublicKey
+	PrimaryPublicKey crypto.PublicKey   // always classical -- keystore.HybridComponents guarantees this
+	AltPublicKey     crypto.PublicKey   // ML-DSA
 	Algorithm        keystore.Algorithm // e.g. keystore.HybridECDSAP256MLDSA65
 }
 
@@ -75,13 +75,9 @@ func CreateCertificateRequestHybrid(subject pkix.Name, dnsNames []string, ipAddr
 	if err != nil {
 		return nil, fmt.Errorf("encode primary public key: %w", err)
 	}
-	altPub, ok := mldsaSigner.Public().(keystore.MLDSAPublicKey)
+	altPubBytes, ok := keystore.MLDSAPublicKeyBytes(mldsaSigner.Public())
 	if !ok {
-		return nil, fmt.Errorf("ML-DSA signer public key is not MLDSAPublicKey: %T", mldsaSigner.Public())
-	}
-	altPubBytes, err := altPub.MarshalBinary()
-	if err != nil {
-		return nil, fmt.Errorf("marshal alt public key: %w", err)
+		return nil, fmt.Errorf("ML-DSA signer public key is not an ML-DSA key: %T", mldsaSigner.Public())
 	}
 	altSPKIDER, err := asn1.Marshal(certSPKI{
 		Algorithm: certAlgID{Algorithm: mldsaOID},

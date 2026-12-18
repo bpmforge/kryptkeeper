@@ -10,6 +10,7 @@ import (
 	"crypto/x509/pkix"
 	"encoding/asn1"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -54,11 +55,11 @@ func TestCreateAndParseCertificateRequestMLDSA_RoundTrip(t *testing.T) {
 			if parsed.Algorithm != algo {
 				t.Errorf("Algorithm = %s, want %s", parsed.Algorithm, algo)
 			}
-			originalPub, err := signer.Public().(keystore.MLDSAPublicKey).MarshalBinary()
+			originalPub, err := mldsaPubBytes(signer.Public())
 			if err != nil {
 				t.Fatalf("marshal original pub: %v", err)
 			}
-			parsedPubBytes, err := parsed.PublicKey.MarshalBinary()
+			parsedPubBytes, err := mldsaPubBytes(parsed.PublicKey)
 			if err != nil {
 				t.Fatalf("marshal parsed pub: %v", err)
 			}
@@ -255,11 +256,21 @@ func TestIssueCertificateFromPQCCSR_SignatureVerifiable(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get CA signer: %v", err)
 	}
-	caPub, ok := caSigner.Public().(keystore.MLDSAPublicKey)
-	if !ok {
+	caPub := caSigner.Public()
+	if !keystore.IsMLDSAPublicKey(caPub) {
 		t.Fatal("CA public key is not ML-DSA")
 	}
 	if !verifyMLDSA(keystore.MLDSA65, caPub, outer.TBSCertificate.FullBytes, outer.Signature.Bytes) {
 		t.Fatal("issued certificate's signature does not verify against the CA's public key -- not a usable cert")
 	}
+}
+
+// mldsaPubBytes returns the FIPS 204 encoding of an ML-DSA public key from
+// either library.
+func mldsaPubBytes(pub crypto.PublicKey) ([]byte, error) {
+	b, ok := keystore.MLDSAPublicKeyBytes(pub)
+	if !ok {
+		return nil, fmt.Errorf("%T is not an ML-DSA public key", pub)
+	}
+	return b, nil
 }

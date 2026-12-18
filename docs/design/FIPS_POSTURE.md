@@ -26,10 +26,14 @@ validated product, and the module's CMVP status is recorded per release in
   signing/verification, RSA/ECDSA/Ed25519 operations, SHA-2, AES-GCM,
   Argon2's underlying primitives as exposed via the module — executes in
   the validated module.
-- ML-DSA (FIPS 204) is an approved algorithm standard but is implemented
-  by a third-party library (`github.com/cloudflare/circl`) **outside** the
-  pinned module (v1.0.0 has no `mldsa`). `GODEBUG=fips140=only` refuses it
-  (W23-31); `fips140=on` allows it, outside the boundary.
+- ML-DSA (FIPS 204) runs on the standard library's `crypto/mldsa`, which is
+  inside the Go module from **v1.26.0** (still in validation as of
+  December 2026; v1.0.0 is the certified one). Built against v1.0.0, which
+  has no `mldsa`, the same seed-stored keys run on
+  `github.com/cloudflare/circl` **outside** the module:
+  `GODEBUG=fips140=only` refuses that (W23-31) and `fips140=on` allows it.
+  ML-DSA keys stored before 2.1 are CIRCL expanded keys and always run on
+  CIRCL; rotate them to bring them inside (D-391).
 - Key custody for CA/root keys: a PKCS#11 HSM (`pkcs11` backend) or a
   cloud KMS whose HSMs carry their own FIPS 140 validations
   (`cloudkms`: AWS KMS, GCP Cloud KMS, Azure Key Vault).
@@ -40,10 +44,13 @@ validated product, and the module's CMVP status is recorded per release in
   covers the composite format; `keystore.CheckFIPSAlgorithm` refuses
   hybrids in FIPS mode rather than letting a deployment claim them.
 - **Software-kept PQC private keys**: per
-  `docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md` (W9-08), ML-DSA keys currently
-  live only in the software keystore — approved *algorithm*, but not
-  hardware *custody*. A FIPS-custody deployment therefore cannot use
-  ML-DSA CA keys until HSM ML-DSA lands (revisit triggers in the ADR).
+  `docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md` (W9-08), ML-DSA keys live in the
+  software keystore unless the backend is AWS KMS (`cloudkms` with
+  `KRYPTKEEPER_KMS_PROVIDER=aws`, D-391), which is the one custody
+  backend that holds ML-DSA keys. PKCS#11, GCP, Azure and Vault still
+  refuse ML-DSA, so a FIPS-custody deployment needs AWS KMS for an
+  ML-DSA CA key, and a build on module v1.26.0 (v1.0.0 cannot parse the
+  KMS ML-DSA public key, so it refuses).
 - **Vault transit backend**: not FIPS-validated in its default
   distribution; does not qualify as root custody.
 - The Argon2id passphrase KDF for software-keystore files is outside
@@ -59,7 +66,7 @@ Module = the pinned Go module `v1.0.0` (`GOFIPS140=v1.0.0`).
 | ECDSA P-256 / P-384 | inside | allowed | allowed |
 | RSA-2048 / RSA-4096 (PKCS#1 v1.5, PSS) | inside | allowed | allowed |
 | Ed25519 | inside (module has `ed25519`) | allowed | allowed |
-| ML-DSA-44 / 65 / 87 | outside (circl) | allowed | **refused**, error names this doc |
+| ML-DSA-44 / 65 / 87 | v1.0.0: outside (circl); v1.26.0: inside (`crypto/mldsa`) | allowed | v1.0.0: **refused**, error names this doc; v1.26.0: allowed |
 | Hybrid ECDSA+ML-DSA | outside | refused (`CheckFIPSAlgorithm`) | refused |
 | Argon2id keystore KDF | outside | n.a. | n.a. |
 | Software-keystore AES-GCM | inside, but arbitrary-IV GCM is refused | allowed | **not usable** (measured in W23-31) |

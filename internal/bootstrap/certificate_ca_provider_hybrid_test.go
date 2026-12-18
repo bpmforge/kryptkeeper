@@ -95,7 +95,7 @@ func TestCACertificateProviderIssueAndQuery_HybridLeaf(t *testing.T) {
 			t.Error("issued leaf must not carry altSignatureAlgorithm (2.5.29.73) without a corresponding altSignatureValue")
 		}
 	}
-	wantAltBytes, err := pair.Secondary.Public().(keystore.MLDSAPublicKey).MarshalBinary()
+	wantAltBytes, err := mldsaPubBytes(pair.Secondary.Public())
 	if err != nil {
 		t.Fatalf("marshal want alt pub: %v", err)
 	}

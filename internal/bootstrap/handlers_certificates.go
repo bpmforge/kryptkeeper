@@ -227,7 +227,7 @@ func registerCertificateHandlers(mux *http.ServeMux, auth *Authenticator, provid
 				if errors.Is(err, keystore.ErrPQCHSMUnsupported) {
 					emitPQCIssueRefusal(r, auditProvider, pd.ID, "hsm_pqc", pqcCSRAlgorithm(req.CSRPEM))
 					writeErrorEnvelope(w, http.StatusUnprocessableEntity, "unprocessable_entity",
-						fmt.Sprintf("%s -- PQC keys are software-keystore-only; see docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md", err.Error()))
+						fmt.Sprintf("%s -- PQC keys are software-keystore-only, except plain ML-DSA on AWS KMS; see docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md", err.Error()))
 					return
 				}
 				if errors.Is(err, ca.ErrPolicyViolation) {

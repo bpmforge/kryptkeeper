@@ -79,10 +79,11 @@ func CheckFIPSAlgorithm(algo Algorithm) error {
 	if !fips140.Enabled() {
 		return nil
 	}
-	// ML-DSA comes from circl, outside the Go FIPS module; only enforced
-	// mode (fips140=only) forbids out-of-module algorithms, "on" keeps it.
-	if fips140.Enforced() && IsMLDSA(algo) {
-		return fmt.Errorf("FIPS 140-3 enforced mode (GODEBUG=fips140=only): %s is implemented outside the Go FIPS module and is refused; see docs/design/FIPS_POSTURE.md", algo)
+	// ML-DSA runs on crypto/mldsa, inside the Go FIPS module from v1.26.0
+	// (D-391). Built against module v1.0.0 it falls back to CIRCL, outside the
+	// module: only enforced mode (fips140=only) forbids that, "on" keeps it.
+	if fips140.Enforced() && IsMLDSA(algo) && !StdlibMLDSAAvailable() {
+		return fmt.Errorf("FIPS 140-3 enforced mode (GODEBUG=fips140=only): %s needs Go FIPS module v1.26.0 or later (this binary has %s); see docs/design/FIPS_POSTURE.md", algo, fips140.Version())
 	}
 	if !fipsApprovedFamily(algo) {
 		return fmt.Errorf("FIPS 140-3 mode: algorithm %s is not FIPS-approved (hybrid composites have no NIST specification; see docs/design/FIPS_POSTURE.md)", algo)

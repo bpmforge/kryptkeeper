@@ -116,10 +116,10 @@ func registerKeyHandlers(mux *http.ServeMux, auth *Authenticator, store keystore
 			// token object is created and the caller gets the ADR's
 			// reasoning instead of a generic 503 (observed live against
 			// SoftHSM2 in W19-08 UAT).
-			if err := keystore.CheckHSMPQCSupport(keyBackend, algo); err != nil {
+			if err := keystore.CheckStorePQCSupport(keyBackend, store, algo); err != nil {
 				emitAuditEvent(r, auditProvider, principal, "key.generate", "key", req.ID, AuditOutcomeDenied)
 				writeErrorEnvelope(w, http.StatusUnprocessableEntity, "unprocessable_entity",
-					fmt.Sprintf("%s -- PQC keys are software-keystore-only; see docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md", err.Error()))
+					fmt.Sprintf("%s -- PQC keys are software-keystore-only, except plain ML-DSA on AWS KMS; see docs/ADR_PQC_KEYS_SOFTWARE_ONLY.md", err.Error()))
 				return
 			}
 			meta, err := store.GenerateKey(req.ID, algo)

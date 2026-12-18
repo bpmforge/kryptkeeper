@@ -304,8 +304,7 @@ func (e *Engine) verifyProbeLocked(ca *CA) error {
 		if err != nil {
 			return err
 		}
-		mp, ok := pub.(keystore.MLDSAPublicKey)
-		if !ok || !verifyMLDSA(meta.Algorithm, mp, probe.RawTBSCertificate, probe.Signature) {
+		if !verifyMLDSA(meta.Algorithm, pub, probe.RawTBSCertificate, probe.Signature) {
 			return errors.New("probe leaf signature does not verify under the new CA key")
 		}
 		return nil

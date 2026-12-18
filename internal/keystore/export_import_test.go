@@ -11,8 +11,6 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"testing"
-
-	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
 )
 
 var backupPassphrase = []byte("backup-passphrase-32chars-min!!")
@@ -116,7 +114,7 @@ func TestExportImportEncryptedKey_MLDSA65(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Sign: %v", err)
 	}
-	if !mldsa65.Verify(origPub.(*mldsa65.PublicKey), msg, nil, sig) {
+	if !VerifyMLDSA(MLDSA65, origPub, msg, sig) {
 		t.Fatal("signature from restored key does not verify against the ORIGINAL public key")
 	}
 }
@@ -134,7 +132,7 @@ func TestExportImportEncryptedKey_Hybrid(t *testing.T) {
 		t.Fatalf("LoadHybridKeyPair: %v", err)
 	}
 	origPrimaryPub := origPair.Primary.Public().(*ecdsa.PublicKey)
-	origSecondaryPub := origPair.Secondary.Public().(*mldsa65.PublicKey)
+	origSecondaryPub := origPair.Secondary.Public()
 
 	data, err := store.ExportEncryptedKey("export-hybrid", backupPassphrase)
 	if err != nil {
@@ -166,7 +164,7 @@ func TestExportImportEncryptedKey_Hybrid(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Sign (secondary): %v", err)
 	}
-	if !mldsa65.Verify(origSecondaryPub, msg, nil, secondarySig) {
+	if !VerifyMLDSA(MLDSA65, origSecondaryPub, msg, secondarySig) {
 		t.Fatal("hybrid secondary signature does not verify against the ORIGINAL secondary public key")
 	}
 }
@@ -219,7 +217,7 @@ func TestExportImportEncryptedKey_CrossInstance(t *testing.T) {
 		t.Fatalf("LoadHybridKeyPair: %v", err)
 	}
 	hybridPrimaryPub := hybridPair.Primary.Public().(*ecdsa.PublicKey)
-	hybridSecondaryPub := hybridPair.Secondary.Public().(*mldsa65.PublicKey)
+	hybridSecondaryPub := hybridPair.Secondary.Public()
 	hybridBlob, err := storeA.ExportEncryptedKey("cross-hybrid", backupPassphrase)
 	if err != nil {
 		t.Fatalf("ExportEncryptedKey (hybrid): %v", err)
@@ -245,7 +243,7 @@ func TestExportImportEncryptedKey_CrossInstance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Sign (mldsa) from store B: %v", err)
 	}
-	if !mldsa65.Verify(mldsaPub.(*mldsa65.PublicKey), msg, nil, mldsaSig) {
+	if !VerifyMLDSA(MLDSA65, mldsaPub, msg, mldsaSig) {
 		t.Fatal("ML-DSA signature from store B does not verify against store A's original public key")
 	}
 
@@ -269,7 +267,7 @@ func TestExportImportEncryptedKey_CrossInstance(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Sign (hybrid secondary) from store B: %v", err)
 	}
-	if !mldsa65.Verify(hybridSecondaryPub, secondaryMsg, nil, secondarySig) {
+	if !VerifyMLDSA(MLDSA65, hybridSecondaryPub, secondaryMsg, secondarySig) {
 		t.Fatal("hybrid secondary signature from store B does not verify against store A's original public key")
 	}
 }

@@ -19,12 +19,11 @@ package keystore
 //	  expandedKey     OCTET STRING (SIZE (2560|4032|4896)),
 //	  both        SEQUENCE { seed OCTET STRING, expandedKey OCTET STRING } }
 //
-// Form chosen: the seed form (RFC-RECOMMENDED) when the circl key still holds
-// its seed (freshly generated in-process); otherwise expandedKey. Keys loaded
-// from the software store were persisted as MarshalBinary (expanded) bytes and
-// UnmarshalBinary cannot recover the seed, so stored keys export as expandedKey.
-// The parser accepts all three CHOICE forms and, for "both", checks that the
-// seed regenerates the expanded key.
+// Form chosen: the seed form (RFC-RECOMMENDED) for crypto/mldsa keys, which
+// are always seed-based; expandedKey for legacy CIRCL keys stored before 2.1,
+// whose seed cannot be recovered. The parser accepts all three CHOICE forms
+// and, for "both", checks that the seed regenerates the expanded key (CIRCL
+// does that check: crypto/mldsa does not expose the expanded form).
 
 import (
 	"bytes"
@@ -34,9 +33,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa65"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa87"
+	circl44 "github.com/cloudflare/circl/sign/mldsa/mldsa44"
+	circl65 "github.com/cloudflare/circl/sign/mldsa/mldsa65"
+	circl87 "github.com/cloudflare/circl/sign/mldsa/mldsa87"
 )
 
 // ErrPrivateKeyNotExportable is returned when a backend cannot (or must not)
@@ -64,11 +63,11 @@ type mldsaBoth struct {
 func mldsaExpandedSize(algo Algorithm) int {
 	switch algo {
 	case MLDSA44:
-		return mldsa44.PrivateKeySize
+		return circl44.PrivateKeySize
 	case MLDSA65:
-		return mldsa65.PrivateKeySize
+		return circl65.PrivateKeySize
 	default:
-		return mldsa87.PrivateKeySize
+		return circl87.PrivateKeySize
 	}
 }
 
@@ -83,14 +82,10 @@ func MarshalMLDSAPKCS8(priv crypto.PrivateKey) ([]byte, error) {
 	defer zeroizeBytes(expanded)
 	oid, _ := MLDSAOIDForAlgo(algo)
 
+	// marshalMLDSAPrivateKey returns the seed whenever the key has one.
 	var seed []byte
-	switch sk := priv.(type) {
-	case *mldsa44.PrivateKey:
-		seed = sk.Seed()
-	case *mldsa65.PrivateKey:
-		seed = sk.Seed()
-	case *mldsa87.PrivateKey:
-		seed = sk.Seed()
+	if len(expanded) == mldsaSeedSize {
+		seed = expanded
 	}
 
 	var inner []byte
@@ -191,49 +186,50 @@ func ParseMLDSAPKCS8(der []byte) (crypto.Signer, Algorithm, error) {
 		return nil, "", fmt.Errorf("ML-DSA expandedKey must be %d bytes for %s", mldsaExpandedSize(algo), algo)
 	}
 
-	var signer crypto.Signer
-	if seed != nil {
-		signer = mldsaFromSeed(algo, seed)
+	if seed != nil && expanded != nil { // "both": seed must regenerate the expanded key
+		a := circlExpandedFromSeed(algo, seed)
+		same := bytes.Equal(a, expanded)
+		zeroizeBytes(a)
+		if !same {
+			return nil, "", errors.New("ML-DSA seed does not match expandedKey")
+		}
 	}
-	if expanded != nil {
-		sk, err := reconstructMLDSASigner(algo, expanded)
+	if seed != nil {
+		signer, err := reconstructMLDSASigner(algo, seed)
 		if err != nil {
 			return nil, "", err
 		}
-		if signer != nil { // "both": seed must regenerate the expanded key
-			_, a, _ := marshalMLDSAPrivateKey(signer)
-			_, b, _ := marshalMLDSAPrivateKey(sk)
-			same := bytes.Equal(a, b)
-			zeroizeBytes(a)
-			zeroizeBytes(b)
-			if !same {
-				return nil, "", errors.New("ML-DSA seed does not match expandedKey")
-			}
-		} else {
-			signer = sk
-		}
+		return signer, algo, nil
+	}
+	signer, err := reconstructMLDSASigner(algo, expanded)
+	if err != nil {
+		return nil, "", err
 	}
 	return signer, algo, nil
 }
 
-func mldsaFromSeed(algo Algorithm, seed []byte) crypto.Signer {
+// circlExpandedFromSeed expands a seed with CIRCL, the only library here
+// that exposes the FIPS 204 expanded private key.
+func circlExpandedFromSeed(algo Algorithm, seed []byte) []byte {
+	var b []byte
 	switch algo {
 	case MLDSA44:
-		var s [mldsa44.SeedSize]byte
+		var s [circl44.SeedSize]byte
 		copy(s[:], seed)
-		_, sk := mldsa44.NewKeyFromSeed(&s)
-		return sk
+		_, sk := circl44.NewKeyFromSeed(&s)
+		b, _ = sk.MarshalBinary()
 	case MLDSA65:
-		var s [mldsa65.SeedSize]byte
+		var s [circl65.SeedSize]byte
 		copy(s[:], seed)
-		_, sk := mldsa65.NewKeyFromSeed(&s)
-		return sk
+		_, sk := circl65.NewKeyFromSeed(&s)
+		b, _ = sk.MarshalBinary()
 	default:
-		var s [mldsa87.SeedSize]byte
+		var s [circl87.SeedSize]byte
 		copy(s[:], seed)
-		_, sk := mldsa87.NewKeyFromSeed(&s)
-		return sk
+		_, sk := circl87.NewKeyFromSeed(&s)
+		b, _ = sk.MarshalBinary()
 	}
+	return b
 }
 
 // marshalPrivateKeyPKCS8 encodes any supported private key (ML-DSA or classical)

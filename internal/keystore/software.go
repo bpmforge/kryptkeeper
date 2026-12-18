@@ -165,7 +165,7 @@ func (s *SoftwareStore) GenerateKey(id string, algo Algorithm) (KeyMetadata, err
 	// ML-DSA keys use a separate generation and storage path because Go's x509
 	// package only supports RSA/ECDSA/Ed25519 for PKCS#8 marshaling.
 	if isMLDSA(algo) {
-		privBytes, _, signer, err := generateMLDSAKey(rand.Reader, algo)
+		privBytes, signer, err := generateMLDSAKey(algo)
 		if err != nil {
 			return KeyMetadata{}, err
 		}

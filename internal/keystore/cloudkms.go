@@ -322,9 +322,22 @@ func awsKeySpec(algo Algorithm) (types.KeySpec, error) {
 		return types.KeySpecRsa3072, nil
 	case RSA4096:
 		return types.KeySpecRsa4096, nil
+	case MLDSA44:
+		return types.KeySpecMlDsa44, nil
+	case MLDSA65:
+		return types.KeySpecMlDsa65, nil
+	case MLDSA87:
+		return types.KeySpecMlDsa87, nil
 	default:
 		return "", fmt.Errorf("%w: aws kms: %s", ErrUnsupportedAlgo, algo)
 	}
+}
+
+// HoldsMLDSA: AWS KMS has ML-DSA keys (since June 2025); GCP and Azure are not
+// wired. The public key comes back as a PKIX SPKI that only crypto/mldsa can
+// parse, so a FIPS v1.0.0 build (no crypto/mldsa) cannot use them either.
+func (s *CloudKMSStore) HoldsMLDSA() bool {
+	return s.provider == "aws" && StdlibMLDSAAvailable()
 }
 
 func (s *CloudKMSStore) Signer(id string) (crypto.Signer, error) {

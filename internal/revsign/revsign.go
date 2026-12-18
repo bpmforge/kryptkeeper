@@ -7,8 +7,9 @@
 // It is its own package (not internal/ca) because internal/crl and
 // internal/ocsp need it and internal/ca's tests import both of them.
 //
-// x509.CreateRevocationList and golang.org/x/crypto/ocsp.CreateResponse reject
-// the keystore's circl signers, so ML-DSA issuers get hand-rolled DER here,
+// golang.org/x/crypto/ocsp.CreateResponse rejects ML-DSA signers, and
+// x509.CreateRevocationList rejects the CIRCL signers that FIPS v1.0.0 builds
+// and pre-2.1 keys still use (D-391), so ML-DSA issuers get hand-rolled DER here,
 // the same way mldsa_cert.go handles certificates. Structures follow RFC 5280
 // section 5.1 (CertificateList) and RFC 6960 section 4.2 (BasicOCSPResponse).
 // ML-DSA signs the whole TBS message (never a pre-hash). Issuer detection keys
