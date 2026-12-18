@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "2.0.0"
+  version: "2.1.0"
   description: "Kryptkeeper REST API: crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core"
   license:
     name: Apache-2.0

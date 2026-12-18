@@ -37,7 +37,7 @@ func KeyInventoryCallers(callers func(ctx context.Context, scope Scope, since ti
 	return Check{
 		ID:     IDKeyInventory,
 		Title:  "API keys that called the removed route GET /api/v1/inventory/keys in the last 30 days",
-		Action: "Switch each integration to GET /api/v1/crypto/assets?kind=key; the old route answers 410 Gone in 2.0 and 404 after that.",
+		Action: "Switch each integration to GET /api/v1/crypto/assets?kind=key; the old route answers 404 since 2.1.",
 		List: func(ctx context.Context, scope Scope) ([]Item, error) {
 			if callers == nil {
 				return nil, nil

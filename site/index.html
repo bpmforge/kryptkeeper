@@ -48,7 +48,7 @@
     <h1 style="margin-top:1rem">See every certificate, key and encryption setting you have, and fix what is weak before it is an outage.</h1>
     <p class="lede">Kryptkeeper inventories, scores and helps you fix your certificates, keys and encryption, with a certificate authority and lifecycle manager at its core. It issues over ACME, EST, SCEP, CMP and Windows autoenrollment, finds the certificates you didn't know about, renews and installs them without a person in the loop, and reads key and encryption settings (cloud key services are Preview). Changes to your systems wait for a second person's approval.</p>
     <div class="cta">
-      <a class="btn primary" href="https://github.com/bpmforge/kryptkeeper/releases/tag/v2.0.0">Download v2.0.0</a>
+      <a class="btn primary" href="https://github.com/bpmforge/kryptkeeper/releases/tag/v2.1.0">Download v2.1.0</a>
       <a class="btn" href="https://github.com/bpmforge/kryptkeeper">View on GitHub</a>
       <a class="btn" href="/features/">See it in action</a>
       <a class="btn" href="/try/">Try it in five minutes</a>
@@ -211,9 +211,9 @@ docker compose up -d</pre>
       <p>Checksums and images are signed keyless with Sigstore cosign, bound to the GitHub release workflow. There is no long-lived signing key to fetch or trust.</p>
       <div class="code">
         <button class="copy" type="button" data-copy="vf">Copy</button>
-<pre id="vf" tabindex="0">cosign verify ghcr.io/bpmforge/kryptkeeper:2.0.0 \
+<pre id="vf" tabindex="0">cosign verify ghcr.io/bpmforge/kryptkeeper:2.1.0 \
   --certificate-identity \
-  "https://github.com/bpmforge/kryptkeeper/.github/workflows/release.yml@refs/tags/v2.0.0" \
+  "https://github.com/bpmforge/kryptkeeper/.github/workflows/release.yml@refs/tags/v2.1.0" \
   --certificate-oidc-issuer \
   "https://token.actions.githubusercontent.com"</pre>
       </div>

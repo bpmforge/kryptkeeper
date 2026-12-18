@@ -8,7 +8,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-	"net/http"
 	"sync"
 	"time"
 
@@ -17,28 +16,8 @@ import (
 
 // W45-12 (D-375, D-340), W47-12: 1.7 marked the 1.2 response shape of
 // GET /api/v1/inventory/keys deprecated and counted its callers; 2.0 removed
-// the shape. The route answers 410 Gone with the same headers.
-//
-// Syntax checked against the RFCs on 2026-12-03:
-//   - RFC 9745 s2: Deprecation is an Item Structured Header whose value is a
-//     Date (RFC 9651 s3.3.7): "@" and Unix seconds, e.g. "Deprecation: @1688169599".
-//     It describes the responding resource only.
-//   - No Sunset header: 1.7.2 dropped the planned removal date (D-377), and RFC 8594
-//     has no way to say "removed in 2.0, no date".
-//   - RFC 8288 Link with rel="successor-version" (RFC 5829) names the replacement.
-//     rel="deprecation" (RFC 9745 s3) needs a documentation URL the hub does not
-//     know, so it is omitted rather than invented.
-const (
-	// keyInventoryDeprecatedAt is the 1.7 release date, 2026-12-03T00:00:00Z.
-	keyInventoryDeprecatedAt = 1796256000
-	// keyInventorySuccessor is the replacement route (D-340).
-	keyInventorySuccessor = "/api/v1/crypto/assets?kind=key"
-)
-
-func setKeyInventoryDeprecationHeaders(h http.Header) {
-	h.Set("Deprecation", fmt.Sprintf("@%d", keyInventoryDeprecatedAt))
-	h.Add("Link", fmt.Sprintf("<%s>; rel=\"successor-version\"", keyInventorySuccessor))
-}
+// the shape and answered 410 Gone; 2.1 removed the route, so the mux answers
+// 404. What is left here reads the counter rows older hubs wrote.
 
 // KeyUseCount is one API key's calls to the old route since a given day.
 type KeyUseCount struct {

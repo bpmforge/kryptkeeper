@@ -8,6 +8,18 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-18
+
+Release notes: [docs/release/RELEASE_NOTES_v2.1.0.md](docs/release/RELEASE_NOTES_v2.1.0.md).
+
+### Removed
+
+- `GET /api/v1/inventory/keys` no longer answers 410 Gone with a pointer; the route is gone and answers 404 like any unserved path, as announced for 2.1 (D-387). Use `GET /api/v1/crypto/assets?kind=key`; SSH keys are on `GET /api/v1/inventory/ssh-keys`. The counter table stays, read-only, so `kryptkeeper doctor upgrade` can still name callers on an upgraded database.
+
+### Changed
+
+- The README leads with a demo, a five-minute try-it and who Kryptkeeper is for.
+
 ### Fixed
 
 - Discovery counted only X25519MLKEM768 as ML-KEM. A TLS server that negotiated SecP256r1MLKEM768, SecP384r1MLKEM1024 or ML-KEM-1024 showed as classical with a `CurveID(0x...)` group; the probe now names and offers all four, so CNSA 2.0 servers that take ML-KEM-1024 only are reached.

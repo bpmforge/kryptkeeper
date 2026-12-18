@@ -3,7 +3,7 @@
 Kryptkeeper 1.7 was the last release that only added things. 2.0 is the release that removes two things you may rely on.
 This page tells you what to change, using 1.7 as the release of notice.
 
-The old key inventory route is removed in 2.0 (it answers 410 Gone) and is a 404 in 2.1.
+The old key inventory route was removed in 2.0 (it answered 410 Gone) and answers 404 since 2.1.
 
 ## Ask your install what 2.0 changes for it
 
@@ -61,22 +61,12 @@ channel ([ITSM.md](ops/ITSM.md)), PagerDuty (built in, or the plugin) or a signe
 Opsgenie plugin if it is still installed. You can do all of this before upgrading, and the 1.7 report lists the same rules
 under the same id.
 
-## Removal 2: the 1.2 shape of `GET /api/v1/inventory/keys` (D-340, D-377) - changed in 2.0
+## Removal 2: the 1.2 shape of `GET /api/v1/inventory/keys` (D-340, D-377) - 410 in 2.0, 404 since 2.1
 
-2.0 removed the 1.2 response shape. The route now answers `410 Gone` for the whole 2.0.x series, with a pointer to its
-replacement, and **2.1 removes it, so the route answers 404**:
-
-```
-HTTP/1.1 410 Gone
-Deprecation: @1796256000
-Link: </api/v1/crypto/assets?kind=key>; rel="successor-version"
-```
-
-`Deprecation` stays the 1.7 release date, 2026-12-03, so a client that watches the header sees the same value it saw
-before. There is no `Sunset` header and no removal date for 2.1. The route answers every method without credentials and
-returns no inventory data, and it is no longer in `docs/openapi.yaml`. The hub no longer counts calls to it; the counter
-table is kept, read-only, so `kryptkeeper doctor upgrade` can still name callers seen in the last 30 days, and 2.1 drops
-the table.
+2.0 removed the 1.2 response shape and answered `410 Gone` with a `Link` to its replacement. **2.1 removes the route, so
+it answers `404`** like any path the hub does not serve. A client that still calls it gets no data and no pointer, so
+change it before you upgrade past 2.0.x. The hub no longer counts calls to it; the counter table is kept, read-only,
+so `kryptkeeper doctor upgrade` can still name callers seen in the last 30 days on an upgraded database.
 
 The replacement is `GET /api/v1/crypto/assets?kind=key`, which returns the stored inventory with the same keys plus
 their relations, history and findings (`GET /api/v1/crypto/assets/{id}` has the relations and the findings of one key).

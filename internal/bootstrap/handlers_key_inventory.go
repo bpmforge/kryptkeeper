@@ -219,23 +219,15 @@ func firstNonEmptyEnv(names ...string) string {
 }
 
 // registerKeyInventoryHandler wires the stored inventory and the discovery
-// provider into the collection the executive summary reads, and mounts the
-// removed route.
+// provider into the collection the executive summary reads.
 //
-// W47-12 (D-340, D-377, D-387): 2.0 removed the 1.2 response shape of
-// GET /api/v1/inventory/keys. The route answers 410 Gone, with the successor
-// in a Link header, for 2.0.x; 2.1 removes the registration and the mux
-// answers 404. It answers every method and needs no credentials, because it
-// returns no inventory data.
+// W47-12, 2.1 (D-340, D-377, D-387): 2.0 answered the removed 1.2 route
+// GET /api/v1/inventory/keys with 410 Gone. 2.1 removes the registration, so
+// the mux answers 404.
 func registerKeyInventoryHandler(mux *http.ServeMux, discovery DiscoveryProvider, crypto ...*CryptoInventoryService) {
 	keyInventoryDiscovery = discovery
 	keyInventoryCrypto = nil
 	if len(crypto) > 0 {
 		keyInventoryCrypto = crypto[0]
 	}
-	mux.HandleFunc("/api/v1/inventory/keys", func(w http.ResponseWriter, r *http.Request) {
-		setKeyInventoryDeprecationHeaders(w.Header())
-		writeErrorEnvelope(w, http.StatusGone, "gone",
-			"GET /api/v1/inventory/keys was removed in Kryptkeeper 2.0. Use GET /api/v1/crypto/assets?kind=key.")
-	})
 }

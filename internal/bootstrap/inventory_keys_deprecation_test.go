@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
@@ -44,50 +43,22 @@ func withKeyUseStore(t *testing.T, s KeyInventoryUseStore) {
 	})
 }
 
-// keyInventoryGoneMux mounts only the removed route.
-func keyInventoryGoneMux() *http.ServeMux {
-	mux := http.NewServeMux()
-	registerKeyInventoryHandler(mux, nil)
-	return mux
-}
-
-func TestKeyInventoryRouteIsGone(t *testing.T) {
-	withKeyUseStore(t, newTestKeyUseStore(t))
-	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodHead} {
-		rec := httptest.NewRecorder()
-		keyInventoryGoneMux().ServeHTTP(rec, httptest.NewRequest(method, "/api/v1/inventory/keys", nil))
-		if rec.Code != http.StatusGone {
-			t.Fatalf("%s: status %d: %s", method, rec.Code, rec.Body.String())
-		}
-		h := rec.Header()
-		if got := h.Get("Deprecation"); got != "@1796256000" {
-			t.Errorf("Deprecation = %q", got)
-		}
-		if got := h.Get("Sunset"); got != "" {
-			t.Errorf("Sunset = %q, want none", got)
-		}
-		if got := h.Get("Link"); got != `</api/v1/crypto/assets?kind=key>; rel="successor-version"` {
-			t.Errorf("Link = %q", got)
-		}
-	}
-	rec := httptest.NewRecorder()
-	keyInventoryGoneMux().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/inventory/keys", nil))
-	body := rec.Body.String()
-	if !strings.Contains(body, "/api/v1/crypto/assets?kind=key") || strings.Contains(body, `"keys"`) {
-		t.Errorf("body: %s", body)
-	}
-}
-
-// The 1.2 shape is gone and nothing counts calls any more: a call to the
-// removed route writes no row.
-func TestKeyInventoryGoneWritesNoCounter(t *testing.T) {
+// 2.1 removed the registration: the mux answers 404 for every method, with no
+// deprecation headers and no counter row.
+func TestKeyInventoryRouteIsNotFound(t *testing.T) {
 	store := newTestKeyUseStore(t)
 	withKeyUseStore(t, store)
-	rec := httptest.NewRecorder()
-	req := authedReq(http.MethodGet, "/api/v1/inventory/keys", nil)
-	keyInventoryGoneMux().ServeHTTP(rec, req)
-	if rec.Code != http.StatusGone {
-		t.Fatalf("status %d", rec.Code)
+	mux := http.NewServeMux()
+	registerKeyInventoryHandler(mux, nil)
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodHead} {
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, authedReq(method, "/api/v1/inventory/keys", nil))
+		if rec.Code != http.StatusNotFound {
+			t.Fatalf("%s: status %d: %s", method, rec.Code, rec.Body.String())
+		}
+		if rec.Header().Get("Deprecation") != "" || rec.Header().Get("Link") != "" {
+			t.Errorf("%s: deprecation headers on a 404: %v", method, rec.Header())
+		}
 	}
 	got, err := store.CountsByKeySince(context.Background(), "", time.Now().Add(-24*time.Hour))
 	if err != nil || len(got) != 0 {
