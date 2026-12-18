@@ -6,6 +6,30 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/bpmforge/kryptkeeper)](https://goreportcard.com/report/github.com/bpmforge/kryptkeeper)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
+**An open-source certificate authority and certificate lifecycle manager. Replace AD CS, find and renew every certificate from any CA, and inventory your crypto before the post-quantum move.** One Go binary, self-hosted, works offline, Apache 2.0.
+
+![A 25-second tour of the five-minute demo: the dashboard, expired certificates, a discovery scan and the PQC migration report](docs/media/demo-tour.gif)
+
+## Try it in five minutes
+
+```bash
+git clone https://github.com/bpmforge/kryptkeeper.git && cd kryptkeeper
+docker compose -f deploy/try/compose.yaml up
+```
+
+Open <http://localhost:3000> and sign in as `admin@demo.test` / `kryptkeeper-demo`. You get a working estate with clearly labelled sample data: two CAs, about 40 certificates in mixed states, and two TLS servers to discover. Podman works the same way. Details and reset steps: [`deploy/try/README.md`](deploy/try/README.md). For a real install, see [Quick Start](#quick-start).
+
+## Who it's for
+
+- **Teams running AD CS** who want a modern CA they can run beside it first and cut over to later, with Windows autoenrollment kept working.
+- **Platform and ops teams** facing shorter certificate lifetimes (100 days from 15 March 2027, 47 days from 2029) who need every certificate found, owned and renewed automatically.
+- **Security teams** that need a crypto inventory for post-quantum planning: certificates, keys and encryption across hosts, clouds and code.
+- **Homelabs and small shops** that want internal ACME and a real CA without running Windows Server.
+
+Questions, ideas or "this broke on my setup": [GitHub Discussions](https://github.com/bpmforge/kryptkeeper/discussions) or an issue.
+
+## What it does
+
 Kryptkeeper is crypto posture for your own infrastructure: it inventories your certificates, keys and encryption, scores them, and helps you fix what it finds, with a certificate authority and lifecycle manager at its core. The CA can replace Active Directory Certificate Services (AD CS) or run beside it. It also manages certificates that other CAs issued: it finds them, assigns owners, renews them through their own CA or yours, and installs them on the servers that use them, with verify and rollback. It is one Go binary and works offline. Apache 2.0.
 
 **Crypto posture:** inventory and score certificates, keys and encryption (disks, databases, Kubernetes, OpenBao and cloud key services), then fix what it finds. Fixes are proposals that a second person approves, with a dry run, verify and undo. Acting has run on AWS's emulator and on Linux containers only (see [What's proven](#whats-proven-and-where)); cloud key inventory and acting are Preview and need an account to be proven on a real cloud; Bluetooth, scheduled code scans, the account access report and the Linux step-down and key or password rotation are Preview too ([`PREVIEW_REGISTER.md`](docs/release/PREVIEW_REGISTER.md)). 2.0 removes the Opsgenie plugin and the 1.2 key inventory response ([upgrading to 2.0](docs/UPGRADING_2.0.md)).
