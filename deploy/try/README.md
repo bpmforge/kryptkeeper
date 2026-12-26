@@ -77,10 +77,11 @@ put it on a network, and do not reuse these values anywhere. For a real install 
 
 ## Images
 
-By default the compose file pulls `ghcr.io/bpmforge/kryptkeeper` and
-`ghcr.io/bpmforge/kryptkeeper-dashboard` at `${KK_VERSION:-latest}`. The seeder needs a
-release that contains the `demo` command (1.1 or newer); pin one with
-`KK_VERSION=1.1.0`. To build both images from this checkout instead:
+By default the compose file pulls the hub, `ghcr.io/bpmforge/kryptkeeper`, at
+`${KK_VERSION:-latest}`. The seeder needs a release that contains the `demo` command
+(1.1 or newer); pin one with `KK_VERSION=2.1.0`. Releases do not publish an image for the
+web console, so the first `up` builds it from this checkout and later runs reuse it. After
+a `git pull`, add `--build` to rebuild it. To build the hub from this checkout as well:
 
 ```bash
 docker compose -f deploy/try/compose.yaml -f deploy/try/compose.build.yaml up --build
@@ -113,7 +114,8 @@ certificates with the demo marker set at **10 s** after the start (seeder log: 2
 38 issued, 2 imported, 2 scans, 2 discovered certificates labelled; 42 certificates in
 total). The login and the banner were checked in the browser, and a reset from the
 banner revoked all 42 demo certificates and removed the banner. A cold first run adds
-the image pulls, which depend on the network and were not timed here.
+the image pulls and the console build, which depend on the network and were not timed
+here.
 
 The count was taken like this (the console proxies the API on port 3000):
 

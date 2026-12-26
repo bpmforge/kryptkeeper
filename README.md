@@ -6,7 +6,7 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/bpmforge/kryptkeeper)](https://goreportcard.com/report/github.com/bpmforge/kryptkeeper)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-**An open-source certificate authority and certificate lifecycle manager. Replace AD CS, find and renew every certificate from any CA, and inventory your crypto before the post-quantum move.** One Go binary, self-hosted, works offline, Apache 2.0.
+**Kryptkeeper is a self-hosted certificate authority and certificate lifecycle manager. It can replace AD CS or run beside it, find and renew the certificates your other CAs issued, and inventory your cryptography ahead of the post-quantum move.** It is one Go binary, works offline and is open source (Apache 2.0).
 
 ![A 25-second tour of the five-minute demo: the dashboard, expired certificates, a discovery scan and the PQC migration report](docs/media/demo-tour.gif)
 
@@ -17,7 +17,11 @@ git clone https://github.com/bpmforge/kryptkeeper.git && cd kryptkeeper
 docker compose -f deploy/try/compose.yaml up
 ```
 
-Open <http://localhost:3000> and sign in as `admin@demo.test` / `kryptkeeper-demo`. You get a working estate with clearly labelled sample data: two CAs, about 40 certificates in mixed states, and two TLS servers to discover. Podman works the same way. Details and reset steps: [`deploy/try/README.md`](deploy/try/README.md). For a real install, see [Quick Start](#quick-start).
+You need Docker with Compose, or Podman. The first run downloads the hub and builds the web console from your checkout, which takes a few minutes; after that it starts in about ten seconds.
+
+Open <http://localhost:3000> and sign in as `admin@demo.test` / `kryptkeeper-demo`. You get a working estate with clearly labelled sample data: two CAs, about 40 certificates in mixed states, and two TLS servers to discover. Details and reset steps: [`deploy/try/README.md`](deploy/try/README.md). For a real install, see [Quick Start](#quick-start).
+
+**What's tested:** Windows autoenrollment, an AD CS cutover rehearsal, and install with rollback on nginx, Apache, HAProxy, Tomcat and IIS passed against the real software. F5, Citrix, vendor HSMs and real cloud key services have not been tried, and there has been no external penetration test. Every claim links to its lab record in [What's proven, and where](#whats-proven-and-where).
 
 ## Who it's for
 
@@ -30,7 +34,7 @@ Questions, ideas or "this broke on my setup": [GitHub Discussions](https://githu
 
 ## What it does
 
-Kryptkeeper is crypto posture for your own infrastructure: it inventories your certificates, keys and encryption, scores them, and helps you fix what it finds, with a certificate authority and lifecycle manager at its core. The CA can replace Active Directory Certificate Services (AD CS) or run beside it. It also manages certificates that other CAs issued: it finds them, assigns owners, renews them through their own CA or yours, and installs them on the servers that use them, with verify and rollback. It is one Go binary and works offline. Apache 2.0.
+Kryptkeeper is crypto posture for your own infrastructure: it inventories your certificates, keys and encryption, scores them, and helps you fix what it finds, with a certificate authority and lifecycle manager at its core. The CA can replace Active Directory Certificate Services (AD CS) or run beside it. It also manages certificates that other CAs issued: it finds them, assigns owners, renews them through their own CA or yours, and installs them on the servers that use them, with verify and rollback.
 
 **Crypto posture:** inventory and score certificates, keys and encryption (disks, databases, Kubernetes, OpenBao and cloud key services), then fix what it finds. Fixes are proposals that a second person approves, with a dry run, verify and undo. Acting has run on AWS's emulator and on Linux containers only (see [What's proven](#whats-proven-and-where)); cloud key inventory and acting are Preview and need an account to be proven on a real cloud; Bluetooth, scheduled code scans, the account access report and the Linux step-down and key or password rotation are Preview too ([`PREVIEW_REGISTER.md`](docs/release/PREVIEW_REGISTER.md)). 2.0 removes the Opsgenie plugin and the 1.2 key inventory response ([upgrading to 2.0](docs/UPGRADING_2.0.md)).
 
@@ -57,33 +61,6 @@ There has been no external penetration test yet. The OpenSSF Scorecard score is 
 Among the public ACME CA and DNS presets, only Let's Encrypt staging and Cloudflare DNS-01 have run live.
 
 Development happens in a private repository. This public repository gets a signed snapshot per release, so lab records cite development commit hashes.
-
----
-
-## What's proven, and where
-
-Every line below points at a dated record in [`docs/release/`](docs/release/). If there is no record, we do not call it proven. The release gate and lab sweep for 1.0.0 are in [`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md); the 1.1 records are listed at the end of [`RELEASE_NOTES_v1.1.0.md`](docs/release/RELEASE_NOTES_v1.1.0.md).
-
-- **Protocols and CA:** ACME, EST, SCEP, CMP, OCSP and CRL ran against real clients in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). SCEP from F5 and Palo Alto appliances has not been run.
-- **Windows:** GPO autoenrollment, WSTEP renewal and IIS push passed on Windows 11 25H2 and Server 2022 ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_RESULTS_v1_WINDOWS.md`](docs/release/LIVE_RESULTS_v1_WINDOWS.md)). A new Server 2025 member enrolled the same way, and all three accepted the 1.1 key-usage profile with chains validating ([`LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md`](docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md)). Windows 10 and Server 2019 were not tested.
-- **AD CS cutover:** a rehearsal against a live AD CS on Windows Server 2025 passed all six steps of the [cutover playbook](docs/guides/replace-adcs.md): live inventory sync, template import, takeover of a domain-joined Windows 11 machine, re-sync and revert ([`ADCS_CUTOVER_REHEARSAL_v0.21.md`](docs/release/ADCS_CUTOVER_REHEARSAL_v0.21.md)).
-- **Install, verify and rollback:** agentless SSH installs passed 43 of 43 checks on nginx, Apache, HAProxy and Tomcat ([`LIVE_RESULTS_SSH_INSTALL_v0.15.md`](docs/release/LIVE_RESULTS_SSH_INSTALL_v0.15.md)), and IIS push, verify and rollback passed in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)).
-- **Renewal at another CA:** SCEP and EST renewal ran against independent CA servers ([`LIVE_RESULTS_UPSTREAM_RENEW_v0.15.md`](docs/release/LIVE_RESULTS_UPSTREAM_RENEW_v0.15.md)); ACME renewal at Let's Encrypt staging with Cloudflare DNS-01, followed by SSH install and verify, passed in the 1.0.0 lab pass and again on 1.1.0 ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_RESULTS_v1.1.0_REGRESSION.md`](docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md)).
-- **Day-one estate picture:** on a new Ubuntu VM, a bulk import, a network scan and an AD CS export from a real enterprise CA became one risk-scored estate of 29 certificates, with the estate report, dashboard and seeded counts in agreement. Following the docs as written took 19 minutes and hit five defects in the docs, the Dockerfile and the script; all five are fixed, and a rerun from an empty hub passed with no workarounds ([`DAY_ONE_RUN_v1.1.md`](docs/release/DAY_ONE_RUN_v1.1.md)).
-- **Discovery:** TLS, protocol and agentless SSH certificate discovery passed on real sshd and seeded endpoints ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_INVENTORY_v1.md`](docs/release/LIVE_INVENTORY_v1.md)).
-- **Single sign-on:** OIDC, SAML and SCIM passed 39 of 39 checks against a real Keycloak 26 container ([`LIVE_RESULTS_KEYCLOAK_v0.21.md`](docs/release/LIVE_RESULTS_KEYCLOAK_v0.21.md)). We have not tested other identity providers.
-- **Key storage:** PKCS#11 on SoftHSM2, and Vault transit against a Vault dev server, passed ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). AWS KMS, Azure Key Vault and GCP Cloud KMS passed against emulators only; AWS KMS and BYOK import passed against AWS's own emulator as well as moto ([`LIVE_RESULTS_AWS_EMULATOR_v1.2.md`](docs/release/LIVE_RESULTS_AWS_EMULATOR_v1.2.md)). No vendor HSM and no real cloud KMS account has been tried.
-- **Kubernetes:** the Helm chart installed on kind, and the two-replica failover and drain tests passed on kind ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`UAT_HELM_HA_v0.13.md`](docs/release/UAT_HELM_HA_v0.13.md)). It has not been run on a managed cluster (EKS, AKS, GKE).
-- **Existing CAs:** Vault PKI and EJBCA ran live; AWS Private CA issuance and revocation passed against AWS's own emulator as well as moto, not a real account; Sectigo, GlobalSign, Entrust, DigiCert and Google CAS were tested against recorded API responses ([`RELEASE_NOTES_v1.1.0.md`](docs/release/RELEASE_NOTES_v1.1.0.md), [`LIVE_RESULTS_UPSTREAM_CAS_v1.1.md`](docs/release/LIVE_RESULTS_UPSTREAM_CAS_v1.1.md)).
-- **Post-quantum:** ML-DSA issuance interoperates with OpenSSL 3.5, and PQC waves installed on nginx and HAProxy over SSH and on a Kubernetes TLS Secret, with rollback shown on nginx and HAProxy ([`LIVE_RESULTS_PQC_v0.19.md`](docs/release/LIVE_RESULTS_PQC_v0.19.md), [`LIVE_RESULTS_PQC_W40_v1.1.md`](docs/release/LIVE_RESULTS_PQC_W40_v1.1.md)). Apache httpd 2.4 on OpenSSL 3.5 took an ML-DSA-65 wave, and both Apache and a Kubernetes Secret rolled back after a forced verify failure ([`LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md`](docs/release/LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md)).
-- **Full regression on 1.1.0:** the 1.0.0 lab sweep was re-run on the v1.1.0 commit; smoke 446 of 446, no product regressions, with the failures and their causes listed ([`LIVE_RESULTS_v1.1.0_REGRESSION.md`](docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md)).
-- **CT log monitoring:** a live run against crt.sh and Cert Spotter found the domain's certificates from another CA, notified once per finding and stayed silent on a re-scan ([`LIVE_RESULTS_CT_v1.1.md`](docs/release/LIVE_RESULTS_CT_v1.1.md)).
-- **Acting on a finding (Preview):** AWS key rotation and S3 default encryption passed 25 of 25 checks on AWS's emulator, with two-person approval, verify, undo and automatic rollback; no real account has run it ([`LIVE_RESULTS_ACTIONS_AWS_v1.8.md`](docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md)).
-- **Rotation and Linux step-down:** SSH key, Linux password and AppRole secret id rotation, and a step-down to a narrow account, passed 94 of 94 checks on Debian 12 and Rocky 9 containers, with OpenBao and Vault in dev mode; no virtual machine has run them, so the Linux parts are Preview ([`LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md`](docs/release/LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md)).
-- **Trust-store push:** a real hub pushed and then removed a root on real agents in Debian 12 and Rocky 9, with two-person approval enforced (49 of 49 steps on Postgres and on SQLite; [`LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md`](docs/release/LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md)). Windows and macOS hosts have not been run.
-- **Appliances and vendor services:** F5, Citrix, Intune, ServiceNow, Jira, Slack, PagerDuty and the cloud DNS and delivery plugins ran against mocks or stand-ins only. The list, and what each one needs, is in [`docs/ROADMAP.md`](docs/ROADMAP.md#proven-against-real-systems).
-
-The proof pack (FIPS statement, control mapping, competitive matrix, draft pen-test scope) is in [`docs/release/proof-pack/`](docs/release/proof-pack/README.md). It dates from v0.21 and is due a 1.1 refresh. It has no customer references yet.
 
 ---
 
@@ -211,6 +188,33 @@ certbot certonly \
   --standalone \
   -d api.example.com
 ```
+
+---
+
+## What's proven, and where
+
+Every line below points at a dated record in [`docs/release/`](docs/release/). If there is no record, we do not call it proven. The release gate and lab sweep for 1.0.0 are in [`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md); the 1.1 records are listed at the end of [`RELEASE_NOTES_v1.1.0.md`](docs/release/RELEASE_NOTES_v1.1.0.md).
+
+- **Protocols and CA:** ACME, EST, SCEP, CMP, OCSP and CRL ran against real clients in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). SCEP from F5 and Palo Alto appliances has not been run.
+- **Windows:** GPO autoenrollment, WSTEP renewal and IIS push passed on Windows 11 25H2 and Server 2022 ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_RESULTS_v1_WINDOWS.md`](docs/release/LIVE_RESULTS_v1_WINDOWS.md)). A new Server 2025 member enrolled the same way, and all three accepted the 1.1 key-usage profile with chains validating ([`LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md`](docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md)). Windows 10 and Server 2019 were not tested.
+- **AD CS cutover:** a rehearsal against a live AD CS on Windows Server 2025 passed all six steps of the [cutover playbook](docs/guides/replace-adcs.md): live inventory sync, template import, takeover of a domain-joined Windows 11 machine, re-sync and revert ([`ADCS_CUTOVER_REHEARSAL_v0.21.md`](docs/release/ADCS_CUTOVER_REHEARSAL_v0.21.md)).
+- **Install, verify and rollback:** agentless SSH installs passed 43 of 43 checks on nginx, Apache, HAProxy and Tomcat ([`LIVE_RESULTS_SSH_INSTALL_v0.15.md`](docs/release/LIVE_RESULTS_SSH_INSTALL_v0.15.md)), and IIS push, verify and rollback passed in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)).
+- **Renewal at another CA:** SCEP and EST renewal ran against independent CA servers ([`LIVE_RESULTS_UPSTREAM_RENEW_v0.15.md`](docs/release/LIVE_RESULTS_UPSTREAM_RENEW_v0.15.md)); ACME renewal at Let's Encrypt staging with Cloudflare DNS-01, followed by SSH install and verify, passed in the 1.0.0 lab pass and again on 1.1.0 ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_RESULTS_v1.1.0_REGRESSION.md`](docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md)).
+- **Day-one estate picture:** on a new Ubuntu VM, a bulk import, a network scan and an AD CS export from a real enterprise CA became one risk-scored estate of 29 certificates, with the estate report, dashboard and seeded counts in agreement. Following the docs as written took 19 minutes and hit five defects in the docs, the Dockerfile and the script; all five are fixed, and a rerun from an empty hub passed with no workarounds ([`DAY_ONE_RUN_v1.1.md`](docs/release/DAY_ONE_RUN_v1.1.md)).
+- **Discovery:** TLS, protocol and agentless SSH certificate discovery passed on real sshd and seeded endpoints ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_INVENTORY_v1.md`](docs/release/LIVE_INVENTORY_v1.md)).
+- **Single sign-on:** OIDC, SAML and SCIM passed 39 of 39 checks against a real Keycloak 26 container ([`LIVE_RESULTS_KEYCLOAK_v0.21.md`](docs/release/LIVE_RESULTS_KEYCLOAK_v0.21.md)). We have not tested other identity providers.
+- **Key storage:** PKCS#11 on SoftHSM2, and Vault transit against a Vault dev server, passed ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). AWS KMS, Azure Key Vault and GCP Cloud KMS passed against emulators only; AWS KMS and BYOK import passed against AWS's own emulator as well as moto ([`LIVE_RESULTS_AWS_EMULATOR_v1.2.md`](docs/release/LIVE_RESULTS_AWS_EMULATOR_v1.2.md)). No vendor HSM and no real cloud KMS account has been tried.
+- **Kubernetes:** the Helm chart installed on kind, and the two-replica failover and drain tests passed on kind ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`UAT_HELM_HA_v0.13.md`](docs/release/UAT_HELM_HA_v0.13.md)). It has not been run on a managed cluster (EKS, AKS, GKE).
+- **Existing CAs:** Vault PKI and EJBCA ran live; AWS Private CA issuance and revocation passed against AWS's own emulator as well as moto, not a real account; Sectigo, GlobalSign, Entrust, DigiCert and Google CAS were tested against recorded API responses ([`RELEASE_NOTES_v1.1.0.md`](docs/release/RELEASE_NOTES_v1.1.0.md), [`LIVE_RESULTS_UPSTREAM_CAS_v1.1.md`](docs/release/LIVE_RESULTS_UPSTREAM_CAS_v1.1.md)).
+- **Post-quantum:** ML-DSA issuance interoperates with OpenSSL 3.5, and PQC waves installed on nginx and HAProxy over SSH and on a Kubernetes TLS Secret, with rollback shown on nginx and HAProxy ([`LIVE_RESULTS_PQC_v0.19.md`](docs/release/LIVE_RESULTS_PQC_v0.19.md), [`LIVE_RESULTS_PQC_W40_v1.1.md`](docs/release/LIVE_RESULTS_PQC_W40_v1.1.md)). Apache httpd 2.4 on OpenSSL 3.5 took an ML-DSA-65 wave, and both Apache and a Kubernetes Secret rolled back after a forced verify failure ([`LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md`](docs/release/LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md)).
+- **Full regression on 1.1.0:** the 1.0.0 lab sweep was re-run on the v1.1.0 commit; smoke 446 of 446, no product regressions, with the failures and their causes listed ([`LIVE_RESULTS_v1.1.0_REGRESSION.md`](docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md)).
+- **CT log monitoring:** a live run against crt.sh and Cert Spotter found the domain's certificates from another CA, notified once per finding and stayed silent on a re-scan ([`LIVE_RESULTS_CT_v1.1.md`](docs/release/LIVE_RESULTS_CT_v1.1.md)).
+- **Acting on a finding (Preview):** AWS key rotation and S3 default encryption passed 25 of 25 checks on AWS's emulator, with two-person approval, verify, undo and automatic rollback; no real account has run it ([`LIVE_RESULTS_ACTIONS_AWS_v1.8.md`](docs/release/LIVE_RESULTS_ACTIONS_AWS_v1.8.md)).
+- **Rotation and Linux step-down:** SSH key, Linux password and AppRole secret id rotation, and a step-down to a narrow account, passed 94 of 94 checks on Debian 12 and Rocky 9 containers, with OpenBao and Vault in dev mode; no virtual machine has run them, so the Linux parts are Preview ([`LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md`](docs/release/LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md)).
+- **Trust-store push:** a real hub pushed and then removed a root on real agents in Debian 12 and Rocky 9, with two-person approval enforced (49 of 49 steps on Postgres and on SQLite; [`LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md`](docs/release/LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md)). Windows and macOS hosts have not been run.
+- **Appliances and vendor services:** F5, Citrix, Intune, ServiceNow, Jira, Slack, PagerDuty and the cloud DNS and delivery plugins ran against mocks or stand-ins only. The list, and what each one needs, is in [`docs/ROADMAP.md`](docs/ROADMAP.md#proven-against-real-systems).
+
+The proof pack (FIPS statement, control mapping, competitive matrix, draft pen-test scope) is in [`docs/release/proof-pack/`](docs/release/proof-pack/README.md). It dates from v0.21 and is due a 1.1 refresh. It has no customer references yet.
 
 ---
 

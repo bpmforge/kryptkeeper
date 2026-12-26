@@ -11,9 +11,11 @@
 # and the hub reports KRYPTKEEPER_ENV=trial. For a real install see
 # docs/deployment.md.
 #
-# Images come from ghcr.io/bpmforge. Set KK_VERSION to pin a release (the
+# The hub image comes from ghcr.io/bpmforge. Set KK_VERSION to pin a release (the
 # default, latest, must be 1.1 or newer: older images have no `demo` command).
-# To build from this checkout instead, add the build override:
+# Releases do not publish a web console image, so the first `up` builds it from
+# this checkout; later runs reuse it.
+# To build the hub from this checkout as well, add the build override:
 #   docker compose -f deploy/try/compose.yaml -f deploy/try/compose.build.yaml up --build
 name: ${KK_PROJECT:-kryptkeeper-try}
 
@@ -89,7 +91,10 @@ services:
     restart: unless-stopped
 
   console:
-    image: ${KK_DASHBOARD_IMAGE:-ghcr.io/bpmforge/kryptkeeper-dashboard}:${KK_VERSION:-latest}
+    build:
+      context: ../..
+      dockerfile: Dockerfile.dashboard
+    image: ${KK_DASHBOARD_IMAGE:-kryptkeeper-try-dashboard}:${KK_VERSION:-local}
     ports:
       - "127.0.0.1:${KK_UI_PORT:-3000}:8080"
     volumes:
