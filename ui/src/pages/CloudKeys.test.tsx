@@ -162,7 +162,7 @@ describe("CloudKeys", () => {
     expect(within(table).getByText("High")).toBeInTheDocument();
     expect(screen.getByTitle(ARN).textContent).toContain("…");
     expect(screen.getByText("Preview")).toBeInTheDocument();
-    expect(document.title).toBe("Cloud Keys · Kryptkeeper");
+    expect(document.title).toBe("Keys · Kryptkeeper");
     // MetricCards come from the summary: high + critical = 3.
     expect(
       screen.getByRole("button", { name: /Open high or critical findings: 3/ }),

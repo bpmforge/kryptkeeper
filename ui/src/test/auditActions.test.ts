@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUDIT_ACTION_LABELS, auditActionLabel, isReadOnlyAction } from "../lib/auditActions";
+import { AUDIT_ACTION_LABELS, auditActionLabel, auditActionText, isReadOnlyAction } from "../lib/auditActions";
 
 // Snapshot of every action name emitted by internal/ (emitAuditEvent*,
 // emitRenewalAudit, appendPluginAudit, ...). "key."+method and "nhi."+verb are
@@ -314,5 +314,18 @@ describe("isReadOnlyAction", () => {
     }
     expect(auditActionLabel("policy.update")).toBe("Policy updated");
     expect(auditActionLabel("certificate.issue")).toBe("certificate.issue");
+  });
+});
+
+describe("auditActionText", () => {
+  it("prefers the curated label", () => {
+    expect(auditActionText("policy.update")).toBe("Policy updated");
+  });
+  it("spells out an action with no label", () => {
+    expect(auditActionText("nhi.propose")).toBe("Machine identity proposed");
+    expect(auditActionText("pqc.wave_member_add")).toBe("PQC wave member added");
+    expect(auditActionText("certificate.issue")).toBe("Certificate issued");
+    expect(auditActionText("code_scan.upload")).toBe("Code scan uploaded");
+    expect(auditActionText("")).toBe("");
   });
 });

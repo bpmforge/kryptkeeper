@@ -17,7 +17,7 @@ git clone https://github.com/bpmforge/kryptkeeper.git && cd kryptkeeper
 docker compose -f deploy/try/compose.yaml up
 ```
 
-Open <http://localhost:3000> and sign in as `admin@demo.test` / `kryptkeeper-demo`. You get a working estate with clearly labelled sample data: two CAs, about 40 certificates in mixed states, and two TLS servers to discover. Podman works the same way. Details and reset steps: [`deploy/try/README.md`](deploy/try/README.md). For a real install, see [Quick Start](#quick-start).
+Open <http://localhost:3000> and sign in as `admin@demo.test` / `kryptkeeper-demo`. You get a working estate with clearly labelled sample data: two CAs, about 40 certificates in mixed states, two TLS servers to discover, a scanned sample repository and a live OpenBao server with keys and secrets. Podman works the same way. Details and reset steps: [`deploy/try/README.md`](deploy/try/README.md). For a real install, see [Quick Start](#quick-start).
 
 ## Who it's for
 

@@ -52,7 +52,7 @@ test.describe("crypto estate", () => {
     const apiPaths: string[] = [];
     page.on("request", (r) => apiPaths.push(new URL(r.url()).pathname));
     await page.goto("/inventory/keys");
-    await expect(page).toHaveTitle(/Cloud Keys · Kryptkeeper/);
+    await expect(page).toHaveTitle(/^Keys · Kryptkeeper/);
     const keyLink = page
       .getByRole("table", { name: "Stored cloud keys" })
       .getByRole("link")

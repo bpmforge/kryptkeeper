@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -35,6 +36,15 @@ type fakeDemoHub struct {
 	requests    []string
 	scans       []string
 	revokeScope map[string]string
+	codeUploads []fakeCodeUpload
+	sources     []map[string]any
+	creds       []map[string]any
+}
+
+type fakeCodeUpload struct {
+	repo, ref string
+	codes     []string
+	auth      string
 }
 
 type fakeCert struct {
@@ -56,6 +66,10 @@ func (h *fakeDemoHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.requests = append(h.requests, r.Method+" "+r.URL.Path)
 	if r.Header.Get("Authorization") != "Bearer "+h.token {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+	if r.URL.Path == "/api/v1/code/scans" {
+		h.codeScan(w, r)
 		return
 	}
 	var body map[string]any
@@ -147,11 +161,80 @@ func (h *fakeDemoHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case path == "/api/v1/discovery/scans" && r.Method == http.MethodPost:
 		h.scans = append(h.scans, body["target"].(string))
 		reply(201, map[string]any{})
+	case path == "/api/v1/code/repositories":
+		var repos []map[string]string
+		if len(h.codeUploads) > 0 {
+			repos = append(repos, map[string]string{"repository": h.codeUploads[0].repo})
+		}
+		reply(200, map[string]any{"data": repos})
+	case path == "/api/v1/credentials" && r.Method == http.MethodGet:
+		reply(200, map[string]any{"data": map[string]any{"items": h.creds}})
+	case path == "/api/v1/credentials" && r.Method == http.MethodPost:
+		c := map[string]any{"id": fmt.Sprintf("cred-%d", len(h.creds)+1), "name": body["name"], "credential_type": body["credential_type"], "payload": body["payload"]}
+		h.creds = append(h.creds, c)
+		reply(201, map[string]any{"data": map[string]any{"id": c["id"], "name": c["name"]}})
+	case strings.HasPrefix(path, "/api/v1/credentials/") && r.Method == http.MethodDelete:
+		id := strings.TrimPrefix(path, "/api/v1/credentials/")
+		h.creds = slices.DeleteFunc(h.creds, func(c map[string]any) bool { return c["id"] == id })
+		w.WriteHeader(204)
+	case path == "/api/v1/crypto/sources" && r.Method == http.MethodGet:
+		reply(200, map[string]any{"data": h.sources})
+	case path == "/api/v1/crypto/sources" && r.Method == http.MethodPost:
+		body["id"] = fmt.Sprintf("src-%d", len(h.sources)+1)
+		h.sources = append(h.sources, body)
+		reply(201, map[string]any{"data": body})
+	case strings.HasSuffix(path, "/refresh") && strings.HasPrefix(path, "/api/v1/crypto/sources/"):
+		id := strings.TrimSuffix(strings.TrimPrefix(path, "/api/v1/crypto/sources/"), "/refresh")
+		for _, s := range h.sources {
+			if s["id"] == id {
+				s["last_run_at"], s["last_status"] = "2026-12-28T00:00:00Z", "ok"
+			}
+		}
+		w.WriteHeader(202)
+	case strings.HasPrefix(path, "/api/v1/crypto/sources/") && r.Method == http.MethodGet:
+		id := strings.TrimPrefix(path, "/api/v1/crypto/sources/")
+		for _, s := range h.sources {
+			if s["id"] == id {
+				reply(200, map[string]any{"data": s})
+				return
+			}
+		}
+		http.NotFound(w, r)
+	case strings.HasPrefix(path, "/api/v1/crypto/sources/") && r.Method == http.MethodDelete:
+		id := strings.TrimPrefix(path, "/api/v1/crypto/sources/")
+		h.sources = slices.DeleteFunc(h.sources, func(s map[string]any) bool { return s["id"] == id })
+		w.WriteHeader(204)
 	case path == "/api/v1/discovery/scan-jobs":
 		reply(200, map[string]any{"data": map[string]any{"scan_jobs": []any{}}})
 	default:
 		http.NotFound(w, r)
 	}
+}
+
+// codeScan takes the scanner's upload. Its body is typed here so the test
+// fails if the scanner starts sending a field the hub would refuse.
+func (h *fakeDemoHub) codeScan(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		SchemaVersion int `json:"schema_version"`
+		Findings      []struct {
+			Code string `json:"code"`
+		} `json:"findings"`
+		Repository struct {
+			URL, Ref string
+		} `json:"repository"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.SchemaVersion != 1 {
+		http.Error(w, "bad upload", http.StatusBadRequest)
+		return
+	}
+	u := fakeCodeUpload{repo: strings.TrimPrefix(body.Repository.URL, "https://"), ref: body.Repository.Ref, auth: r.Header.Get("Authorization")}
+	for _, f := range body.Findings {
+		u.codes = append(u.codes, f.Code)
+	}
+	h.codeUploads = append(h.codeUploads, u)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"scan_id": "scan-1", "outcome": "stored", "findings_total": len(u.codes)}})
 }
 
 func (h *fakeDemoHub) add(cn, origin string) *fakeCert {
@@ -338,5 +421,70 @@ func TestDemoSelfSignedFixtures(t *testing.T) {
 	cert, _ = x509.ParseCertificate(block.Bytes)
 	if !cert.NotAfter.Before(now) {
 		t.Fatal("expired fixture is not expired")
+	}
+}
+
+func TestDemoSeedsCryptoPosture(t *testing.T) {
+	h, srv := newFakeDemoHub(t)
+	t.Setenv(envDemoVaultURL, "https://openbao:8200")
+	t.Setenv(envDemoVaultToken, "bao-posture-token")
+	code, out, errOut := runDemoCmd(t, srv, "seed")
+	if code != 0 {
+		t.Fatalf("seed exit %d: %s%s", code, out, errOut)
+	}
+	if strings.Contains(out, "warning") {
+		t.Fatalf("seed warned: %s", out)
+	}
+
+	if len(h.codeUploads) != 1 {
+		t.Fatalf("code uploads = %d, want 1", len(h.codeUploads))
+	}
+	up := h.codeUploads[0]
+	if up.repo != "git.demo.example/demo/payments-api" || up.ref != "refs/heads/main" || up.auth != "Bearer tok" {
+		t.Fatalf("upload = %+v", up)
+	}
+	// The real scanner ran over the sample: each language and the generated
+	// key must show up, or the demo's Code page loses its point.
+	for _, want := range []string{"code.private_key_committed", "code.tls_verify_disabled", "code.broken_cipher", "code.broken_hash", "code.insecure_mode", "code.dependency_deprecated"} {
+		if !slices.Contains(up.codes, want) {
+			t.Errorf("sample scan has no %s finding: %v", want, up.codes)
+		}
+	}
+
+	if len(h.sources) != 1 || len(h.creds) != 1 {
+		t.Fatalf("sources=%d creds=%d, want 1 and 1", len(h.sources), len(h.creds))
+	}
+	src, cred := h.sources[0], h.creds[0]
+	if src["provider"] != "vault" || src["endpoint_url"] != "https://openbao:8200" || src["credential_ref"] != cred["id"] || src["last_status"] != "ok" {
+		t.Fatalf("source = %v", src)
+	}
+	if cred["credential_type"] != "api_token" || cred["payload"].(map[string]any)["token"] != "bao-posture-token" {
+		t.Fatalf("credential = %v", cred)
+	}
+	if strings.Contains(out, "bao-posture-token") {
+		t.Fatal("seed output repeats the OpenBao token")
+	}
+
+	if code, out, errOut := runDemoCmd(t, srv, "reset"); code != 0 {
+		t.Fatalf("reset exit %d: %s%s", code, out, errOut)
+	}
+	if len(h.sources) != 0 || len(h.creds) != 0 {
+		t.Fatalf("reset left sources=%d creds=%d", len(h.sources), len(h.creds))
+	}
+	if len(h.codeUploads) != 2 || len(h.codeUploads[1].codes) != 0 {
+		t.Fatalf("reset should upload one empty default-branch scan, got %+v", h.codeUploads)
+	}
+}
+
+func TestDemoSeedSkipsVaultWithoutServer(t *testing.T) {
+	h, srv := newFakeDemoHub(t)
+	if code, out, errOut := runDemoCmd(t, srv, "seed"); code != 0 {
+		t.Fatalf("seed exit %d: %s%s", code, out, errOut)
+	}
+	if len(h.sources) != 0 || len(h.creds) != 0 {
+		t.Fatalf("no OpenBao named, yet sources=%d creds=%d", len(h.sources), len(h.creds))
+	}
+	if len(h.codeUploads) != 1 {
+		t.Fatalf("code uploads = %d, want 1", len(h.codeUploads))
 	}
 }

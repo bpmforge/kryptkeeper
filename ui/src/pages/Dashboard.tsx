@@ -24,6 +24,8 @@ import { PageHeader } from "../components/PageHeader";
 import { TrustBreakdown } from "../components/TrustBreakdown";
 import { DashboardSkeleton, TableRowsSkeleton } from "../components/Skeletons";
 import { auditOutcomeDotClass, isReadOnlyAction } from "../lib/auditOutcome";
+import { auditActionText } from "../lib/auditActions";
+import { gaugeRiskLevel } from "../lib/riskLevel";
 
 // ─── Stat Tile ───────────────────────────────────────────────────
 type StatTileProps = {
@@ -137,8 +139,11 @@ export function RiskGauge({
     (critical * 100 + high * 60 + medium * 30) / total,
   );
 
-  const riskLevel =
-    riskScore > 60 ? "high" : riskScore > 30 ? "elevated" : "low";
+  // The score is an average, so a few critical certificates in a large
+  // estate pull it down to "low" while the breakdown below says critical.
+  // The level follows the worst finding instead; the number stays the average.
+  const riskLevel = gaugeRiskLevel(riskScore, critical, high);
+  const tone = riskLevel === "high" ? "over" : riskLevel === "elevated" ? "attn" : "auto";
 
   return (
     <div className="space-y-3">
@@ -161,13 +166,7 @@ export function RiskGauge({
             <path
               d="M 10 45 A 40 40 0 0 1 90 45"
               fill="none"
-              stroke={
-                riskScore > 60
-                  ? "var(--state-over)"
-                  : riskScore > 30
-                    ? "var(--state-attn)"
-                    : "var(--state-auto)"
-              }
+              stroke={`var(--state-${tone})`}
               strokeWidth="10"
               strokeLinecap="round"
               strokeDasharray={`${(riskScore / 100) * 126} 126`}
@@ -175,7 +174,7 @@ export function RiskGauge({
           </svg>
           <span
             aria-hidden="true"
-            className={`absolute bottom-0 left-0 right-0 text-xl font-black ${riskScore > 60 ? "text-state-over" : riskScore > 30 ? "text-state-attn" : "text-state-auto"}`}
+            className={`absolute bottom-0 left-0 right-0 text-xl font-black ${tone === "over" ? "text-state-over" : tone === "attn" ? "text-state-attn" : "text-state-auto"}`}
           >
             {riskScore}
           </span>
@@ -735,8 +734,8 @@ export default function Dashboard() {
                   className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${auditOutcomeDotClass(row.outcome)}`}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs text-foreground truncate">
-                    {row.action}
+                  <p className="text-xs text-foreground truncate" title={row.action}>
+                    {auditActionText(row.action ?? "")}
                   </p>
                   <p className="text-[11px] text-muted-foreground truncate">
                     {row.actor_id} ·{" "}

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { scrollableProps } from "../lib/scrollable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCw, Send, Trash2, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -316,44 +317,46 @@ function EvidenceDeliveryPanel() {
             cadence.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="py-2 pr-4">Framework</th>
-                <th className="py-2 pr-4">Cadence</th>
-                <th className="py-2 pr-4">Recipients</th>
-                <th className="py-2 pr-4">Last sent</th>
-                <th className="py-2 pr-4" />
-              </tr>
-            </thead>
-            <tbody>
-              {schedules.map((s) => (
-                <tr key={s.id} className="border-b border-border">
-                  <td className="py-2 pr-4 text-foreground">
-                    {FRAMEWORK_OPTIONS[s.framework] ?? s.framework}
-                  </td>
-                  <td className="py-2 pr-4 text-foreground">{s.cadence}</td>
-                  <td className="py-2 pr-4 text-foreground">
-                    {s.recipients.join(", ")}
-                  </td>
-                  <td className="py-2 pr-4 text-muted-foreground">
-                    {s.last_sent_at
-                      ? new Date(s.last_sent_at).toLocaleDateString()
-                      : "—"}
-                  </td>
-                  <td className="py-2 pr-4">
-                    <Button
-                      tone="danger"
-                      onClick={() => deleteMutation.mutate(s.id)}
-                      disabled={deleteMutation.isPending}
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                    </Button>
-                  </td>
+          <div className="overflow-x-auto" role="region" aria-label="Scheduled evidence deliveries" {...scrollableProps}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="py-2 pr-4">Framework</th>
+                  <th className="py-2 pr-4">Cadence</th>
+                  <th className="py-2 pr-4">Recipients</th>
+                  <th className="py-2 pr-4">Last sent</th>
+                  <th className="py-2 pr-4" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {schedules.map((s) => (
+                  <tr key={s.id} className="border-b border-border">
+                    <td className="py-2 pr-4 text-foreground">
+                      {FRAMEWORK_OPTIONS[s.framework] ?? s.framework}
+                    </td>
+                    <td className="py-2 pr-4 text-foreground">{s.cadence}</td>
+                    <td className="py-2 pr-4 text-foreground [overflow-wrap:anywhere]">
+                      {s.recipients.join(", ")}
+                    </td>
+                    <td className="py-2 pr-4 text-muted-foreground">
+                      {s.last_sent_at
+                        ? new Date(s.last_sent_at).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <Button
+                        tone="danger"
+                        onClick={() => deleteMutation.mutate(s.id)}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 size={13} aria-hidden="true" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </Panel>
@@ -711,8 +714,12 @@ function DiscoverySourcesPanel() {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Discovery sources. Credentials are chosen by reference; create them via
-        the API/CLI first. Secrets are never shown.
+        Where scheduled discovery looks for certificates. Each source picks a
+        stored credential by reference (add one under{" "}
+        <Link to="/targets/setup" className="text-primary underline">
+          Target Setup
+        </Link>{" "}
+        or through the API); secrets are never shown here.
       </p>
       {SOURCE_PANELS.map((def) => {
         const setting = settings.find((s) => s.key === def.key);

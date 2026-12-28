@@ -101,3 +101,58 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
 export function auditActionLabel(action: string): string {
   return AUDIT_ACTION_LABELS[action] ?? action;
 }
+
+// Words that read wrong when only capitalised.
+const ACTION_WORDS: Record<string, string> = {
+  nhi: "machine identity",
+  pqc: "PQC",
+  ca: "CA",
+  cas: "CAs",
+  acme: "ACME",
+  ssh: "SSH",
+  tls: "TLS",
+  kms: "KMS",
+  crl: "CRL",
+  ocsp: "OCSP",
+  csr: "CSR",
+  ct: "CT",
+  scep: "SCEP",
+  est: "EST",
+  cmp: "CMP",
+  api: "API",
+  slo: "SLO",
+  sso: "SSO",
+  mfa: "MFA",
+  spiffe: "SPIFFE",
+  itsm: "ITSM",
+  siem: "SIEM",
+  wstep: "WSTEP",
+  xcep: "XCEP",
+  ad: "AD",
+};
+
+// A trailing verb reads as what happened ("member add" -> "member added").
+const PAST_TENSE: Record<string, string> = {
+  add: "added", approve: "approved", cancel: "cancelled", create: "created", delete: "deleted",
+  disable: "disabled", enable: "enabled", export: "exported", import: "imported", issue: "issued",
+  propose: "proposed", reject: "rejected", remove: "removed", renew: "renewed", revoke: "revoked",
+  rotate: "rotated", start: "started", update: "updated", upload: "uploaded", sign: "signed",
+};
+
+// auditActionText is for places that show only words, such as the
+// dashboard's activity feed: the curated label when there is one, otherwise
+// the action name spelled out ("pqc.wave_member_add" becomes "PQC wave
+// member add"). The Audit page keeps the raw name next to it for searching.
+export function auditActionText(action: string): string {
+  const label = AUDIT_ACTION_LABELS[action];
+  if (label) return label;
+  const words = action
+    .split(/[._\-\s]+/)
+    .filter(Boolean)
+    .map((w) => ACTION_WORDS[w.toLowerCase()] ?? w.toLowerCase());
+  if (words.length === 0) return action;
+  const last = words.length - 1;
+  words[last] = PAST_TENSE[words[last]] ?? words[last];
+  const text = words.join(" ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

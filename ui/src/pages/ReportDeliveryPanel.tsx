@@ -1,3 +1,4 @@
+import { scrollableProps } from "../lib/scrollable";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -183,49 +184,51 @@ export function ReportDeliveryPanel() {
             No scheduled reports. Add one above to email a report on a cadence.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                <th className="py-2 pr-4">Report</th>
-                <th className="py-2 pr-4">Format</th>
-                <th className="py-2 pr-4">Cadence</th>
-                <th className="py-2 pr-4">Recipients</th>
-                <th className="py-2 pr-4">Last sent</th>
-                <th className="py-2 pr-4" />
-              </tr>
-            </thead>
-            <tbody>
-              {schedules.map((s) => (
-                <tr key={s.id} className="border-b border-border">
-                  <td className="py-2 pr-4 text-foreground">
-                    {titleOf(s.report)}
-                  </td>
-                  <td className="py-2 pr-4 text-foreground">
-                    {s.format.toUpperCase()}
-                  </td>
-                  <td className="py-2 pr-4 text-foreground">{s.cadence}</td>
-                  <td className="py-2 pr-4 text-foreground">
-                    {s.recipients.join(", ")}
-                  </td>
-                  <td className="py-2 pr-4 text-muted-foreground">
-                    {s.last_sent_at
-                      ? new Date(s.last_sent_at).toLocaleDateString()
-                      : "—"}
-                  </td>
-                  <td className="py-2 pr-4">
-                    <Button
-                      tone="danger"
-                      aria-label={`Delete ${titleOf(s.report)} schedule`}
-                      onClick={() => deleteMutation.mutate(s.id)}
-                      disabled={deleteMutation.isPending}
-                    >
-                      <Trash2 size={13} aria-hidden="true" />
-                    </Button>
-                  </td>
+          <div className="overflow-x-auto" role="region" aria-label="Scheduled reports" {...scrollableProps}>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
+                  <th className="py-2 pr-4">Report</th>
+                  <th className="py-2 pr-4">Format</th>
+                  <th className="py-2 pr-4">Cadence</th>
+                  <th className="py-2 pr-4">Recipients</th>
+                  <th className="py-2 pr-4">Last sent</th>
+                  <th className="py-2 pr-4" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {schedules.map((s) => (
+                  <tr key={s.id} className="border-b border-border">
+                    <td className="py-2 pr-4 text-foreground">
+                      {titleOf(s.report)}
+                    </td>
+                    <td className="py-2 pr-4 text-foreground">
+                      {s.format.toUpperCase()}
+                    </td>
+                    <td className="py-2 pr-4 text-foreground">{s.cadence}</td>
+                    <td className="py-2 pr-4 text-foreground [overflow-wrap:anywhere]">
+                      {s.recipients.join(", ")}
+                    </td>
+                    <td className="py-2 pr-4 text-muted-foreground">
+                      {s.last_sent_at
+                        ? new Date(s.last_sent_at).toLocaleDateString()
+                        : "—"}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <Button
+                        tone="danger"
+                        aria-label={`Delete ${titleOf(s.report)} schedule`}
+                        onClick={() => deleteMutation.mutate(s.id)}
+                        disabled={deleteMutation.isPending}
+                      >
+                        <Trash2 size={13} aria-hidden="true" />
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </Panel>

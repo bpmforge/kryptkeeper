@@ -85,10 +85,11 @@ export type NavSection = {
 // "System" ended up holding Alerts, Users, Agents and Settings together —
 // eleven unrelated items nobody could predict the contents of.
 //
-// Order follows how often each group is reached. Estate sits right after
+// Order follows how often each group is reached. Certificates sits right after
 // Today because the certificate inventory is the most visited screen for every
 // role and, placed after Automation and Connect, it landed below the fold of a
-// 900px-tall sidebar. Evidence is the reporting user's home.
+// 900px-tall sidebar. The crypto estate follows it (2.0 relaunched the product
+// as crypto posture); Evidence is the reporting user's home.
 export const navSections: NavSection[] = [
   {
     label: "Today",
@@ -97,8 +98,6 @@ export const navSections: NavSection[] = [
       { to: "/inbox", label: "Approvals inbox", icon: Stamp },
       { to: "/alerts", label: "Alerts", icon: Bell },
       { to: "/search", label: "Search", icon: SearchIcon },
-      { to: "/ssh-certificates", label: "SSH Certificates", icon: Terminal },
-      { to: "/nhi", label: "Machine Identities", icon: Bot },
       { to: "/reports/anomalies", label: "Anomalies", icon: ShieldAlert },
       {
         to: "/ct-findings",
@@ -109,21 +108,71 @@ export const navSections: NavSection[] = [
     ],
   },
   {
-    label: "Estate",
+    label: "Certificates",
     items: [
       { to: "/certificates", label: "Certificates", icon: ShieldCheck },
       { to: "/cas", label: "Certificate Authorities", icon: Building2 },
+      { to: "/templates", label: "Templates", icon: FileCheck2 },
+      { to: "/discovery", label: "Discovery", icon: Radar },
+      { to: "/ssh-certificates", label: "SSH Certificates", icon: Terminal },
+      { to: "/code-signing", label: "Code Signing", icon: FileSignature },
+      { to: "/keys", label: "Key Management", icon: KeyRound },
       {
         to: "/ceremonies",
         label: "Key Ceremonies",
         icon: Gavel,
         permission: (role) => role === "pki-admin",
       },
-      { to: "/keys", label: "Keys", icon: KeyRound },
-      { to: "/code-signing", label: "Code Signing", icon: FileSignature },
-      { to: "/spiffe", label: "SPIFFE", icon: Fingerprint },
-      { to: "/templates", label: "Templates", icon: FileCheck2 },
-      { to: "/discovery", label: "Discovery", icon: Radar },
+    ],
+  },
+  {
+    // The 2.0 product is crypto posture, so its inventory sits right under
+    // certificates instead of below Evidence and Analysis. Sources comes first:
+    // on an empty hub it is where everything else on this list starts.
+    label: "Crypto estate",
+    items: [
+      {
+        to: "/crypto-sources",
+        label: "Sources",
+        icon: Cable,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/inventory/keys",
+        label: "Keys",
+        icon: Cloud,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/data-encryption",
+        label: "Data Encryption",
+        icon: LockKeyhole,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/host-encryption",
+        label: "Host encryption",
+        icon: HardDrive,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/code",
+        label: "Code",
+        icon: FileCode2,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/bluetooth",
+        label: "Bluetooth",
+        icon: Bluetooth,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/actions",
+        label: "Actions",
+        icon: Wrench,
+        permission: canReadKeyInventory,
+      },
     ],
   },
   {
@@ -160,6 +209,18 @@ export const navSections: NavSection[] = [
     ],
   },
   {
+    label: "Analysis",
+    items: [
+      { to: "/crypto-posture", label: "Crypto Posture", icon: BarChart2 },
+      { to: "/reports/pqc-migration", label: "PQC Migration", icon: TrendingUp },
+      { to: "/reports/algorithm-sunset", label: "Algorithm Sunset", icon: AlertTriangle },
+      { to: "/reports/expiry-timeline", label: "Expiry Timeline", icon: Calendar },
+      { to: "/reports/ca-health", label: "CA Health", icon: Gavel },
+      { to: "/reports/issuance-velocity", label: "Issuance Velocity", icon: TrendingUp },
+      { to: "/reports/revocation-activity", label: "Revocation Activity", icon: RotateCcw },
+    ],
+  },
+  {
     label: "Evidence",
     items: [
       { to: "/reports/slo", label: "SLOs", icon: Gauge },
@@ -177,67 +238,10 @@ export const navSections: NavSection[] = [
     ],
   },
   {
-    label: "Analysis",
-    items: [
-      { to: "/crypto-posture", label: "Crypto Posture", icon: BarChart2 },
-      { to: "/reports/pqc-migration", label: "PQC Migration", icon: TrendingUp },
-      { to: "/reports/algorithm-sunset", label: "Algorithm Sunset", icon: AlertTriangle },
-      { to: "/reports/expiry-timeline", label: "Expiry Timeline", icon: Calendar },
-      { to: "/reports/ca-health", label: "CA Health", icon: Gavel },
-      { to: "/reports/issuance-velocity", label: "Issuance Velocity", icon: TrendingUp },
-      { to: "/reports/revocation-activity", label: "Revocation Activity", icon: RotateCcw },
-    ],
-  },
-  {
-    label: "Crypto estate",
-    items: [
-      {
-        to: "/inventory/keys",
-        label: "Cloud Keys",
-        icon: Cloud,
-        permission: canReadKeyInventory,
-      },
-      {
-        to: "/data-encryption",
-        label: "Data Encryption",
-        icon: LockKeyhole,
-        permission: canReadKeyInventory,
-      },
-      {
-        to: "/crypto-sources",
-        label: "Sources",
-        icon: Cable,
-        permission: canReadKeyInventory,
-      },
-      {
-        to: "/code",
-        label: "Code",
-        icon: FileCode2,
-        permission: canReadKeyInventory,
-      },
-      {
-        to: "/bluetooth",
-        label: "Bluetooth",
-        icon: Bluetooth,
-        permission: canReadKeyInventory,
-      },
-      {
-        to: "/host-encryption",
-        label: "Host encryption",
-        icon: HardDrive,
-        permission: canReadKeyInventory,
-      },
-      {
-        to: "/actions",
-        label: "Actions",
-        icon: Wrench,
-        permission: canReadKeyInventory,
-      },
-    ],
-  },
-  {
     label: "Access",
     items: [
+      { to: "/nhi", label: "Machine Identities", icon: Bot },
+      { to: "/spiffe", label: "SPIFFE", icon: Fingerprint },
       {
         to: "/automation-accounts",
         label: "Automation accounts",
@@ -271,6 +275,11 @@ export const navSections: NavSection[] = [
     ],
   },
 ];
+
+// Groups open on first visit. The rest start folded so the sidebar fits a
+// 900px screen; a folded group opens by itself while one of its pages is
+// showing, and the operator's own choice is remembered.
+export const navOpenByDefault = new Set(["Today", "Certificates", "Crypto estate"]);
 
 // W33-22: the requester role is an app owner's, not an operator's. It sees
 // exactly two items; every other nav entry is hidden regardless of scopes.
@@ -309,4 +318,46 @@ export function filterNavSections(
       ),
     }))
     .filter((section) => section.items.length > 0);
+}
+
+// Whether one of the section's pages is the one showing. "/" only matches
+// itself; every other item also matches its sub-routes (/certificates/abc).
+export function sectionHoldsPath(section: NavSection, pathname: string): boolean {
+  return section.items.some((i) =>
+    i.to === "/" ? pathname === "/" : pathname === i.to || pathname.startsWith(`${i.to}/`),
+  );
+}
+
+const NAV_OPEN_KEY = "kk_nav_open";
+
+// The operator's open/folded choice per group label. Anything unreadable
+// falls back to the defaults rather than folding every group.
+export function loadNavOpen(storage: Pick<Storage, "getItem"> | undefined = globalThis.localStorage): Record<string, boolean> {
+  try {
+    const raw = storage?.getItem(NAV_OPEN_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return Object.fromEntries(
+        Object.entries(parsed as Record<string, unknown>).filter(([, v]) => typeof v === "boolean"),
+      ) as Record<string, boolean>;
+    }
+  } catch {
+    // fall through to the defaults
+  }
+  return {};
+}
+
+export function saveNavOpen(
+  open: Record<string, boolean>,
+  storage: Pick<Storage, "setItem"> | undefined = globalThis.localStorage,
+): void {
+  try {
+    storage?.setItem(NAV_OPEN_KEY, JSON.stringify(open));
+  } catch {
+    // private mode or a full quota: the choice just is not remembered
+  }
+}
+
+export function isSectionOpen(label: string, saved: Record<string, boolean>): boolean {
+  return saved[label] ?? navOpenByDefault.has(label);
 }

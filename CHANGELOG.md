@@ -8,6 +8,17 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+### Added
+
+- The five-minute demo fills the crypto estate pages. `kryptkeeper demo seed` scans a small sample repository with the real scanner and uploads the result (12 findings, including a private key it generates on the spot and never stores), and the try-it compose file adds an OpenBao server in dev mode that the seeder connects as a read-only source (3 transit keys, 3 KV secrets, findings for memory storage, one unseal key and no audit device). `demo reset` removes both. The OpenBao settings come from environment variables, so an older seeder image ignores them.
+- First-run screen offers "See what I already have" (scan the network, connect a cloud account or Vault, scan a repository) next to the CA setup wizard, plus a skip.
+
+### Changed
+
+- Navigation: the crypto estate group sits under Certificates instead of near the bottom, groups fold, and only Today, Certificates and Crypto estate start open. The group holding the current page always stays open, and the choice is remembered. Machine Identities and SPIFFE moved to Access; Key Management to Certificates. Cloud Keys is now Keys, since it lists Vault and OpenBao keys too.
+- The dashboard risk gauge's word follows the worst finding: one critical certificate makes it "high", one high finding "elevated", whatever the average score. Live activity shows readable text ("PQC wave member added") instead of raw audit codes.
+- The sidebar shows the signed-in user above the role; the first wizard step no longer grabs focus on load; Migration names its sources as the vendors do ("Microsoft AD CS"); the 404 page has a heading; the Users table spans its panel; report schedule tables scroll on phones; an uploaded repository's source reads "Updated by code scans" rather than waiting for a refresh.
+
 ## [2.1.0] - 2026-12-18
 
 Release notes: [docs/release/RELEASE_NOTES_v2.1.0.md](docs/release/RELEASE_NOTES_v2.1.0.md).

@@ -51,6 +51,9 @@ type demoOptions struct {
 	caFile  string
 	targets []string
 	wait    time.Duration
+	// vaultURL and vaultToken name the try-it stack's OpenBao server; both
+	// come from the environment (see demo_posture.go).
+	vaultURL, vaultToken string
 }
 
 // runDemo is the CLI entry point; it returns the process exit code.
@@ -72,6 +75,13 @@ func runDemo(args []string, stdout, stderr io.Writer) int {
 	if err := flags.Parse(args[1:]); err != nil {
 		return 2
 	}
+	opts.vaultURL = strings.TrimSpace(os.Getenv(envDemoVaultURL))
+	vaultToken, err := demoVaultToken(os.Getenv)
+	if err != nil {
+		fmt.Fprintf(stderr, "demo: %v\n", err)
+		return 1
+	}
+	opts.vaultToken = vaultToken
 	if opts.hub == "" || opts.token == "" {
 		fmt.Fprintln(stderr, "demo: --hub and --token are required")
 		return 2
@@ -85,7 +95,6 @@ func runDemo(args []string, stdout, stderr io.Writer) int {
 	// seeder starts, so a --ca-file that does not exist yet is retried.
 	waitUntil := time.Now().Add(opts.wait)
 	var c *demoClient
-	var err error
 	for {
 		c, err = newDemoClient(opts)
 		if err == nil || !errors.Is(err, fs.ErrNotExist) || time.Now().After(waitUntil) {
@@ -103,7 +112,7 @@ func runDemo(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "demo: %v\n", err)
 		return 1
 	}
-	d := &demoRunner{c: c, out: stdout, now: time.Now}
+	d := &demoRunner{c: c, out: stdout, now: time.Now, opts: opts}
 	if action == "seed" {
 		err = d.seed(ctx, opts.targets)
 	} else {
@@ -243,9 +252,10 @@ type demoCA struct {
 }
 
 type demoRunner struct {
-	c   *demoClient
-	out io.Writer
-	now func() time.Time
+	c    *demoClient
+	out  io.Writer
+	now  func() time.Time
+	opts demoOptions
 }
 
 func (d *demoRunner) say(format string, a ...any) { fmt.Fprintf(d.out, format+"\n", a...) }
@@ -409,6 +419,7 @@ func (d *demoRunner) seed(ctx context.Context, targets []string) error {
 	if len(targets) > 0 {
 		d.discover(ctx, targets)
 	}
+	d.seedPosture(ctx, d.opts)
 	if err := d.c.do(ctx, http.MethodPut, "/api/v1/config/"+demoMarkerKey, map[string]string{"value": now.UTC().Format(time.RFC3339)}, nil); err != nil {
 		return fmt.Errorf("set demo marker: %w", err)
 	}
@@ -593,6 +604,9 @@ func (d *demoRunner) reset(ctx context.Context) error {
 			return fmt.Errorf("revoke %s: %w", c.CommonName, err)
 		}
 		revoked++
+	}
+	if err := d.resetPosture(ctx, d.opts); err != nil {
+		return err
 	}
 	if err := d.c.do(ctx, http.MethodDelete, "/api/v1/config/"+demoMarkerKey, nil, nil); err != nil && !isStatus(err, http.StatusNotFound) {
 		return fmt.Errorf("clear demo marker: %w", err)

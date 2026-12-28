@@ -22,7 +22,7 @@ The `Ref` column is our internal ticket or decision number, so you can ask about
 name. This page is updated in the same change that defers anything new
 (see [ROADMAP_PROCESS.md](ROADMAP_PROCESS.md)).
 
-Last updated: 2026-12-18.
+Last updated: 2026-12-28.
 
 ## Windows and application installs
 
@@ -37,8 +37,13 @@ Last updated: 2026-12-18.
 | NSS certificate databases | Applications that keep certificates in an NSS database (for example some Firefox, Chrome-on-Linux and Red Hat directory server setups) are not discovered or updated today. | Later | lab coverage review, 2026-10-18 |
 | Push renewals to nginx, Apache or Tomcat running on Windows through the Windows agent | The Windows agent discovers certificates (machine store, PEM and PFX files) but refuses install tasks; Windows installs go through agentless WinRM to IIS today. | Later | v1 lab, 2026-10-18 |
 | Server 2025 member: clock-skew refusal and the `wstep.renew` predecessor label | Autoenrollment and chain validation are proven on a Server 2025 member (lab-ws25, 2026-10-26). The Kerberos clock-skew test was not run there, and the last two renewals audited as `wstep.enroll`: Windows sent no old-certificate signature. | Later | docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
-| ECDSA machine templates through GPO autoenrollment | XCEP advertises RSA only, so an ECDSA-only template is withheld from Windows. ECDSA leaves are proven to be accepted by Windows (certreq, certutil, Schannel) when issued by CSR, not by autoenrollment. | Later | docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
-| Offer ECDSA keys to Windows clients over XCEP | XCEP advertises RSA key sizes the issuance policy accepts; templates whose policy allows only ECDSA are not offered to Windows yet. | Later | v1 lab, 2026-10-18 |
+| ECDSA machine templates through GPO autoenrollment | XCEP advertises RSA only, so an ECDSA-only template is withheld from Windows. ECDSA leaves are proven to be accepted by Windows (certreq, certutil, Schannel) when issued by CSR, not by autoenrollment. | 2.2 | W48-10, docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md |
+| Offer ECDSA keys to Windows clients over XCEP | XCEP advertises RSA key sizes the issuance policy accepts; templates whose policy allows only ECDSA are not offered to Windows yet. | 2.2 | W48-10, v1 lab, 2026-10-18 |
+| Limit Windows enrollment to Active Directory groups | Over XCEP/WSTEP a template is open, offered to every Windows client, or limited to named machines by host name. The hub does not read group membership from the Kerberos ticket, so it cannot express what an AD CS template's Enroll and Autoenroll permissions say (for example "Domain Controllers" or "Web Servers"), and a user template cannot be limited to some users. The AD CS importer does not read template permissions for the same reason; it locks DC, RAS and CA-type templates to named hosts instead. Group SIDs from the ticket's PAC, or a directory lookup at request time, would close it, and renewals would be checked against current membership. | 2.2 | W48-02, W48-03, W48-04, D-393, D-394, Public question, 2026-12-28 |
+| Alert when a Windows enrollment or renewal is refused | A machine taken off a template's enroll list, a disabled computer account or a tightened policy makes the next autoenrollment renewal fail. The hub writes a denied audit row and the client logs the error, but nothing alerts anyone, so the certificate can run out unnoticed. | 2.2 | W48-15, D-401, Public question, 2026-12-28 |
+| Certificate templates that replace AD CS | Templates do everything an AD CS enterprise template does for clients that reach the hub through CEP/CES, Intune, SCEP or the API: permissions from the template ACL, the SID extension domain controllers require, subject and SANs from AD (UPN, e-mail, SPN, DS object GUID), supply in the request with approval, issuance and application policies, ECDSA over XCEP, supersedes, and edits that no longer re-enroll every holder. The importer maps v1 templates and raises ESC findings. | 2.2 | docs/board/specs/W48-00-DESIGN.md, W48-01..W48-19, D-392 |
+| TPM key attestation, key archival, enrollment agents, publish to AD and key-based renewal for Windows | The rest of AD CS template parity, plus a cutover tool and the proof matrix that gates saying "replaces AD CS". Key archival is built off by default (D-400). | 2.3 | W49-01..W49-08, D-400, D-402, D-403 |
+| Windows clients that enroll over DCOM (MS-WCCE) or certsrv web pages | The hub serves CEP/CES only. `certreq -config`, certsrv and products that call `ICertRequest` directly cannot reach it; they are pointed at a policy server, stay on AD CS, or move to Intune or SCEP. The cutover tool lists such dependencies. | Not planned | D-399 |
 
 ## Discovery and inventory
 
@@ -270,12 +275,6 @@ proven against real systems.
 | Re-record the demo tour and og:image on each release | site/media/demo-tour.mp4 and site/og.jpg come from a 1.2.2 hub seeded with `kryptkeeper demo seed`; they go stale when the dashboard changes. | Each release | SITE-14 |
 
 ## Console
-
-| Item | Why it matters | Target | Ref |
-|---|---|---|---|
-| Dashboard risk gauge agrees with its own breakdown | The gauge can read "low" directly above a breakdown with critical and high findings and next to expired certificates, and Live activity shows raw event codes (`nhi.propose`) instead of readable text. Retargeted 2026-12-03: 1.7 is limited to the read-only work in the W45 design and the notice for 2.0 (D-369); this row was not scheduled into it. | Later | UI review, 2026-11-30 |
-| Smaller console polish from the 1.2 review | The user chip shows the role rather than the signed-in user, the Users table header stops short of the table width, the issue wizard draws a focus box around its step heading on load, the Migration source list says "Adcs", Settings has a stray sentence between cards and its report-schedule table clips recipients on phones, and the 404 page has no heading. Retargeted 2026-12-03: 1.7 is limited to the read-only work in the W45 design and the notice for 2.0 (D-369); this row was not scheduled into it. | Later | UI review, 2026-11-30 |
-
 
 | Item | Why it matters | Target | Ref |
 |---|---|---|---|

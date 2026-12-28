@@ -14,6 +14,29 @@ import { Wizard, type WizardStepDef } from "../components/Wizard";
 
 type Mode = "agent" | "agentless" | null;
 
+// Where someone starts. Most people evaluating a posture tool already have
+// certificates, keys and code; asking them to create a root CA first made
+// the issuer path the only way in.
+type Start = "choose" | "ca";
+
+const INVENTORY_STARTS = [
+  {
+    to: "/discovery",
+    title: "Scan the network",
+    body: "Find TLS certificates on your hosts and ports, whoever issued them.",
+  },
+  {
+    to: "/crypto-sources",
+    title: "Connect a cloud account or Vault",
+    body: "Read keys, secrets and encryption settings from AWS, Azure, Google Cloud, Vault or OpenBao. Read-only.",
+  },
+  {
+    to: "/code",
+    title: "Scan a code repository",
+    body: "Find weak algorithms, disabled TLS checks and committed keys, from your CI or on a schedule.",
+  },
+] as const;
+
 // The wizard's algorithm choices mirror CAs.tsx's real create-CA dialog
 // exactly, not the PQC-capable set ca.Engine itself supports -- the HTTP
 // create-CA handler's parseAlgorithm only recognizes ECDSA/RSA strings
@@ -34,6 +57,7 @@ const CSR_HINT = `openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
 
 export default function Onboarding({ onComplete }: { onComplete: () => void }) {
   const navigate = useNavigate();
+  const [start, setStart] = useState<Start>("choose");
 
   const [caForm, setCaForm] = useState({
     subjectCn: "",
@@ -421,6 +445,75 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
     navigate(mode === "agentless" ? "/targets/setup" : "/agents");
   };
 
+  const leaveTo = (to: string) => {
+    onComplete();
+    navigate(to);
+  };
+
+  if (start === "choose") {
+    return (
+      <div className="p-6">
+        <div className="mb-6">
+          <h1 className="text-3xl font-semibold text-foreground">
+            Welcome to Kryptkeeper
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Start with what you already have, or set up your own CA. You can do
+            both later.
+          </p>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Panel>
+            <h2 className="text-lg font-semibold text-foreground">
+              See what I already have
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Inventory and score the cryptography you run today. Nothing on
+              your systems is changed.
+            </p>
+            <ul className="mt-4 space-y-2">
+              {INVENTORY_STARTS.map((s) => (
+                <li key={s.to}>
+                  <button
+                    type="button"
+                    onClick={() => leaveTo(s.to)}
+                    className="w-full rounded-2xl border border-border bg-foreground/[0.02] p-3 text-left transition hover:border-primary/40"
+                  >
+                    <span className="block font-medium text-foreground">{s.title}</span>
+                    <span className="mt-0.5 block text-xs text-muted-foreground">{s.body}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <Panel>
+            <h2 className="text-lg font-semibold text-foreground">
+              Set up a CA and issue a certificate
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Create a root CA, a template and your first certificate in five
+              short steps, then choose how hosts get theirs.
+            </p>
+            <div className="mt-4">
+              <Button tone="primary" onClick={() => setStart("ca")}>
+                Start CA setup
+              </Button>
+            </div>
+          </Panel>
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">
+          <button
+            type="button"
+            onClick={onComplete}
+            className="text-primary underline"
+          >
+            Skip to the dashboard
+          </button>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="p-6">
       <div className="mb-6">
@@ -428,7 +521,14 @@ export default function Onboarding({ onComplete }: { onComplete: () => void }) {
           Welcome to Kryptkeeper
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Let's get your first certificate issued.
+          Let's get your first certificate issued.{" "}
+          <button
+            type="button"
+            onClick={() => setStart("choose")}
+            className="text-primary underline"
+          >
+            Back to the start
+          </button>
         </p>
       </div>
       <Panel>

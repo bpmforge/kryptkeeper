@@ -48,6 +48,7 @@ describe("Onboarding wizard (W8-02)", () => {
     const user = userEvent.setup();
     vi.mocked(api.createCa).mockResolvedValue({ data: createdCa } as never);
     renderOnboarding();
+    await user.click(screen.getByRole("button", { name: "Start CA setup" }));
 
     // Next is blocked before the CA is created.
     await user.click(screen.getByRole("button", { name: "Next" }));
@@ -85,6 +86,7 @@ describe("Onboarding wizard (W8-02)", () => {
       data: issuedCert,
     } as never);
     const { onComplete } = renderOnboarding();
+    await user.click(screen.getByRole("button", { name: "Start CA setup" }));
 
     // Step 1: CA
     await user.type(
@@ -143,6 +145,7 @@ describe("Onboarding wizard (W8-02)", () => {
       new Error("subject_cn is required"),
     );
     renderOnboarding();
+    await user.click(screen.getByRole("button", { name: "Start CA setup" }));
 
     await user.type(screen.getByLabelText(/subject common name/i), "X");
     await user.click(screen.getByRole("button", { name: "Create root CA" }));
@@ -164,6 +167,7 @@ describe("Onboarding wizard (W8-02)", () => {
       data: issuedCert,
     } as never);
     renderOnboarding();
+    await user.click(screen.getByRole("button", { name: "Start CA setup" }));
     await user.type(screen.getByLabelText(/subject common name/i), "R");
     await user.click(screen.getByRole("button", { name: "Create root CA" }));
     await screen.findByText(/root ca created/i);
@@ -204,5 +208,24 @@ describe("Onboarding wizard (W8-02)", () => {
     expect(
       screen.getByRole("button", { name: /choose agent mode/i }),
     ).toBeInTheDocument();
+  });
+
+  it("starts with a choice, and the inventory path leaves for the page it names", async () => {
+    const user = userEvent.setup();
+    const { onComplete } = renderOnboarding();
+    expect(screen.getByRole("heading", { name: "See what I already have" })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/subject common name/i)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /connect a cloud account or vault/i }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(api.createCa).not.toHaveBeenCalled();
+  });
+
+  it("can skip to the dashboard, or go back from CA setup to the choice", async () => {
+    const user = userEvent.setup();
+    const { onComplete } = renderOnboarding();
+    await user.click(screen.getByRole("button", { name: "Start CA setup" }));
+    await user.click(screen.getByRole("button", { name: "Back to the start" }));
+    await user.click(screen.getByRole("button", { name: "Skip to the dashboard" }));
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 });

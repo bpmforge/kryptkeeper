@@ -135,7 +135,11 @@ Set them with the policy API shown in [HOST_ENCRYPTION.md](HOST_ENCRYPTION.md).
 
 ## Limits
 
-- Preview, fixture-tested. No live server has been read yet.
+- Preview. One live read so far: OpenBao 2.4.4 in dev mode, in the try-it stack (`deploy/try`), 2026-12-28. A
+  token holding only the published policy read the seal status, keyring, audit devices (the `sudo` grant works),
+  mounts, three transit keys and three KV v2 secrets; the run finished `ok` and raised `vault.memory_storage`,
+  `vault.single_unseal_share`, `vault.audit_disabled`, `key.exportable`, `key.rotation_disabled` and
+  `key.quantum_vulnerable`. Not run: HashiCorp Vault, AppRole login, a sealed or production server.
 - The API shapes follow the Vault API reference and the OpenBao policy documents. The OpenBao API pages for the same
   endpoints could not be fetched when the policy was written; the two share an API at the fork.
 - Vault Enterprise namespaces are not supported.

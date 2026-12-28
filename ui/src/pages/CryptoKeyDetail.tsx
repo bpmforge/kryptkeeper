@@ -91,7 +91,7 @@ export default function CryptoKeyDetail() {
         actions={<PreviewBadge />}
       />
       <Link to={CLOUD_KEYS_PATH} className="inline-block text-sm text-primary hover:underline">
-        Back to Cloud Keys
+        Back to Keys
       </Link>
       <Link
         to={`/actions?asset=${encodeURIComponent(id)}`}

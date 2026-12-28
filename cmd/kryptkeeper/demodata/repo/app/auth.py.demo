@@ -1,0 +1,10 @@
+import hashlib
+from Crypto.Cipher import AES
+
+
+def hash_password(password: str) -> str:
+    return hashlib.md5(password.encode()).hexdigest()
+
+
+def encrypt_session(key: bytes, data: bytes) -> bytes:
+    return AES.new(key, AES.MODE_ECB).encrypt(data)

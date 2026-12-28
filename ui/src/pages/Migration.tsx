@@ -38,6 +38,20 @@ const FIELD_TONE = {
   unmapped: "danger",
 } as const;
 
+// Vendor names as the vendors write them; an unknown source falls back to
+// capitalising its id.
+const SOURCE_NAMES: Record<string, string> = {
+  adcs: "Microsoft AD CS",
+  certcentral: "DigiCert CertCentral",
+  keyfactor: "Keyfactor",
+  vault: "HashiCorp Vault",
+  venafi: "Venafi",
+};
+
+function sourceName(s: string): string {
+  return SOURCE_NAMES[s] ?? capitalise(s);
+}
+
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -264,7 +278,7 @@ export default function Migration() {
             >
               {sources.map((s) => (
                 <option key={s} value={s}>
-                  {capitalise(s)}
+                  {sourceName(s)}
                 </option>
               ))}
             </Select>

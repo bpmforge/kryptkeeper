@@ -41,7 +41,15 @@ export function Wizard({
   const onSummaryStep = summary != null && index === steps.length;
   const step = onSummaryStep ? null : steps[index];
 
+  // Focus follows a step change so a screen reader hears the new heading. Not
+  // on first render: the page has only just loaded, and grabbing focus there
+  // drew a focus box around the first heading and skipped the page's own.
+  const firstRender = useRef(true);
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
     headingRef.current?.focus();
   }, [index]);
 

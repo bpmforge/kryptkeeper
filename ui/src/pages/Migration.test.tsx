@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 
 async function pickVault(user: ReturnType<typeof userEvent.setup>) {
-  await screen.findByRole("option", { name: "Vault" });
+  await screen.findByRole("option", { name: "HashiCorp Vault" });
   await user.selectOptions(screen.getByLabelText("Source system"), "vault");
 }
 
@@ -96,7 +96,7 @@ async function uploadAndDryRun(user: ReturnType<typeof userEvent.setup>) {
 describe("Migration", () => {
   it("renders the source options from the API", async () => {
     renderPage();
-    for (const n of ["Adcs", "Certcentral", "Keyfactor", "Vault", "Venafi"]) {
+    for (const n of ["Microsoft AD CS", "DigiCert CertCentral", "Keyfactor", "HashiCorp Vault", "Venafi"]) {
       expect(await screen.findByRole("option", { name: n })).toBeInTheDocument();
     }
   });
@@ -137,7 +137,7 @@ describe("Migration", () => {
   it("credential_ref path for adcs", async () => {
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole("option", { name: "Adcs" });
+    await screen.findByRole("option", { name: "Microsoft AD CS" });
     await user.selectOptions(screen.getByLabelText("Source system"), "adcs");
     const dry = screen.getByRole("button", { name: "Dry run" });
     expect(dry).toBeDisabled();
