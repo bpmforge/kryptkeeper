@@ -8,6 +8,14 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-28
+
+Release notes: [docs/release/RELEASE_NOTES_v2.1.2.md](docs/release/RELEASE_NOTES_v2.1.2.md).
+
+### Fixed
+
+- The web console image `ghcr.io/bpmforge/kryptkeeper-dashboard` is published. 2.1.1 meant to publish it, but the build failed: the public OpenAPI spec listed the Git provider `forge` as `forge`, so the console's generated types no longer matched its code. The public spec names `forge` again. The five-minute demo and the Helm chart's `dashboard.enabled` pull this image.
+
 ## [2.1.1] - 2026-12-28
 
 Release notes: [docs/release/RELEASE_NOTES_v2.1.1.md](docs/release/RELEASE_NOTES_v2.1.1.md).

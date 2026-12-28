@@ -1,7 +1,7 @@
 openapi: "3.1.0"
 info:
   title: Kryptkeeper API
-  version: "2.1.1"
+  version: "2.1.2"
   description: "Kryptkeeper REST API: crypto posture for certificates, keys and encryption, with a CA and lifecycle manager at its core"
   license:
     name: Apache-2.0
@@ -1815,8 +1815,8 @@ components:
       description: Every field is optional on update; name, provider, owners and a token or credential_ref are required on create.
       properties:
         name: { type: string }
-        provider: { type: string, enum: [github, gitlab, forge] }
-        base_url: { type: string, description: "https URL of a self-hosted instance; required for forge" }
+        provider: { type: string, enum: [github, gitlab, gitea] }
+        base_url: { type: string, description: "https URL of a self-hosted instance; required for gitea" }
         token: { type: string, writeOnly: true, description: "Read-only access token. Sealed in the credential store; never returned." }
         credential_ref: { type: string, description: "Id of an api_token credential of this tenant, instead of a token" }
         owners: { type: array, items: { type: string }, description: Organisations, groups or users to list }
@@ -1834,7 +1834,7 @@ components:
       properties:
         id: { type: string }
         name: { type: string }
-        provider: { type: string, enum: [github, gitlab, forge] }
+        provider: { type: string, enum: [github, gitlab, gitea] }
         base_url: { type: string }
         credential_ref: { type: string, description: The credential's id; the token itself is never returned }
         owners: { type: array, items: { type: string } }
@@ -1875,7 +1875,7 @@ components:
         ok: { type: boolean }
         error_class: { type: string, description: A fixed word such as access_denied; never provider text }
         token_can_write: { type: boolean, description: True only when write_known is true and the provider says the token can write }
-        write_known: { type: boolean, description: False when the provider does not report the token's scope (for example the self-hosted forge); the result then carries code.connection_token_scope_unverified }
+        write_known: { type: boolean, description: False when the provider does not report the token's scope (for example Gitea); the result then carries code.connection_token_scope_unverified }
         write_detection: { type: string }
         owners:
           type: array
@@ -13567,7 +13567,7 @@ paths:
         "503": { description: Code inventory unavailable }
     post:
       operationId: createCodeConnection
-      summary: Connect GitHub, GitLab or the self-hosted forge for scheduled scans (preview)
+      summary: Connect GitHub, GitLab or Gitea for scheduled scans (preview)
       description: >-
         Requires `key.manage`. `token` is write-only: it is sealed in the
         outbound credential store and only the credential's id is kept as
