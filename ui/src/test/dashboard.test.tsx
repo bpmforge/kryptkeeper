@@ -97,6 +97,14 @@ describe("Dashboard", () => {
     expect(screen.getAllByText(/expired/i).length).toBeGreaterThan(0);
   });
 
+  it("says how many revoked and short-lived certificates the headline leaves out (W24-51)", async () => {
+    vi.mocked(api.dashboardSummary).mockResolvedValue({
+      data: { ...summary.data, certificates: { ...summary.data.certificates, revoked: 2, short_lived: 40 } },
+    } as never);
+    renderDashboard();
+    expect(await screen.findByText("2 revoked, 40 short-lived not counted")).toBeInTheDocument();
+  });
+
   it("offers the executive one-pager PDF download", async () => {
     vi.mocked(api.dashboardSummary).mockResolvedValue(summary as never);
     renderDashboard();

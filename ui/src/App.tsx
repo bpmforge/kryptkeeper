@@ -70,6 +70,7 @@ import CryptoKeyDetail from "./pages/CryptoKeyDetail";
 import DataEncryption from "./pages/DataEncryption";
 import CryptoSources from "./pages/CryptoSources";
 import Bluetooth from "./pages/Bluetooth";
+import CryptoPolicyPage from "./pages/CryptoPolicy";
 import HostEncryption from "./pages/HostEncryption";
 import AutomationAccounts from "./pages/AutomationAccounts";
 import AutomationAccountDetail from "./pages/AutomationAccountDetail";
@@ -434,6 +435,7 @@ function AppShell() {
             <Route path="/crypto-sources" element={<CryptoSources />} />
             <Route path="/actions" element={<Actions />} />
             <Route path="/bluetooth" element={<Bluetooth />} />
+            <Route path="/crypto-policy" element={<CryptoPolicyPage />} />
             <Route path="/host-encryption" element={<HostEncryption />} />
             <Route path="/automation-accounts" element={<AutomationAccounts />} />
             <Route path="/automation-accounts/:id" element={<AutomationAccountDetail />} />

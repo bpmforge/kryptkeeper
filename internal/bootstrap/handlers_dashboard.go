@@ -75,11 +75,14 @@ func registerDashboardHandlers(mux *http.ServeMux, auth *Authenticator, certSumm
 					Expired        int `json:"expired"`
 					// W11-01 estate split by management_state; zeros on
 					// file-backed summaries.
-					Managed   int    `json:"managed"`
-					External  int    `json:"external"`
-					Unmanaged int    `json:"unmanaged"`
-					Unowned   int    `json:"unowned"`
-					Source    string `json:"source"`
+					Managed   int `json:"managed"`
+					External  int `json:"external"`
+					Unmanaged int `json:"unmanaged"`
+					Unowned   int `json:"unowned"`
+					// Short-lived leaves (mesh workload certificates)
+					// left out of the counts above (W24-51).
+					ShortLived int    `json:"short_lived"`
+					Source     string `json:"source"`
 				} `json:"certificates"`
 				Discovery struct {
 					DiscoveredEndpoints int                  `json:"discovered_endpoints"`
@@ -106,6 +109,7 @@ func registerDashboardHandlers(mux *http.ServeMux, auth *Authenticator, certSumm
 		resp.Data.Certificates.External = certSummary.External
 		resp.Data.Certificates.Unmanaged = certSummary.Unmanaged
 		resp.Data.Certificates.Unowned = certSummary.Unowned
+		resp.Data.Certificates.ShortLived = certSummary.ShortLived
 		resp.Data.Certificates.Source = certSummary.Source
 		resp.Data.Discovery.DiscoveredEndpoints = discoverySummary.DiscoveredEndpoints
 		resp.Data.Discovery.RiskyEndpoints = discoverySummary.RiskyEndpoints

@@ -83,6 +83,7 @@ func denyCertificateAccess(w http.ResponseWriter, r *http.Request, auditProvider
 
 func registerCertificateHandlers(mux *http.ServeMux, auth *Authenticator, provider CertificateProvider, auditProvider AuditProvider, approvalStore ApprovalStore) {
 	registerQuotaHandler(mux, auth, auditProvider) // W33-21
+	registerCertificateCloudLocationsHandler(mux, auth, provider, auditProvider)
 	mux.HandleFunc("/api/v1/certificates", func(w http.ResponseWriter, r *http.Request) {
 		pd, err := auth.AuthenticatePrincipalDetails(r, time.Now())
 		if err != nil {

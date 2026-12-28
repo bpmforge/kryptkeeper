@@ -95,7 +95,7 @@ func TestCountingRule_DashboardSummarySQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	if _, err := db.Exec(`CREATE TABLE certificates (valid_until TEXT NOT NULL, management_state TEXT, revoked_at TEXT, renewal_status TEXT, owner_team TEXT, is_ca INTEGER NOT NULL DEFAULT 0)`); err != nil {
+	if _, err := db.Exec(`CREATE TABLE certificates (valid_from TEXT, valid_until TEXT NOT NULL, management_state TEXT, revoked_at TEXT, renewal_status TEXT, owner_team TEXT, removed_at_source TEXT, is_ca INTEGER NOT NULL DEFAULT 0)`); err != nil {
 		t.Fatal(err)
 	}
 	for _, row := range []string{
@@ -115,5 +115,44 @@ func TestCountingRule_DashboardSummarySQL(t *testing.T) {
 	}
 	if s.Total != 2 || s.Revoked != 2 || s.Expired != 1 || s.Expiring30Days != 1 || s.Managed != 2 || s.External != 0 {
 		t.Errorf("summary = %+v, want total 2 revoked 2 expired 1 expiring 1 managed 2 external 0", s)
+	}
+}
+
+// W24-51: leaves valid for 48 hours or less leave the headline counts but
+// are still counted, as short_lived. Unowned keeps them: it must equal the
+// ?owner=unassigned list total.
+func TestDashboardSummaryLeavesOutShortLivedLeaves(t *testing.T) {
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "short.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec(`CREATE TABLE certificates (valid_from TEXT, valid_until TEXT NOT NULL, management_state TEXT, revoked_at TEXT, renewal_status TEXT, owner_team TEXT, removed_at_source TEXT, is_ca INTEGER NOT NULL DEFAULT 0)`); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range []string{
+		// a 90-day certificate, valid
+		`(datetime('now', '-10 day'), datetime('now', '+80 day'), 'managed', NULL, 'active', 'team')`,
+		// a 24-hour mesh leaf, valid
+		`(datetime('now', '-1 hour'), datetime('now', '+23 hour'), 'unmanaged', NULL, 'active', 'team')`,
+		// a 1-hour mesh leaf, expired: neither expired nor total
+		`(datetime('now', '-3 hour'), datetime('now', '-2 hour'), 'unmanaged', NULL, 'active', NULL)`,
+		// exactly 48 hours still counts as short-lived
+		`(datetime('now', '-1 day'), datetime('now', '+1 day'), 'unmanaged', NULL, 'active', 'team')`,
+		// 49 hours is a normal certificate
+		`(datetime('now', '-1 hour'), datetime('now', '+48 hour'), 'unmanaged', NULL, 'active', 'team')`,
+		// a revoked short-lived leaf is neither
+		`(datetime('now', '-1 hour'), datetime('now', '+1 hour'), 'unmanaged', datetime('now'), 'revoked', 'team')`,
+	} {
+		if _, err := db.Exec(`INSERT INTO certificates(valid_from, valid_until, management_state, revoked_at, renewal_status, owner_team) VALUES ` + row); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s, err := (&sqliteCertSummaryStore{db: db}).LoadSummary(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Total != 2 || s.ShortLived != 3 || s.Expired != 0 || s.Expiring30Days != 1 || s.Managed != 1 || s.Unmanaged != 1 || s.Unowned != 1 || s.Revoked != 1 {
+		t.Errorf("summary = %+v, want total 2 short_lived 3 expired 0 expiring 1 managed 1 unmanaged 1 unowned 1 revoked 1", s)
 	}
 }

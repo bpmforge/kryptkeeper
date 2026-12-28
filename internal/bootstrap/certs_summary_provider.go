@@ -37,7 +37,11 @@ type CertSummarySnapshot struct {
 	// Unowned counts active certificates with no owner team (W22-24);
 	// file-backed summaries report it only when the summary file carries it.
 	Unowned int
-	Source  string
+	// ShortLived counts active leaves valid for 48 hours or less (W24-51).
+	// The DB summaries leave them out of Total, the expiry counts and the
+	// estate split; file-backed summaries report zero.
+	ShortLived int
+	Source     string
 }
 
 type CertSummaryProvider interface {

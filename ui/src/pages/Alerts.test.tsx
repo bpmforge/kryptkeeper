@@ -26,6 +26,8 @@ vi.mock("../lib/api", async (importOriginal) => {
       acknowledgeNotificationDelivery: vi.fn(),
       runtimeConfig: vi.fn(),
       protectedConfig: vi.fn(),
+      deliveryPlugins: vi.fn(),
+      credentials: vi.fn(),
     },
   };
 });
@@ -142,6 +144,40 @@ async function openNewRule(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("Alerts rule form (W30-18)", () => {
+  it("sends a notify plugin rule as plugin/credential, without owner routing (W38-02)", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.deliveryPlugins).mockResolvedValue({
+      data: [
+        { id: "teams-notify", enabled_version: "1.0.0", versions: [{ version: "1.0.0", status: "enabled", kind: "notify" }] },
+        { id: "acm-delivery", enabled_version: "1.0.0", versions: [{ version: "1.0.0", status: "enabled", kind: "delivery" }] },
+        { id: "off-notify", versions: [{ version: "1.0.0", status: "disabled", kind: "notify" }] },
+      ],
+    } as unknown as never);
+    vi.mocked(api.credentials).mockResolvedValue({
+      data: { items: [
+        { id: "cred-teams", name: "Teams workflow", credential_type: "api_token" },
+        { id: "cred-ssh", name: "ssh", credential_type: "ssh_key" },
+      ] },
+    } as unknown as never);
+    await openNewRule(user);
+    await user.selectOptions(screen.getByLabelText("Channel"), "plugin");
+    expect(screen.queryByLabelText("Route to owner team")).not.toBeInTheDocument();
+    const pluginSelect = await screen.findByLabelText("Notify plugin");
+    await screen.findByRole("option", { name: "teams-notify" });
+    expect(screen.queryByRole("option", { name: "acm-delivery" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: "off-notify" })).not.toBeInTheDocument();
+    await user.selectOptions(pluginSelect, "teams-notify");
+    await screen.findByRole("option", { name: "Teams workflow" });
+    expect(screen.queryByRole("option", { name: "ssh" })).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText("Plugin credential"), "cred-teams");
+    await user.click(screen.getByRole("button", { name: "Create rule" }));
+    await waitFor(() => expect(api.createNotificationRule).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(api.createNotificationRule).mock.calls[0][0]).toMatchObject({
+      channel: "plugin",
+      target: "teams-notify/cred-teams",
+    });
+  });
+
   it("creates a rule with threshold_pct when unit is percent", async () => {
     const user = userEvent.setup();
     await openNewRule(user);

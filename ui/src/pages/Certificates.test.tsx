@@ -221,6 +221,7 @@ describe("Certificates page — phone layout", () => {
       cas: vi.fn().mockResolvedValue({ data: { items: [] } }),
       authzCheck: vi.fn().mockResolvedValue({ data: { role: "viewer", scopes: [] } }),
       certificate: vi.fn(),
+      certificateCloudLocations: vi.fn().mockResolvedValue({ data: { fingerprint_sha256: "", locations: [] } }),
     });
   });
 

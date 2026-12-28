@@ -296,6 +296,16 @@ function caStatusTone(
 }
 
 // ─── Dashboard ───────────────────────────────────────────────────
+// W24-51: short-lived leaves (mesh workload certificates) are left out of the
+// headline, so the tile says how many, next to the revoked ones.
+function activeCertsSub(revoked: number, shortLived: number): string {
+  const parts = [
+    revoked > 0 ? `${revoked} revoked` : "",
+    shortLived > 0 ? `${shortLived} short-lived` : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? `${parts.join(", ")} not counted` : "excludes revoked";
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
 
@@ -376,6 +386,7 @@ export default function Dashboard() {
   const estateExternal = s?.certificates?.external ?? 0;
   const estateUnmanaged = s?.certificates?.unmanaged ?? 0;
   const estateUnowned = s?.certificates?.unowned ?? 0;
+  const shortLived = s?.certificates?.short_lived ?? 0;
   const riskBreakdown = posture?.risk_breakdown ?? {
     critical: 0,
     high: 0,
@@ -524,11 +535,7 @@ export default function Dashboard() {
         <StatTile
           label="Active Certs"
           value={total}
-          sub={
-            revokedCerts > 0
-              ? `${revokedCerts} revoked not counted`
-              : "excludes revoked"
-          }
+          sub={activeCertsSub(revokedCerts, shortLived)}
           icon={ShieldCheck}
           tone="cyan"
           onClick={() => navigate("/certificates")}

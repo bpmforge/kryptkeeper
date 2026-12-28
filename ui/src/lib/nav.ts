@@ -46,6 +46,7 @@ import {
   FileCode2,
   Bluetooth,
   HardDrive,
+  SlidersHorizontal,
 } from "lucide-react";
 import {
   canManageUsers,
@@ -171,6 +172,12 @@ export const navSections: NavSection[] = [
         to: "/actions",
         label: "Actions",
         icon: Wrench,
+        permission: canReadKeyInventory,
+      },
+      {
+        to: "/crypto-policy",
+        label: "Policy",
+        icon: SlidersHorizontal,
         permission: canReadKeyInventory,
       },
     ],

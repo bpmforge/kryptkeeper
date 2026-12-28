@@ -1,3 +1,4 @@
+import { PluginTargetPicker } from "../components/PluginTargetPicker";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -146,6 +147,12 @@ export default function Alerts() {
     ruleDialog === "edit"
       ? activeRule?.channel === "itsm"
       : ruleForm.channel === "itsm";
+  // A plugin target names one plugin and credential, so it cannot follow the
+  // owner team's routes.
+  const ruleIsPlugin =
+    ruleDialog === "edit"
+      ? activeRule?.channel === "plugin"
+      : ruleForm.channel === "plugin";
   const itsmConnectionsQuery = useQuery({
     queryKey: ["itsm-connections"],
     queryFn: api.itsmConnections,
@@ -1078,6 +1085,8 @@ export default function Alerts() {
                   ...f,
                   channel: e.target.value,
                   target: "",
+                  route_owner_team:
+                    e.target.value === "plugin" ? false : f.route_owner_team,
                 }))
               }
             >
@@ -1086,8 +1095,10 @@ export default function Alerts() {
               <option value="pagerduty">PagerDuty</option>
               <option value="webhook">Webhook</option>
               <option value="itsm">ITSM ticket</option>
+              <option value="plugin">Notify plugin</option>
             </Select>
           </label>
+          {ruleIsPlugin ? null : (
           <label className="flex items-start gap-3 text-sm text-foreground">
             <input
               type="checkbox"
@@ -1110,10 +1121,16 @@ export default function Alerts() {
               </span>
             </span>
           </label>
+          )}
           <label className="block space-y-2 text-sm text-foreground">
             <span>Target</span>
             {ruleForm.channel === "itsm" ? (
               itsmConnectionPicker
+            ) : ruleForm.channel === "plugin" ? (
+              <PluginTargetPicker
+                value={ruleForm.target}
+                onChange={(target) => setRuleForm((f) => ({ ...f, target }))}
+              />
             ) : (
               <Input
                 value={ruleForm.route_owner_team ? "" : ruleForm.target}
@@ -1165,6 +1182,7 @@ export default function Alerts() {
               Threshold: {thresholdLabel(activeRule)} (fixed after creation)
             </p>
           ) : null}
+          {ruleIsPlugin ? null : (
           <label className="flex items-center gap-3 text-sm text-foreground">
             <input
               type="checkbox"
@@ -1180,10 +1198,16 @@ export default function Alerts() {
             />
             <span>Route to owner team</span>
           </label>
+          )}
           <label className="block space-y-2 text-sm text-foreground">
             <span>Target</span>
             {ruleIsItsm ? (
               itsmConnectionPicker
+            ) : ruleIsPlugin ? (
+              <PluginTargetPicker
+                value={ruleForm.target}
+                onChange={(target) => setRuleForm((f) => ({ ...f, target }))}
+              />
             ) : (
               <Input
                 value={ruleForm.route_owner_team ? "" : ruleForm.target}

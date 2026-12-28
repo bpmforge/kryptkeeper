@@ -594,6 +594,21 @@ components:
             (imported, discovered or synced); only the hub inventory was
             marked, and the operator must still revoke it at the real issuer.
 
+    CertificateCloudLocation:
+      type: object
+      required: [provider, account, region, resource_id, status, in_use, first_seen_at, last_seen_at, currently_active]
+      properties:
+        provider: { type: string, description: "aws-acm, azure-keyvault or gcp-certmanager" }
+        account: { type: string, description: "AWS account, Azure vault or GCP project" }
+        region: { type: string }
+        resource_id: { type: string, description: "ARN or resource name of the cloud entry" }
+        status: { type: string, description: "Status the provider reported" }
+        in_use: { type: boolean }
+        first_seen_at: { type: string }
+        last_seen_at: { type: string }
+        currently_active: { type: boolean, description: "false once a scan of its scope no longer found it" }
+        removed_at: { type: string }
+
     CertificateItem:
       type: object
       properties:
@@ -609,6 +624,13 @@ components:
           description: >-
             Who assigned `owner_team` (W22-24). Omitted when the certificate
             is unowned. Server-assigned; a PATCH body cannot set it.
+        removed_at_source:
+          type: string
+          description: >-
+            When every cloud resource this discovered certificate was found in
+            had been deleted at the source and no endpoint served it (W38-05).
+            Such a certificate stays listed as a record but is no longer
+            counted as active. Omitted while anything still reports it.
         # D-107 (2026-09-11, locked): subject_alt_names and uri_sans are
         # BOTH intentionally present, not a duplication bug. subject_alt_names
         # is the flat list of every SAN kind as strings (DNS, IP, URI,
@@ -1976,7 +1998,7 @@ components:
         import_expiry_window_days: { type: integer, minimum: 1, maximum: 365 }
         bt_min_le_key_bytes: { type: integer, description: Shortest LE encryption key and controller minimum accepted, in bytes (default 16) }
         bt_require_sc_only: { type: boolean, description: Policy asks for Secure-Connections-only mode }
-        bt_stale_bond_days: { type: integer, description: Days after which an unchanged bond is stale (default 365; 0 turns the check off) }
+        bt_stale_bond_days: { type: integer, minimum: 30, maximum: 3650, description: Days after which an unchanged bond is stale (default 365; 0 in a request keeps the default) }
         account_secret_max_age_days: { type: integer, description: Age after which a local account secret is overdue for rotation (default 365) }
         account_unused_days: { type: integer, description: Days without successful use after which an account is unused (default 90) }
         disk_min_argon2_mib: { type: integer, minimum: 8, maximum: 8192, description: Smallest Argon2 memory a disk key slot may use, in MiB (default 64) }
@@ -3048,7 +3070,9 @@ components:
               type: integer
               description: >-
                 Active certificates: not revoked and not superseded by a
-                renewal. Expiring/expired counts use the same rule.
+                renewal. Expiring/expired counts use the same rule. Leaves
+                valid for 48 hours or less are left out and counted in
+                `short_lived` instead (W24-51).
             revoked:
               type: integer
               description: Revoked certificates, reported separately from `total`.
@@ -3059,6 +3083,12 @@ components:
               description: >-
                 Active certificates with no owner team (W22-24). Equals the
                 `meta.total` of `GET /certificates?owner=unassigned`.
+            short_lived:
+              type: integer
+              description: >-
+                Active leaves valid for 48 hours or less, such as service-mesh
+                workload certificates (W24-51). They stay in the inventory and
+                reports but are left out of `total` and the expiry counts.
             source: { type: string }
         discovery:
           type: object
@@ -3812,6 +3842,46 @@ paths:
       responses:
         "200":
           description: Chain
+        "404":
+          description: Not found
+
+  /certificates/{fingerprint}/cloud-locations:
+    get:
+      operationId: getCertificateCloudLocations
+      summary: Cloud resources a certificate was found in
+      description: >-
+        The AWS ACM, Azure Key Vault and GCP Certificate Manager entries cloud
+        scans found this certificate in, current and removed (W38-05). Access
+        follows the certificate; under multi-tenancy only the links the
+        caller's tenant scans wrote are returned.
+      tags: [Certificates]
+      parameters:
+        - name: fingerprint
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cloud locations
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [fingerprint_sha256, locations]
+                    properties:
+                      fingerprint_sha256: { type: string }
+                      removed_at_source: { type: string }
+                      locations:
+                        type: array
+                        items: { $ref: "#/components/schemas/CertificateCloudLocation" }
+        "401":
+          description: Unauthorized
+        "403":
+          description: Outside the caller's team or tenant
         "404":
           description: Not found
 

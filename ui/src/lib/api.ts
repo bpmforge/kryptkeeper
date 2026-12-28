@@ -78,6 +78,7 @@ export type TeamQuota = {
 };
 
 export type TeamPolicy = components["schemas"]["TeamPolicy"];
+export type CertificateCloudLocation = components["schemas"]["CertificateCloudLocation"];
 
 const API_BASE = import.meta.env.VITE_API_BASE || "/api/v1";
 
@@ -95,6 +96,7 @@ export type CryptoSource = components["schemas"]["CryptoSource"];
 export type CryptoSourceScope = components["schemas"]["CryptoSourceScope"];
 export type CryptoSourceRequest = components["schemas"]["CryptoSourceRequest"];
 export type CryptoSummary = components["schemas"]["CryptoSummary"];
+export type CryptoPolicy = components["schemas"]["CryptoPolicy"];
 // W43 access report and privilege plan (preview), straight from the generated types.
 export type AccessAccountSummary = components["schemas"]["AccessAccountSummary"];
 export type AccessAccountDetail = components["schemas"]["AccessAccountDetail"];
@@ -888,6 +890,10 @@ export const api = {
     fetchJSON<ApiDataResponse<CertificateRecord>>(
       `/certificates/${encodeURIComponent(fingerprint)}`,
     ),
+  certificateCloudLocations: (fingerprint: string) =>
+    fetchJSON<{
+      data: { fingerprint_sha256: string; removed_at_source?: string; locations: CertificateCloudLocation[] };
+    }>(`/certificates/${encodeURIComponent(fingerprint)}/cloud-locations`),
   certificates: (
     params?: string | Record<string, string | number | boolean | undefined>,
   ) =>
@@ -2184,6 +2190,12 @@ export const api = {
     fetchJSON<ApiDataResponse<KeyBlastRadius>>(
       `/blast-radius${queryString({ action: "disable_key", target: id })}`,
     ),
+  cryptoPolicy: () => fetchJSON<ApiDataResponse<CryptoPolicy>>("/crypto/policy"),
+  updateCryptoPolicy: (body: CryptoPolicy) =>
+    fetchJSON<ApiDataResponse<CryptoPolicy>>("/crypto/policy", {
+      method: "PUT",
+      body: JSON.stringify(body),
+    }),
   cryptoSources: () =>
     fetchJSON<ApiDataResponse<CryptoSource[]>>("/crypto/sources"),
   cryptoSource: (id: string) =>
