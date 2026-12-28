@@ -62,11 +62,13 @@ registry mirror you already run inside the air-gapped network.
 ### 1. Build the bundle (connected host)
 
 ```bash
-export HUB_IMAGE=ghcr.io/bpmforge/kryptkeeper:1.2.3   # pin a real release tag, not :latest
-export AGENT_IMAGE=ghcr.io/bpmforge/kryptkeeper-agent:1.2.3
-export MCP_IMAGE=ghcr.io/bpmforge/kryptkeeper-mcp:1.2.3
-export CERTMANAGER_IMAGE=ghcr.io/bpmforge/kryptkeeper-certmanager:1.2.3
-export DASHBOARD_IMAGE=ghcr.io/bpmforge/kryptkeeper-dashboard:1.2.3
+export HUB_IMAGE=ghcr.io/bpmforge/kryptkeeper:2.1.0   # pin a real release tag, not :latest
+export AGENT_IMAGE=ghcr.io/bpmforge/kryptkeeper-agent:2.1.0
+export MCP_IMAGE=ghcr.io/bpmforge/kryptkeeper-mcp:2.1.0
+export CERTMANAGER_IMAGE=ghcr.io/bpmforge/kryptkeeper-certmanager:2.1.0
+# The console image is published from the first release after 2.1.0. For 2.1.0 and
+# older, build it from Dockerfile.dashboard and push it to a registry you control.
+export DASHBOARD_IMAGE=ghcr.io/bpmforge/kryptkeeper-dashboard:2.1.0
 # Optional: bundle a self-hosted Postgres too
 export EXTRA_IMAGES="docker.io/library/postgres:16-alpine"
 # Signing is mandatory: a private key (and its .pub, shipped in the bundle as cosign.pub) ...
@@ -119,7 +121,7 @@ final `original -> mirrored` ref mapping for the next step.
 helm install kryptkeeper ./kryptkeeper-airgap-bundle/charts/kryptkeeper-*.tgz \
   --namespace kryptkeeper --create-namespace \
   --set image.repository=registry.internal.example.com:5000/kryptkeeper/kryptkeeper \
-  --set image.tag=1.2.3 \
+  --set image.tag=2.1.0 \
   --set config.dbMode=sqlite \
   --set secrets.bootstrapToken="$(openssl rand -hex 20)" \
   --set secrets.keystorePassphrase="$(openssl rand -hex 32)"

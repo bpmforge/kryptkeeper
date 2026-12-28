@@ -100,7 +100,11 @@ By default the compose file pulls `ghcr.io/bpmforge/kryptkeeper` and
 `ghcr.io/bpmforge/kryptkeeper-dashboard` at `${KK_VERSION:-latest}`. The seeder needs a
 release that contains the `demo` command (1.1 or newer); pin one with
 `KK_VERSION=1.1.0`. The code scan and OpenBao parts need a seeder from 2.2 on; an
-older one ignores them and seeds certificates only. To build both images from this checkout instead:
+older one ignores them and seeds certificates only.
+
+The console image is published from the first release after 2.1.0. Up to 2.1.0 no
+release published it, so the default pull of `kryptkeeper-dashboard` fails with
+"pull access denied". To build both images from this checkout instead:
 
 ```bash
 docker compose -f deploy/try/compose.yaml -f deploy/try/compose.build.yaml up --build

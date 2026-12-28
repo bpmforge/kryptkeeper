@@ -70,6 +70,7 @@ var nfr013KeyEmitterFiles = map[string]string{
 	"internal/bootstrap/credential_external.go":         "fetches an external credential's secret from the source per use for the caller only, zeroized by the caller; the audit row and error text never carry it (D-324); never in a response",
 	"internal/bootstrap/credential_external_payload.go": "assembles an ssh_key payload from fields the secret manager returned and validates it; never in a response (D-324)",
 	"cmd/kryptkeeper/tls.go":                            "listener certificate loading",
+	"cmd/kryptkeeper/demo_posture.go":                   "demo seed writes a throwaway key into a temp repo for the code scanner to find; deleted after the scan, never sent to the hub or a response",
 }
 
 type nfr013Route struct{ method, path string } // path: openapi template, no /api/v1 prefix

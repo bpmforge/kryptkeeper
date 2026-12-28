@@ -43,7 +43,7 @@ Kryptkeeper is crypto posture for your own infrastructure: it inventories your c
 - Inventory from network scans, CT log monitoring, agentless WinRM and SSH discovery, an AD CS sync, cloud certificate services and bulk import
 - Each certificate marked managed, externally managed or unmanaged, with an owner and a risk score
 - Renewal through the issuing CA (any ACME CA, SCEP, EST, Vault PKI, EJBCA and the commercial-CA connectors) or through a Kryptkeeper CA (see [Use your existing CA](#use-your-existing-ca))
-- Install, verify and rollback on IIS, nginx, Apache, HAProxy, Tomcat and Kubernetes Secrets, with approvals and an append-only audit log
+- Install, verify and rollback on IIS, RDP, SQL Server, nginx, Apache, HAProxy, Tomcat and Kubernetes Secrets, with approvals and an append-only audit log
 - Expiry alerts to email, webhooks, Slack, PagerDuty and more
 
 It also has a PQC migration copilot, an SSH certificate authority, an MCP server, SPIFFE support and flag-gated multi-tenancy. They are described lower down.
@@ -67,12 +67,12 @@ Every line below points at a dated record in [`docs/release/`](docs/release/). I
 - **Protocols and CA:** ACME, EST, SCEP, CMP, OCSP and CRL ran against real clients in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). SCEP from F5 and Palo Alto appliances has not been run.
 - **Windows:** GPO autoenrollment, WSTEP renewal and IIS push passed on Windows 11 25H2 and Server 2022 ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_RESULTS_v1_WINDOWS.md`](docs/release/LIVE_RESULTS_v1_WINDOWS.md)). A new Server 2025 member enrolled the same way, and all three accepted the 1.1 key-usage profile with chains validating ([`LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md`](docs/release/LIVE_RESULTS_WINDOWS_KU_WS2025_v1.1.md)). Windows 10 and Server 2019 were not tested.
 - **AD CS cutover:** a rehearsal against a live AD CS on Windows Server 2025 passed all six steps of the [cutover playbook](docs/guides/replace-adcs.md): live inventory sync, template import, takeover of a domain-joined Windows 11 machine, re-sync and revert ([`ADCS_CUTOVER_REHEARSAL_v0.21.md`](docs/release/ADCS_CUTOVER_REHEARSAL_v0.21.md)).
-- **Install, verify and rollback:** agentless SSH installs passed 43 of 43 checks on nginx, Apache, HAProxy and Tomcat ([`LIVE_RESULTS_SSH_INSTALL_v0.15.md`](docs/release/LIVE_RESULTS_SSH_INSTALL_v0.15.md)), and IIS push, verify and rollback passed in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)).
+- **Install, verify and rollback:** agentless SSH installs passed 43 of 43 checks on nginx, Apache, HAProxy and Tomcat ([`LIVE_RESULTS_SSH_INSTALL_v0.15.md`](docs/release/LIVE_RESULTS_SSH_INSTALL_v0.15.md)), and IIS push, verify and rollback passed in the 1.0.0 lab pass ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). The RDP install mode passed on Windows 11 and Server 2022, with rollback, and the SQL Server mode on SQL Server 2025 Express; the Exchange mode has not run because the lab has no Exchange server ([`LIVE_RESULTS_W39_WINDOWS_v1.1.md`](docs/release/LIVE_RESULTS_W39_WINDOWS_v1.1.md)).
 - **Renewal at another CA:** SCEP and EST renewal ran against independent CA servers ([`LIVE_RESULTS_UPSTREAM_RENEW_v0.15.md`](docs/release/LIVE_RESULTS_UPSTREAM_RENEW_v0.15.md)); ACME renewal at Let's Encrypt staging with Cloudflare DNS-01, followed by SSH install and verify, passed in the 1.0.0 lab pass and again on 1.1.0 ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_RESULTS_v1.1.0_REGRESSION.md`](docs/release/LIVE_RESULTS_v1.1.0_REGRESSION.md)).
 - **Day-one estate picture:** on a new Ubuntu VM, a bulk import, a network scan and an AD CS export from a real enterprise CA became one risk-scored estate of 29 certificates, with the estate report, dashboard and seeded counts in agreement. Following the docs as written took 19 minutes and hit five defects in the docs, the Dockerfile and the script; all five are fixed, and a rerun from an empty hub passed with no workarounds ([`DAY_ONE_RUN_v1.1.md`](docs/release/DAY_ONE_RUN_v1.1.md)).
 - **Discovery:** TLS, protocol and agentless SSH certificate discovery passed on real sshd and seeded endpoints ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`LIVE_INVENTORY_v1.md`](docs/release/LIVE_INVENTORY_v1.md)).
 - **Single sign-on:** OIDC, SAML and SCIM passed 39 of 39 checks against a real Keycloak 26 container ([`LIVE_RESULTS_KEYCLOAK_v0.21.md`](docs/release/LIVE_RESULTS_KEYCLOAK_v0.21.md)). We have not tested other identity providers.
-- **Key storage:** PKCS#11 on SoftHSM2, and Vault transit against a Vault dev server, passed ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). AWS KMS, Azure Key Vault and GCP Cloud KMS passed against emulators only; AWS KMS and BYOK import passed against AWS's own emulator as well as moto ([`LIVE_RESULTS_AWS_EMULATOR_v1.2.md`](docs/release/LIVE_RESULTS_AWS_EMULATOR_v1.2.md)). No vendor HSM and no real cloud KMS account has been tried.
+- **Key storage:** PKCS#11 on SoftHSM2, and Vault transit against a Vault dev server, passed ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md)). AWS KMS, Azure Key Vault and GCP Cloud KMS passed against emulators only; AWS KMS and BYOK import passed against AWS's own emulator as well as moto ([`LIVE_RESULTS_AWS_EMULATOR_v1.2.md`](docs/release/LIVE_RESULTS_AWS_EMULATOR_v1.2.md)). No vendor HSM and no real cloud KMS account has been tried. ML-DSA CA keys in AWS KMS (2.1) are covered by unit tests only.
 - **Kubernetes:** the Helm chart installed on kind, and the two-replica failover and drain tests passed on kind ([`LIVE_RESULTS_v1.0.0.md`](docs/release/LIVE_RESULTS_v1.0.0.md), [`UAT_HELM_HA_v0.13.md`](docs/release/UAT_HELM_HA_v0.13.md)). It has not been run on a managed cluster (EKS, AKS, GKE).
 - **Existing CAs:** Vault PKI and EJBCA ran live; AWS Private CA issuance and revocation passed against AWS's own emulator as well as moto, not a real account; Sectigo, GlobalSign, Entrust, DigiCert and Google CAS were tested against recorded API responses ([`RELEASE_NOTES_v1.1.0.md`](docs/release/RELEASE_NOTES_v1.1.0.md), [`LIVE_RESULTS_UPSTREAM_CAS_v1.1.md`](docs/release/LIVE_RESULTS_UPSTREAM_CAS_v1.1.md)).
 - **Post-quantum:** ML-DSA issuance interoperates with OpenSSL 3.5, and PQC waves installed on nginx and HAProxy over SSH and on a Kubernetes TLS Secret, with rollback shown on nginx and HAProxy ([`LIVE_RESULTS_PQC_v0.19.md`](docs/release/LIVE_RESULTS_PQC_v0.19.md), [`LIVE_RESULTS_PQC_W40_v1.1.md`](docs/release/LIVE_RESULTS_PQC_W40_v1.1.md)). Apache httpd 2.4 on OpenSSL 3.5 took an ML-DSA-65 wave, and both Apache and a Kubernetes Secret rolled back after a forced verify failure ([`LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md`](docs/release/LIVE_RESULTS_PQC_APACHE_K8S_ROLLBACK_v1.1.md)).
@@ -83,7 +83,7 @@ Every line below points at a dated record in [`docs/release/`](docs/release/). I
 - **Trust-store push:** a real hub pushed and then removed a root on real agents in Debian 12 and Rocky 9, with two-person approval enforced (49 of 49 steps on Postgres and on SQLite; [`LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md`](docs/release/LIVE_RESULTS_TRUST_STORE_E2E_v1.1.md)). Windows and macOS hosts have not been run.
 - **Appliances and vendor services:** F5, Citrix, Intune, ServiceNow, Jira, Slack, PagerDuty and the cloud DNS and delivery plugins ran against mocks or stand-ins only. The list, and what each one needs, is in [`docs/ROADMAP.md`](docs/ROADMAP.md#proven-against-real-systems).
 
-The proof pack (FIPS statement, control mapping, competitive matrix, draft pen-test scope) is in [`docs/release/proof-pack/`](docs/release/proof-pack/README.md). It dates from v0.21 and is due a 1.1 refresh. It has no customer references yet.
+The proof pack (FIPS statement, control mapping, competitive matrix, draft pen-test scope) is in [`docs/release/proof-pack/`](docs/release/proof-pack/README.md). It dates from v0.21 and has not been refreshed since. It has no customer references yet.
 
 ---
 
@@ -245,7 +245,7 @@ port (default `8080`); they are joined to form the listen address.
 │  │                  Storage Layer                  │  │
 │  │  PostgreSQL · SQLite · PKCS#8 · PKCS#11         │  │
 │  │  AWS KMS · GCP KMS · Azure Key Vault            │  │
-│  │  (cloud KMS: emulator-tested)                   │  │
+│  │  Vault transit (cloud KMS: emulator-tested)     │  │
 │  └─────────────────────────────────────────────────┘  │
 └───────────────────────────────────────────────────────┘
 ```
@@ -272,8 +272,8 @@ port (default `8080`); they are joined to form the listen address.
 ## Use your existing CA
 
 Kryptkeeper can issue through the CA you already run or buy from: HashiCorp Vault PKI,
-EJBCA, AWS Private CA, Google Cloud CAS, Sectigo, GlobalSign, Entrust, DigiCert or any
-ACME CA. Add it under **Issuers**, create an external CA, and every front door above
+EJBCA, AWS Private CA, Google Cloud CAS, Sectigo, GlobalSign, Entrust, DigiCert, an EST
+server or any ACME CA. Add it under **Issuers**, create an external CA, and every front door above
 (ACME, EST, SCEP, CMP, Windows autoenrollment, the API, cert-manager, Terraform) issues
 through it, with Kryptkeeper's template policy applied first and every returned
 certificate checked against the request. Revoking a certificate revokes it at that CA.
@@ -302,7 +302,7 @@ when `KRYPTKEEPER_TLS_DISABLE=true`)
 |-------|----------|--------|
 | 1 | Encrypted PKCS#8 PEM (Argon2id KDF) | Default; used by every test harness |
 | 2 | PKCS#11 HSM via ThalesGroup/crypto11 | Tested on SoftHSM2; no vendor HSM tested |
-| 3 | AWS KMS, Azure Key Vault | Validated against emulators only (moto and AWS's own emulator, Lowkey Vault); not tried against real cloud accounts |
+| 3 | AWS KMS, Azure Key Vault | Validated against emulators only (moto and AWS's own emulator, Lowkey Vault); not tried against real cloud accounts. AWS KMS can also hold ML-DSA CA keys (2.1, unit-tested only; see [`CLOUD_KMS.md`](docs/ops/CLOUD_KMS.md)) |
 | 4 | HashiCorp Vault transit | Tested against a Vault dev server |
 | 4 | GCP Cloud KMS | Tested against an in-repo emulator only; not tried against a real account |
 
@@ -332,6 +332,11 @@ CA returns `409`.
 
 ML-DSA requests are accepted on the REST API (`/api/v1/certificates`).
 The EST, SCEP and ACME endpoints enroll classical (RSA/ECDSA) keys only.
+
+An ML-DSA CA key is kept in the software keystore by default. From 2.1 it can
+live in AWS KMS instead; hybrid CA keys, PKCS#11, Vault, Google Cloud KMS and
+Azure still need the software keystore. See
+[`docs/guides/pqc-certificate.md`](docs/guides/pqc-certificate.md).
 
 ---
 
