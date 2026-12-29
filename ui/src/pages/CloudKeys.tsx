@@ -395,8 +395,8 @@ export default function CloudKeys() {
     <div className="space-y-6 p-6">
       <PageHeader
         eyebrow="Crypto estate"
-        title="Cloud Keys"
-        description="Read-only inventory of the encryption keys in your cloud accounts: who holds them, how strong they are, whether they rotate and what they protect. Metadata only; no key material is fetched or shown."
+        title="Keys"
+        description="Read-only inventory of the encryption keys in your cloud accounts and Vault or OpenBao servers: who holds them, how strong they are, whether they rotate and what they protect. Metadata only; no key material is fetched or shown."
         actions={
           <>
             <PreviewBadge />

@@ -825,7 +825,7 @@ KRYPTKEEPER_ENROLL_TOKEN=${minted.token} \\
 
           <Panel
             title="3. Live pairing status"
-            subtitle="This updates automatically once the agent checks in -- no page refresh needed."
+            subtitle="This updates automatically once the agent checks in; no page refresh needed."
           >
             {isPaired && pairedAgent ? (
               <StateMessage
@@ -1656,7 +1656,7 @@ export default function TargetSetup() {
       <PageHeader
         eyebrow="Infrastructure"
         title="Target Setup"
-        description="Bring a host under management -- deploy a lightweight agent, or go agentless and declare how the host should be discovered, renewed, and installed."
+        description="Bring a host under management: deploy a lightweight agent, or go agentless and declare how the host should be discovered, renewed, and installed."
       />
 
       <div
@@ -1699,7 +1699,7 @@ export default function TargetSetup() {
           <div id="setup-mode-agentless-title" className="font-semibold text-foreground">Agentless</div>
           <p id="setup-mode-agentless-desc" className="mt-1 text-xs text-muted-foreground">
             Declare a target's host and how it should be discovered, renewed,
-            and installed -- no software runs on the target.
+            and installed. No software runs on the target.
           </p>
         </button>
       </div>

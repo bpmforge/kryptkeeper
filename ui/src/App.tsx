@@ -14,8 +14,8 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ShieldCheck, LogOut, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { ShieldCheck, LogOut, ChevronRight, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import Dashboard from "./pages/Dashboard";
 import Certificates from "./pages/Certificates";
 import IssueWizard from "./pages/IssueWizard";
@@ -70,6 +70,7 @@ import CryptoKeyDetail from "./pages/CryptoKeyDetail";
 import DataEncryption from "./pages/DataEncryption";
 import CryptoSources from "./pages/CryptoSources";
 import Bluetooth from "./pages/Bluetooth";
+import CryptoPolicyPage from "./pages/CryptoPolicy";
 import HostEncryption from "./pages/HostEncryption";
 import AutomationAccounts from "./pages/AutomationAccounts";
 import AutomationAccountDetail from "./pages/AutomationAccountDetail";
@@ -81,7 +82,15 @@ import AcmeEnrollment from "./pages/AcmeEnrollment";
 import EnrollmentProtocols from "./pages/EnrollmentProtocols";
 import Migration from "./pages/Migration";
 import { useAuthz } from "./lib/auth";
-import { navSections, filterNavSections, isRequesterOnly } from "./lib/nav";
+import {
+  navSections,
+  filterNavSections,
+  isRequesterOnly,
+  sectionHoldsPath,
+  loadNavOpen,
+  saveNavOpen,
+  isSectionOpen,
+} from "./lib/nav";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { api } from "./lib/api";
 import { Toaster } from "./components/ui/sonner";
@@ -164,6 +173,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 function SidebarBody({ collapsed }: { collapsed: boolean }) {
   const authz = useAuthz();
   const role = authz.data?.role ?? "—";
+  // The signed-in subject; the role alone said "pki-admin" for every admin.
+  const principal = authz.data?.principal?.trim() ?? "";
   const tenancy = useQuery({
     queryKey: ["tenant-context"],
     queryFn: () => api.tenantContext(),
@@ -179,6 +190,19 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
   // Prefix matching lights both /targets and /targets/setup; an item that has a
   // more specific sibling must match exactly.
   const navTos = sections.flatMap((sec) => sec.items.map((i) => i.to));
+  const { pathname } = useLocation();
+  const [savedOpen, setSavedOpen] = useState(() => loadNavOpen());
+  const toggleSection = (label: string) => {
+    const next = { ...savedOpen, [label]: !isSectionOpen(label, savedOpen) };
+    setSavedOpen(next);
+    saveNavOpen(next);
+  };
+  // Bring the highlighted item into view: a page low in the list otherwise
+  // opens with its group folded open below the fold.
+  const navRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [pathname]);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
@@ -224,16 +248,41 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
 
       {/* Nav sections */}
       <nav
+        ref={navRef}
         className="flex-1 overflow-y-auto py-3 space-y-1 px-2"
         aria-label="Main navigation"
       >
-        {sections.map((section) => (
+        {sections.map((section) => {
+          // The icon-only rail has no headers to fold, and a lone group (the
+          // requester's) has nothing to fold against. A group holding the
+          // page on screen stays open so the highlight is never hidden.
+          const holdsPage = sectionHoldsPath(section, pathname);
+          const foldable = !collapsed && sections.length > 1;
+          const open = !foldable || holdsPage || isSectionOpen(section.label, savedOpen);
+          const listId = `nav-group-${section.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
+          return (
           <div key={section.label} className="mb-1">
-            {!collapsed && (
-              <p className="px-2 mb-1 mt-2 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">
-                {section.label}
-              </p>
+            {foldable ? (
+              <button
+                type="button"
+                onClick={() => toggleSection(section.label)}
+                aria-expanded={open}
+                aria-controls={listId}
+                disabled={holdsPage}
+                title={holdsPage ? "The page you are on is in this group" : undefined}
+                className="flex w-full items-center justify-between rounded-md px-2 mb-1 mt-2 py-0.5 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground hover:text-foreground disabled:cursor-default disabled:hover:text-muted-foreground"
+              >
+                <span>{section.label}</span>
+                {open ? <ChevronDown size={12} aria-hidden="true" /> : <ChevronRight size={12} aria-hidden="true" />}
+              </button>
+            ) : (
+              !collapsed && (
+                <p className="px-2 mb-1 mt-2 text-[10px] font-semibold tracking-widest uppercase text-muted-foreground">
+                  {section.label}
+                </p>
+              )
             )}
+            <div id={listId} hidden={!open}>
             {section.items.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
@@ -258,8 +307,10 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
                 )}
               </NavLink>
             ))}
+            </div>
           </div>
-        ))}
+          );
+        })}
       </nav>
 
       {/* Footer */}
@@ -274,9 +325,12 @@ function SidebarBody({ collapsed }: { collapsed: boolean }) {
         {!collapsed && (
           <div className="flex items-center gap-2 px-2.5 py-1.5">
             <div className="w-6 h-6 rounded-full bg-gradient-to-br from-primary to-primary flex items-center justify-center text-[10px] font-bold text-white shrink-0">
-              {role.charAt(0).toUpperCase()}
+              {(principal || role).charAt(0).toUpperCase()}
             </div>
-            <span className="text-xs text-muted-foreground truncate">{role}</span>
+            <div className="min-w-0" title={principal ? `${principal} (${role})` : role}>
+              {principal && <div className="text-xs text-foreground truncate">{principal}</div>}
+              <div className="text-[11px] text-muted-foreground truncate">{role}</div>
+            </div>
           </div>
         )}
         <button
@@ -381,6 +435,7 @@ function AppShell() {
             <Route path="/crypto-sources" element={<CryptoSources />} />
             <Route path="/actions" element={<Actions />} />
             <Route path="/bluetooth" element={<Bluetooth />} />
+            <Route path="/crypto-policy" element={<CryptoPolicyPage />} />
             <Route path="/host-encryption" element={<HostEncryption />} />
             <Route path="/automation-accounts" element={<AutomationAccounts />} />
             <Route path="/automation-accounts/:id" element={<AutomationAccountDetail />} />
@@ -461,10 +516,11 @@ function AppShell() {
               path="*"
               element={
                 <div className="p-10 text-center">
-                  <p className="text-4xl font-black text-foreground">404</p>
+                  <p className="text-4xl font-black text-foreground" aria-hidden="true">404</p>
+                  <h1 className="mt-2 text-lg font-semibold text-foreground">Page not found</h1>
                   <p className="mt-2 text-sm text-muted-foreground">
                     This page doesn&apos;t exist.{" "}
-                    <Link to="/" className="text-primary hover:underline">
+                    <Link to="/" className="text-primary underline">
                       Back to the dashboard
                     </Link>
                   </p>

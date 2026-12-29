@@ -229,6 +229,9 @@ export function sourceStatus(s: CryptoSource): SourceStatus {
     case "failed":
       return { label: "Failed", tone: "danger" };
     default:
+      // A repository is filled by code scan uploads, not by a refresh, so
+      // "waiting" would never clear.
+      if (s.provider === "repository") return { label: "Updated by code scans", tone: "neutral" };
       return { label: "Waiting for first refresh", tone: "neutral" };
   }
 }

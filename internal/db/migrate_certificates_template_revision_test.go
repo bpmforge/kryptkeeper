@@ -30,10 +30,11 @@ func TestMigration000126_TemplateRevisionColumn(t *testing.T) {
 	}
 	after := tableColumnNames(t, db, "certificates")
 	// Rolling back to 125 also undoes later column additions (000341's
-	// issuer_class, 000396's spki_sha256); only template_revision is this migration's own.
+	// issuer_class, 000396's spki_sha256, 000415's removed_at_source); only
+	// template_revision is this migration's own.
 	later := 0
 	for _, c := range withCol {
-		if c == "issuer_class" || c == "spki_sha256" {
+		if c == "issuer_class" || c == "spki_sha256" || c == "removed_at_source" {
 			later++
 		}
 	}

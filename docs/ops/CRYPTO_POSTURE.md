@@ -11,7 +11,7 @@ cloud console.
 
 ## What you get
 
-- **Cloud Keys** (Crypto estate in the sidebar): every KMS key with custody, algorithm and strength, rotation,
+- **Keys** (Crypto estate in the sidebar; called Cloud Keys in 2.1 and earlier): every KMS, Vault and OpenBao key with custody, algorithm and strength, rotation,
   state, quantum label and findings. A key's page shows **what this key protects** and what would stop working if it
   were disabled (`GET /api/v1/blast-radius?action=disable_key&target=<id>`).
 - **Data Encryption**: every bucket, volume, database, table, queue, topic, file system and secret with its

@@ -44,7 +44,7 @@ Identities, Issue certificate (capture a later wizard step).
 |---|---|---|
 | Agents, Automation, Rollout Groups | A satellite agent that heartbeats and a target it can deploy to; one renewal run | Local container or lab host; no cloud |
 | Alerts (+ delivery detail) | Real deliveries: an SMTP sink or webhook receiver so the delivery provider records sends | Local mail/webhook sink is enough |
-| Cloud Keys | AWS KMS / Azure Key Vault / GCP KMS credentials | External cloud (LocalStack can stand in for AWS) |
+| Keys (Crypto estate) | AWS KMS / Azure Key Vault / GCP KMS credentials, or a Vault or OpenBao source (the five-minute demo seeds an OpenBao one) | External cloud (LocalStack can stand in for AWS) |
 | CT Findings | CT monitor polling real logs for a domain you own | External (public CT logs) |
 | Anomalies | The scheduled anomaly scan to run after a burst of issuance | Software only; wait for the scan |
 | SLOs | The SLO sweeper to run for a window | Software only; time |

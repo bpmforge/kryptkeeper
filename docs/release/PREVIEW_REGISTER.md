@@ -5,7 +5,7 @@ kind it targets. This file lists every preview area, the proof that removes its 
 that proof stands. Rule (D-376): an area with no real-system proof by 2.0 keeps its label in 2.0.
 2.0 does not wait for cloud accounts or paired Bluetooth devices.
 
-Last updated for 1.9 (2026-12-05). Records are under `docs/release/`.
+Last updated for 2.1 (2026-12-28). Records are under `docs/release/`.
 
 | Area | Label in the console | Label goes when | State of the proof | Record |
 |---|---|---|---|---|
@@ -20,6 +20,7 @@ Last updated for 1.9 (2026-12-05). Records are under `docs/release/`.
 | Step down a Linux host (1.9) | Preview | A run on lab Linux VMs: account, pinned helper, sudoers drop-in, ACLs, narrow login, config test, switch, switch back | Not met. Every named operation passed on two containers (Debian 12, Rocky 9), 2026-12-08. No Linux VM has run it. | `LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md` |
 | Rotate an SSH key or Linux password (1.9) | Preview | A run on two lab Linux distributions: old key refused afterwards, `passwd` reading a pipe, hub killed at each step | Open for the owner. All checks passed on two containers (Debian 12, Rocky 9), 2026-12-08: old key refused, `passwd` read a pipe, resumed after a stop at every step. The stop was the worker, not a killed hub process, and no VM was used. | `LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md` |
 | Rotate an AppRole secret id (1.9) | None as of 1.9 | A run on OpenBao | Met. OpenBao 2.7.3 (and Vault 1.17.6), 2026-12-08, after one fix. Dev mode over plain HTTP; HTTPS and namespaces not run. | `LIVE_RESULTS_ROTATION_STEPDOWN_v1.9.md` |
+| ML-DSA CA keys in AWS KMS (2.1) | None in the console (an environment setting, documented in `docs/ops/CLOUD_KMS.md`) | A recorded run that creates an ML-DSA CA key in a real AWS account and issues and verifies a certificate and a CRL over 4096 bytes | Not met. Unit tests pin the external-mu computation against Go's `crypto/mldsa`; nothing has run against AWS KMS or an emulator. | none yet |
 
 ## Not proven inside areas whose label was removed
 

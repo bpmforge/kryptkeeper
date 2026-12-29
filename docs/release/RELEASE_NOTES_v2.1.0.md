@@ -14,6 +14,8 @@ Nothing else is removed or renamed.
 - **Guidance follows final NIST IR 8547.** The Algorithm Sunset page, the PQC countdown (nine dated milestones) and the crypto policy (FN-DSA, HQC, sntrup761x25519 recognised, with a warning that they are not yet NIST standards; policy version `2026-12-18`).
 - **Risk scoring.** `VALIDITY_EXCEEDS_200_DAYS` now starts on 2026-03-15 as CA/B Forum SC-081v3 says, and `VALIDITY_EXCEEDS_100_DAYS` applies from 2027-03-15. Risk scores rise for certificates valid longer than 200 days.
 - **README** leads with a demo, a five-minute try-it and who it is for.
+- **ML-DSA on the standard library.** New ML-DSA keys run on Go's `crypto/mldsa` and are stored as their 32-byte seed, so a build on the Go FIPS module v1.26.0 can issue ML-DSA under `GODEBUG=fips140=only`. The FIPS image still pins module v1.0.0 and falls back to CIRCL as before. Keys created before 2.1 keep working; rotate them to move them to the new form (D-391).
+- **ML-DSA CA keys in AWS KMS.** On the `cloudkms` backend with the aws provider, ML-DSA-44, -65 and -87 CA keys are created in AWS KMS and sign through its external-mu message type, so certificates and CRLs over 4096 bytes sign too. Hybrid keys, PKCS#11, Vault, Google Cloud KMS and Azure still refuse ML-DSA. This is covered by unit tests only: it has not run against AWS KMS or an emulator. See [CLOUD_KMS.md](../ops/CLOUD_KMS.md).
 
 ## Before you upgrade
 

@@ -149,7 +149,8 @@ func (p *caCertificateProvider) queryCerts(where string, args ...any) ([]*stored
 		       COALESCE(owner_email,''), COALESCE(owner_team,''), COALESCE(service_name,''), COALESCE(labels,'[]'), COALESCE(ownership_source,''),
 		       COALESCE(origin,''), COALESCE(management_state,''), COALESCE(renewal_connector_id,''),
 		       COALESCE(trust_class,''), COALESCE(template_revision,0),
-		       COALESCE(predecessor_fingerprint,''), COALESCE(successor_fingerprint,'')
+		       COALESCE(predecessor_fingerprint,''), COALESCE(successor_fingerprint,''),
+		       COALESCE(removed_at_source,'')
 		FROM certificates`
 	notChainCA := " COALESCE(is_ca,0) = 0"
 	if p.postgres {
@@ -165,7 +166,8 @@ func (p *caCertificateProvider) queryCerts(where string, args ...any) ([]*stored
 		       COALESCE(owner_email,''), COALESCE(owner_team,''), COALESCE(service_name,''), COALESCE(labels,'[]'), COALESCE(ownership_source,''),
 		       COALESCE(origin,''), COALESCE(management_state,''), COALESCE(renewal_connector_id,''),
 		       COALESCE(trust_class,''), COALESCE(template_revision,0),
-		       COALESCE(predecessor_fingerprint,''), COALESCE(successor_fingerprint,'')
+		       COALESCE(predecessor_fingerprint,''), COALESCE(successor_fingerprint,''),
+		       COALESCE(removed_at_source,'')
 		FROM certificates`
 		notChainCA = " NOT COALESCE(is_ca, FALSE)"
 	}
@@ -209,6 +211,7 @@ func (p *caCertificateProvider) queryCerts(where string, args ...any) ([]*stored
 			renewalConnectorID                   string
 			trustClass                           string
 			predecessorFP, successorFP           string
+			removedAtSource                      string
 			templateRevision                     int
 		)
 
@@ -223,7 +226,7 @@ func (p *caCertificateProvider) queryCerts(where string, args ...any) ([]*stored
 			&createdAt, &updatedAt,
 			&ownerEmail, &ownerTeam, &serviceName, &labelsJSON, &ownershipSource,
 			&origin, &managementState, &renewalConnectorID, &trustClass, &templateRevision,
-			&predecessorFP, &successorFP,
+			&predecessorFP, &successorFP, &removedAtSource,
 		); err != nil {
 			// S-50: skipping is right — one unreadable row should not cost
 			// the whole inventory — but it must not be silent.
@@ -279,6 +282,7 @@ func (p *caCertificateProvider) queryCerts(where string, args ...any) ([]*stored
 			ManagementState:    managementState,
 			RenewalConnectorID: renewalConnectorID,
 			TrustClass:         trustClass,
+			RemovedAtSource:    removedAtSource,
 		}
 		// The renewal chain is row state a peer replica wrote; without it
 		// this replica would accept a second renewal of a superseded cert.

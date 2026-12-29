@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   filterNavSections,
   isRequesterOnly,
+  isSectionOpen,
+  loadNavOpen,
   navSections,
   requesterNavSections,
+  saveNavOpen,
+  sectionHoldsPath,
 } from "../lib/nav";
 // ?raw keeps this in Vite's world — no node types needed just to read a file.
 import appSource from "../App.tsx?raw";
@@ -67,6 +71,7 @@ describe("navigation", () => {
       "/data-encryption",
       "/code",
       "/crypto-sources",
+      "/crypto-policy",
       "/inventory-sources",
       "/acme",
       "/enrollment",
@@ -115,6 +120,7 @@ describe("navigation", () => {
       "/bluetooth",
       "/ceremonies",
       "/code",
+      "/crypto-policy",
       "/crypto-sources",
       "/ct-findings",
       "/data-encryption",
@@ -145,12 +151,12 @@ describe("navigation", () => {
   it("names groups by the job, not by the object type", () => {
     expect(navSections.map((s) => s.label)).toEqual([
       "Today",
-      "Estate",
+      "Certificates",
+      "Crypto estate",
       "Automation",
       "Connect",
-      "Evidence",
       "Analysis",
-      "Crypto estate",
+      "Evidence",
       "Access",
       "Administration",
     ]);
@@ -159,13 +165,14 @@ describe("navigation", () => {
   it("groups the crypto estate pages behind the key inventory gate", () => {
     const group = navSections.find((s) => s.label === "Crypto estate");
     expect(group?.items.map((i) => i.to)).toEqual([
+      "/crypto-sources",
       "/inventory/keys",
       "/data-encryption",
-      "/crypto-sources",
+      "/host-encryption",
       "/code",
       "/bluetooth",
-      "/host-encryption",
       "/actions",
+      "/crypto-policy",
     ]);
     const analysis = navSections.find((s) => s.label === "Analysis");
     expect(analysis?.items.map((i) => i.to)).not.toContain("/inventory/keys");
@@ -173,6 +180,47 @@ describe("navigation", () => {
       filterNavSections(navSections, role, []).map((s) => s.label);
     expect(labels("pki-viewer")).toContain("Crypto estate");
     expect(labels("service-account")).not.toContain("Crypto estate");
+  });
+
+  describe("folding groups", () => {
+    const section = (label: string) => navSections.find((s) => s.label === label)!;
+
+    it("opens the everyday groups and folds the rest on first visit", () => {
+      const open = navSections.filter((s) => isSectionOpen(s.label, {})).map((s) => s.label);
+      expect(open).toEqual(["Today", "Certificates", "Crypto estate"]);
+      // What is open at first must fit a 900px sidebar without scrolling.
+      const openItems = navSections
+        .filter((s) => isSectionOpen(s.label, {}))
+        .reduce((n, s) => n + s.items.length, 0);
+      expect(openItems).toBeLessThanOrEqual(22);
+    });
+
+    it("remembers the operator's choice over the default", () => {
+      expect(isSectionOpen("Evidence", { Evidence: true })).toBe(true);
+      expect(isSectionOpen("Today", { Today: false })).toBe(false);
+    });
+
+    it("knows which group holds the page on screen", () => {
+      expect(sectionHoldsPath(section("Today"), "/")).toBe(true);
+      expect(sectionHoldsPath(section("Today"), "/certificates")).toBe(false);
+      expect(sectionHoldsPath(section("Certificates"), "/certificates/abc123")).toBe(true);
+      expect(sectionHoldsPath(section("Automation"), "/targets/setup")).toBe(true);
+      expect(sectionHoldsPath(section("Certificates"), "/certificates-old")).toBe(false);
+    });
+
+    it("round-trips the saved state and ignores junk", () => {
+      const store = new Map<string, string>();
+      const storage = {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+      };
+      saveNavOpen({ Evidence: true, Today: false }, storage);
+      expect(loadNavOpen(storage)).toEqual({ Evidence: true, Today: false });
+      store.set("kk_nav_open", "not json");
+      expect(loadNavOpen(storage)).toEqual({});
+      store.set("kk_nav_open", JSON.stringify({ Evidence: "yes", Today: false }));
+      expect(loadNavOpen(storage)).toEqual({ Today: false });
+    });
   });
 
   describe("Tenants flag", () => {

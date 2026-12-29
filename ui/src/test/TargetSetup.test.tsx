@@ -179,7 +179,7 @@ describe("TargetSetup — mode cards accessible names", () => {
   it("names each radio by its title and describes it with the blurb", () => {
     renderPage();
     const r = screen.getByRole("radio", { name: "Agentless" });
-    expect(r).toHaveAccessibleDescription(/no software runs on the target/);
+    expect(r).toHaveAccessibleDescription(/No software runs on the target/);
   });
 });
 

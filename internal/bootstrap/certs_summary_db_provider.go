@@ -121,49 +121,57 @@ func newPostgresCertSummaryStore(dsn string) (*postgresCertSummaryStore, error) 
 	return &postgresCertSummaryStore{db: db}, nil
 }
 
+// The headline counts: active and not a short-lived leaf (W24-51).
+const (
+	headlineSQLite   = activeCertSQL + " AND NOT " + shortLivedLeafSQLite
+	headlinePostgres = activeCertSQL + " AND NOT " + shortLivedLeafPostgres
+)
+
 func (s *sqliteCertSummaryStore) LoadSummary(ctx context.Context) (CertSummarySnapshot, error) {
 	// Served-chain intermediates/roots (is_ca) are not leaf inventory.
 	const query = `
 SELECT
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` THEN 1 ELSE 0 END), 0) AS total,
+    COALESCE(SUM(CASE WHEN ` + headlineSQLite + ` THEN 1 ELSE 0 END), 0) AS total,
     COALESCE(SUM(CASE WHEN ` + revokedCertSQL + ` THEN 1 ELSE 0 END), 0) AS revoked,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND julianday(valid_until) < julianday('now') THEN 1 ELSE 0 END), 0) AS expired,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND julianday(valid_until) >= julianday('now') AND julianday(valid_until) < julianday('now', '+30 days') THEN 1 ELSE 0 END), 0) AS expiring_30_days,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND COALESCE(management_state, 'managed') = 'managed' THEN 1 ELSE 0 END), 0) AS managed,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND management_state = 'external' THEN 1 ELSE 0 END), 0) AS external,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND management_state = 'unmanaged' THEN 1 ELSE 0 END), 0) AS unmanaged,
-    COALESCE(SUM(CASE WHEN ` + unownedCertSQL + ` THEN 1 ELSE 0 END), 0) AS unowned
+    COALESCE(SUM(CASE WHEN ` + headlineSQLite + ` AND julianday(valid_until) < julianday('now') THEN 1 ELSE 0 END), 0) AS expired,
+    COALESCE(SUM(CASE WHEN ` + headlineSQLite + ` AND julianday(valid_until) >= julianday('now') AND julianday(valid_until) < julianday('now', '+30 days') THEN 1 ELSE 0 END), 0) AS expiring_30_days,
+    COALESCE(SUM(CASE WHEN ` + headlineSQLite + ` AND COALESCE(management_state, 'managed') = 'managed' THEN 1 ELSE 0 END), 0) AS managed,
+    COALESCE(SUM(CASE WHEN ` + headlineSQLite + ` AND management_state = 'external' THEN 1 ELSE 0 END), 0) AS external,
+    COALESCE(SUM(CASE WHEN ` + headlineSQLite + ` AND management_state = 'unmanaged' THEN 1 ELSE 0 END), 0) AS unmanaged,
+    COALESCE(SUM(CASE WHEN ` + unownedCertSQL + ` THEN 1 ELSE 0 END), 0) AS unowned,
+    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND ` + shortLivedLeafSQLite + ` THEN 1 ELSE 0 END), 0) AS short_lived
 FROM certificates
 WHERE COALESCE(is_ca, 0) = 0
 `
 	row := s.db.QueryRowContext(ctx, query)
-	var total, revoked, expired, expiring30Days, managed, external, unmanaged, unowned int
-	if err := row.Scan(&total, &revoked, &expired, &expiring30Days, &managed, &external, &unmanaged, &unowned); err != nil {
+	var total, revoked, expired, expiring30Days, managed, external, unmanaged, unowned, shortLived int
+	if err := row.Scan(&total, &revoked, &expired, &expiring30Days, &managed, &external, &unmanaged, &unowned, &shortLived); err != nil {
 		return CertSummarySnapshot{}, err
 	}
-	return CertSummarySnapshot{Total: total, Revoked: revoked, Expiring30Days: expiring30Days, Expired: expired, Managed: managed, External: external, Unmanaged: unmanaged, Unowned: unowned, Source: dbCertSummarySQLiteSource}, nil
+	return CertSummarySnapshot{Total: total, Revoked: revoked, Expiring30Days: expiring30Days, Expired: expired, Managed: managed, External: external, Unmanaged: unmanaged, Unowned: unowned, ShortLived: shortLived, Source: dbCertSummarySQLiteSource}, nil
 }
 
 func (s *postgresCertSummaryStore) LoadSummary(ctx context.Context) (CertSummarySnapshot, error) {
 	const query = `
 SELECT
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` THEN 1 ELSE 0 END), 0) AS total,
+    COALESCE(SUM(CASE WHEN ` + headlinePostgres + ` THEN 1 ELSE 0 END), 0) AS total,
     COALESCE(SUM(CASE WHEN ` + revokedCertSQL + ` THEN 1 ELSE 0 END), 0) AS revoked,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND valid_until < CURRENT_TIMESTAMP THEN 1 ELSE 0 END), 0) AS expired,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND valid_until >= CURRENT_TIMESTAMP AND valid_until < CURRENT_TIMESTAMP + INTERVAL '30 days' THEN 1 ELSE 0 END), 0) AS expiring_30_days,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND COALESCE(management_state, 'managed') = 'managed' THEN 1 ELSE 0 END), 0) AS managed,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND management_state = 'external' THEN 1 ELSE 0 END), 0) AS external,
-    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND management_state = 'unmanaged' THEN 1 ELSE 0 END), 0) AS unmanaged,
-    COALESCE(SUM(CASE WHEN ` + unownedCertSQL + ` THEN 1 ELSE 0 END), 0) AS unowned
+    COALESCE(SUM(CASE WHEN ` + headlinePostgres + ` AND valid_until < CURRENT_TIMESTAMP THEN 1 ELSE 0 END), 0) AS expired,
+    COALESCE(SUM(CASE WHEN ` + headlinePostgres + ` AND valid_until >= CURRENT_TIMESTAMP AND valid_until < CURRENT_TIMESTAMP + INTERVAL '30 days' THEN 1 ELSE 0 END), 0) AS expiring_30_days,
+    COALESCE(SUM(CASE WHEN ` + headlinePostgres + ` AND COALESCE(management_state, 'managed') = 'managed' THEN 1 ELSE 0 END), 0) AS managed,
+    COALESCE(SUM(CASE WHEN ` + headlinePostgres + ` AND management_state = 'external' THEN 1 ELSE 0 END), 0) AS external,
+    COALESCE(SUM(CASE WHEN ` + headlinePostgres + ` AND management_state = 'unmanaged' THEN 1 ELSE 0 END), 0) AS unmanaged,
+    COALESCE(SUM(CASE WHEN ` + unownedCertSQL + ` THEN 1 ELSE 0 END), 0) AS unowned,
+    COALESCE(SUM(CASE WHEN ` + activeCertSQL + ` AND ` + shortLivedLeafPostgres + ` THEN 1 ELSE 0 END), 0) AS short_lived
 FROM certificates
 WHERE NOT is_ca
 `
 	row := s.db.QueryRowContext(ctx, query)
-	var total, revoked, expired, expiring30Days, managed, external, unmanaged, unowned int
-	if err := row.Scan(&total, &revoked, &expired, &expiring30Days, &managed, &external, &unmanaged, &unowned); err != nil {
+	var total, revoked, expired, expiring30Days, managed, external, unmanaged, unowned, shortLived int
+	if err := row.Scan(&total, &revoked, &expired, &expiring30Days, &managed, &external, &unmanaged, &unowned, &shortLived); err != nil {
 		return CertSummarySnapshot{}, err
 	}
-	return CertSummarySnapshot{Total: total, Revoked: revoked, Expiring30Days: expiring30Days, Expired: expired, Managed: managed, External: external, Unmanaged: unmanaged, Unowned: unowned, Source: dbCertSummaryPGSource}, nil
+	return CertSummarySnapshot{Total: total, Revoked: revoked, Expiring30Days: expiring30Days, Expired: expired, Managed: managed, External: external, Unmanaged: unmanaged, Unowned: unowned, ShortLived: shortLived, Source: dbCertSummaryPGSource}, nil
 }
 
 // certSummaryCacheTTL bounds how stale the dashboard counters may be. The

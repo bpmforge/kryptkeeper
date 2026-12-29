@@ -24,6 +24,7 @@ import { TrustBreakdown } from "../components/TrustBreakdown";
 import CryptoPosture from "../pages/CryptoPosture";
 import ComplianceEvidence from "../pages/ComplianceEvidence";
 import { RiskGauge } from "../pages/Dashboard";
+import { gaugeRiskLevel } from "../lib/riskLevel";
 import { GradeLabel } from "../components/StatusCue";
 import { RISK_GRADES, GRADE_CUE } from "../lib/trustClass";
 import { api } from "../lib/api";
@@ -130,6 +131,14 @@ describe("chart text alternatives (W33-14)", () => {
       screen.getByRole("img", { name: /risk score 65 out of 100, high risk/i }),
     ).toBeInTheDocument();
     expect(screen.getByText(/risk score · high/)).toBeInTheDocument();
+  });
+
+  it("risk gauge never reads low above a critical finding", () => {
+    // 1 critical in 50 averages to 2, which used to print "low".
+    wrap(<RiskGauge critical={1} high={0} medium={0} total={50} />);
+    expect(screen.getByText(/risk score · high/)).toBeInTheDocument();
+    expect(gaugeRiskLevel(2, 0, 1)).toBe("elevated");
+    expect(gaugeRiskLevel(2, 0, 0)).toBe("low");
   });
 
   it("compliance score ring has a name and a status word", async () => {

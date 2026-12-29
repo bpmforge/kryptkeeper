@@ -86,7 +86,14 @@ type env struct {
 
 // Main runs "code [path] [flags]" and returns the process exit code (0/1/2 per the design).
 func Main(ctx context.Context, args []string, stdout, stderr io.Writer, version string) int {
-	return run(ctx, args, version, env{stdout: stdout, stderr: stderr, getenv: os.Getenv, now: time.Now})
+	return MainWithEnv(ctx, args, stdout, stderr, version, os.Getenv)
+}
+
+// MainWithEnv is Main with the environment supplied by the caller, so a host
+// process (the demo seeder) can hand the scanner an upload key without
+// putting it in its own environment.
+func MainWithEnv(ctx context.Context, args []string, stdout, stderr io.Writer, version string, getenv func(string) string) int {
+	return run(ctx, args, version, env{stdout: stdout, stderr: stderr, getenv: getenv, now: time.Now})
 }
 
 type flags struct {

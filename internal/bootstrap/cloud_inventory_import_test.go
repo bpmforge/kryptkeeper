@@ -11,6 +11,8 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -207,15 +209,70 @@ func TestCloudImportRetiresLinksOfResourcesRemovedAtSource(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT removed_at FROM certificate_cloud_resources WHERE resource_id = ?`, acmARN+"b").Scan(&removedAt); err != nil || !removedAt.Valid {
 		t.Fatalf("removed_at not stamped: %v", err)
 	}
-	// The row stays in the inventory (like a discovered certificate whose
-	// endpoint went quiet); only the link says it is no longer in the cloud.
-	if _, ok := e.inventory()[fingerprintOf(b)]; !ok {
+	// The row stays in the inventory as a record, but nothing reports it any
+	// more, so it is retired: no longer an active certificate.
+	row, ok := e.inventory()[fingerprintOf(b)]
+	if !ok {
 		t.Fatal("certificate row must survive the retirement of its link")
+	}
+	if sum.Import.Retired != 1 || row.RemovedAtSource == "" || isActiveCertificate(&row) {
+		t.Fatalf("a row no longer found anywhere must be retired: retired=%d removed_at_source=%q", sum.Import.Retired, row.RemovedAtSource)
+	}
+	if kept := e.inventory()[fingerprintOf(a)]; kept.RemovedAtSource != "" {
+		t.Fatal("a row still in the cloud must stay active")
+	}
+	locs, err := e.provider.(certificateCloudLocator).CertificateCloudLocations(context.Background(), fingerprintOf(b), "", true)
+	if err != nil || len(locs) != 1 || locs[0].CurrentlyActive || locs[0].RemovedAt == "" || locs[0].Account != "111122223333" {
+		t.Fatalf("cloud locations of the removed certificate: %+v err=%v", locs, err)
 	}
 	// It comes back when the resource reappears.
 	e.listed = append(e.listed, acmCert("b", "b", certPEMText(b), true))
 	if sum = e.scan(""); sum.Import.Removed != 0 || e.activeLinks("") != 2 {
 		t.Fatalf("reappearing resource must reactivate: %+v active=%d", sum.Import, e.activeLinks(""))
+	}
+	// Read the table: the in-memory copy follows at the next refresh, and
+	// both scans here fall inside one second of updated_at.
+	var removed sql.NullString
+	if err := e.db.QueryRow(`SELECT removed_at_source FROM certificates WHERE fingerprint_sha256 = ?`, fingerprintOf(b)).Scan(&removed); err != nil || removed.Valid {
+		t.Fatalf("a certificate found again must be active again: %v %q", err, removed.String)
+	}
+}
+
+func TestCloudImportNeverRetiresARowAnEndpointStillServes(t *testing.T) {
+	e := newCloudImportEnv(t)
+	c := newSelfSignedForDiscovery(t, "served.example.com")
+	e.listed = []cloudinventory.CloudCertificate{acmCert("s", "s", certPEMText(c), true)}
+	e.scan("")
+	if _, err := e.db.Exec(`INSERT INTO endpoints (id, ip_address, hostname, port) VALUES ('ep-1', '192.0.2.10', 'served.example.com', 443)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Exec(`INSERT INTO certificate_endpoints (certificate_fingerprint, endpoint_id, currently_active) VALUES (?, 'ep-1', 1)`, fingerprintOf(c)); err != nil {
+		t.Fatal(err)
+	}
+	e.listed = nil
+	sum := e.scan("")
+	if sum.Import.Removed != 1 || sum.Import.Retired != 0 {
+		t.Fatalf("link retires, row does not: %+v", sum.Import)
+	}
+	if row := e.inventory()[fingerprintOf(c)]; row.RemovedAtSource != "" {
+		t.Fatal("a certificate an endpoint still serves must stay active")
+	}
+}
+
+func TestCloudLocationsAreTenantScoped(t *testing.T) {
+	e := newCloudImportEnv(t)
+	c := newSelfSignedForDiscovery(t, "tl.example.com")
+	e.listed = []cloudinventory.CloudCertificate{acmCert("tl", "tl", certPEMText(c), true)}
+	e.scan("team-a")
+	cl := e.provider.(certificateCloudLocator)
+	if locs, _ := cl.CertificateCloudLocations(context.Background(), fingerprintOf(c), "", true); len(locs) != 0 {
+		t.Fatalf("another tenant must not see team-a's account: %+v", locs)
+	}
+	if locs, _ := cl.CertificateCloudLocations(context.Background(), fingerprintOf(c), "team-a", true); len(locs) != 1 {
+		t.Fatalf("team-a sees its own link: %+v", locs)
+	}
+	if locs, _ := cl.CertificateCloudLocations(context.Background(), fingerprintOf(c), "", false); len(locs) != 1 {
+		t.Fatalf("an unfiltered principal sees every link: %+v", locs)
 	}
 }
 
@@ -351,5 +408,47 @@ func TestCloudResourceAccount(t *testing.T) {
 		if got := cloudResourceAccount(c); got != want {
 			t.Errorf("%s: got %q want %q", c.ResourceID, got, want)
 		}
+	}
+}
+
+func TestCertificateCloudLocationsRoute(t *testing.T) {
+	t.Setenv("AUTH_MODE", "bootstrap")
+	t.Setenv("APP_BOOTSTRAP_TOKEN", "test-token")
+	e := newCloudImportEnv(t)
+	c := newSelfSignedForDiscovery(t, "route.example.com")
+	e.listed = []cloudinventory.CloudCertificate{acmCert("r", "r", certPEMText(c), true)}
+	e.scan("")
+	mux := http.NewServeMux()
+	registerCertificateCloudLocationsHandler(mux, NewAuthenticatorFromEnv(), e.provider, stubAuditProviderForCertificate{})
+
+	get := func(fp, token string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/certificates/"+fp+"/cloud-locations", nil)
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	if rec := get(fingerprintOf(c), ""); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("no token: %d", rec.Code)
+	}
+	if rec := get("0000", "test-token"); rec.Code != http.StatusNotFound {
+		t.Fatalf("unknown certificate: %d", rec.Code)
+	}
+	rec := get(fingerprintOf(c), "test-token")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
+	}
+	var body struct {
+		Data struct {
+			Locations []CertificateCloudLocation `json:"locations"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if len(body.Data.Locations) != 1 || body.Data.Locations[0].ResourceID != acmARN+"r" || !body.Data.Locations[0].CurrentlyActive {
+		t.Fatalf("locations: %+v", body.Data.Locations)
 	}
 }

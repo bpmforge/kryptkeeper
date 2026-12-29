@@ -72,7 +72,7 @@ the `image:` and drop the `build:` block via
 services:
   kryptkeeper:
     build: !reset null
-    image: ghcr.io/bpmforge/kryptkeeper:0.9.0   # pin an exact tag (no "v" prefix), not :latest, for a reproducible pull
+    image: ghcr.io/bpmforge/kryptkeeper:2.1.0   # pin an exact tag (no "v" prefix), not :latest, for a reproducible pull
 ```
 
 Before pulling, verify the tag the same way `.github/workflows/release.yml`
@@ -328,11 +328,11 @@ mismatched URL would be told to dial the wrong scheme).
 ### Install from the OCI registry (recommended)
 
 Each release publishes the chart to `oci://ghcr.io/bpmforge/charts/kryptkeeper`. The chart version
-and `appVersion` both equal the release version (tag `v1.1.0` is chart `1.1.0`), and the chart is
+and `appVersion` both equal the release version (tag `v2.1.0` is chart `2.1.0`), and the chart is
 signed keyless with cosign, like the images.
 
 ```bash
-VERSION=1.1.0   # the tag without the "v"
+VERSION=2.1.0   # the tag without the "v"
 
 # Verify the signature before installing (same identity as the images).
 cosign verify \
@@ -581,10 +581,10 @@ OIDC identity -- no key to fetch or protect): `checksums.txt` (producing
 `checksums.txt.sig` and `checksums.txt.pem`) and the image manifests pushed to
 `ghcr.io/bpmforge/*`. Archives, packages and SBOMs are not signed one by one;
 they are covered by the checksums. Image tags carry no `v` prefix (goreleaser's
-`{{ .Version }}`): `0.9.0`, `0.9` and `latest`.
+`{{ .Version }}`): `2.1.0`, `2.1` and `latest`.
 
 ```bash
-VERSION=0.9.0          # the tag is v0.9.0; file names and image tags drop the "v"
+VERSION=2.1.0          # the tag is v2.1.0; file names and image tags drop the "v"
 ARCH=linux_amd64       # or linux_arm64, darwin_arm64
 BASE="https://github.com/bpmforge/kryptkeeper/releases/download/v${VERSION}"
 

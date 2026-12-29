@@ -27,6 +27,7 @@ import {
   type ImpactState,
 } from "../components/BlastRadiusImpact";
 import { EmptyState } from "../components/EmptyState";
+import { CloudLocations } from "../components/CloudLocations";
 import { formatDateTime } from "../components/ui";
 import { PageHeader } from "../components/PageHeader";
 import { AccessTab } from "../components/AccessTab";
@@ -2270,9 +2271,11 @@ export default function Certificates() {
                   <div>
                     <div className="text-muted-foreground">Status</div>
                     <div className="text-foreground">
-                      {formatStatus(
-                        selectedCert.renewal_status || selectedCert.status,
-                      )}
+                      {selectedCert.removed_at_source
+                        ? "Removed at the source"
+                        : formatStatus(
+                            selectedCert.renewal_status || selectedCert.status,
+                          )}
                     </div>
                   </div>
                   <div className="col-span-full">
@@ -2284,6 +2287,7 @@ export default function Certificates() {
                     </div>
                   </div>
                 </div>
+                <CloudLocations fingerprint={selectedCert.fingerprint_sha256} />
                 {selectedCert.revoked_at ? (
                   <div className="rounded-xl border border-state-over/50 bg-state-over/10 p-3 text-sm">
                     <div className="font-medium text-state-over">Revoked</div>

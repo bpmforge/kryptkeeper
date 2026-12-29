@@ -91,6 +91,10 @@ type CertificateItem struct {
 	Labels      []string `json:"labels,omitempty"`
 	// OwnershipSource records who assigned OwnerTeam (W22-24); "" = unowned.
 	OwnershipSource string `json:"ownership_source,omitempty"`
+	// RemovedAtSource is when every cloud resource this discovered row was
+	// found in had been deleted and no endpoint served it; such a row is a
+	// record, not an active certificate (see activeCertSQL).
+	RemovedAtSource string `json:"removed_at_source,omitempty"`
 }
 
 func boolRef(b bool) *bool { return &b }

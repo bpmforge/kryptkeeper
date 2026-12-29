@@ -1,0 +1,7 @@
+const crypto = require("crypto");
+
+function tokenDigest(token) {
+  return crypto.createHash("sha1").update(token).digest("hex");
+}
+
+module.exports = { tokenDigest };

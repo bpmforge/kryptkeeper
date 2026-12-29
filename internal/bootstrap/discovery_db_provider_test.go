@@ -104,6 +104,7 @@ func setupDiscoveryTestDB(t *testing.T) *sql.DB {
 			trust_class          TEXT,
 			issuer_class         TEXT,
 			spki_sha256          TEXT,
+			removed_at_source    TEXT,
 			is_ca                INTEGER NOT NULL DEFAULT 0,
 			updated_at           TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 		)`,
@@ -366,6 +367,8 @@ func TestSQLiteDiscoveryStoreCancelScanJob(t *testing.T) {
 func TestSQLiteDiscoveryStoreRequeueScanJob(t *testing.T) {
 	db := setupDiscoveryTestDB(t)
 	store := &sqliteDiscoveryStore{db: db}
+	stubEndpointAudit(t)
+	done := stubDiscoveryScan(t, &scanner.ScanResult{Status: "completed"})
 
 	result, err := store.RequeueScanJob(context.Background(), "scan-1", "retry after fix")
 	if err != nil {
@@ -381,10 +384,54 @@ func TestSQLiteDiscoveryStoreRequeueScanJob(t *testing.T) {
 		t.Error("expected new job ID different from original")
 	}
 
+	<-done
+
 	// Requeue non-existent job should fail
 	_, err = store.RequeueScanJob(context.Background(), "scan-nonexistent", "should fail")
 	if err == nil {
 		t.Error("expected error for non-existent job")
+	}
+}
+
+// A retried scan runs (it used to sit 'queued' with no runner) against the
+// original target with the original custom ports.
+func TestSQLiteDiscoveryStoreRequeueKeepsTargetAndPorts(t *testing.T) {
+	store := newFreshDiscoveryStore(t)
+	type call struct {
+		target string
+		ports  []int
+	}
+	calls := make(chan call, 2)
+	done := make(chan struct{}, 2)
+	origScan, origAfter := runDiscoveryScan, afterDiscoveryScanPersist
+	runDiscoveryScan = func(_ context.Context, jobID, target, _ string, ports []int) *scanner.ScanResult {
+		calls <- call{target, ports}
+		return &scanner.ScanResult{JobID: jobID, Status: "completed"}
+	}
+	afterDiscoveryScanPersist = func(string) { done <- struct{}{} }
+	t.Cleanup(func() { runDiscoveryScan, afterDiscoveryScanPersist = origScan, origAfter })
+
+	first, err := store.CreateScan(context.Background(), "targeted", "app.example.com", []int{8443, 9443})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-calls
+	<-done
+	again, err := store.RequeueScanJob(context.Background(), first.ID, "retry")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := <-calls
+	<-done
+	if got.target != "app.example.com" || len(got.ports) != 2 || got.ports[0] != 8443 || got.ports[1] != 9443 {
+		t.Fatalf("requeue ran %q with ports %v, want app.example.com with [8443 9443]", got.target, got.ports)
+	}
+	var status, scope string
+	if err := store.db.QueryRow(`SELECT status, scope FROM scan_jobs WHERE id = ?`, again.ScanJobID).Scan(&status, &scope); err != nil {
+		t.Fatal(err)
+	}
+	if status == "queued" || scanScopeTarget(scope) != "app.example.com" || len(scanScopePorts(scope)) != 2 {
+		t.Fatalf("requeued job row: status %q scope %s", status, scope)
 	}
 }
 

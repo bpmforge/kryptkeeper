@@ -3,19 +3,18 @@
 #   docker compose -f deploy/try/compose.yaml up
 #
 # Starts a hub on PostgreSQL, the web console, two small TLS servers for the
-# hub to discover, and a one-shot seeder that runs `kryptkeeper demo seed`
-# against the hub's public API. Everything it creates is labelled demo=true.
+# hub to discover, an OpenBao server in dev mode for the crypto estate pages,
+# and a one-shot seeder that runs `kryptkeeper demo seed` against the hub's
+# public API. Everything it creates is labelled demo=true or named "Demo ...".
 #
 # THIS IS A DEMO, NOT A DEPLOYMENT. The login, the API token and the signing
 # secret below are published in this file, so every port is bound to 127.0.0.1
 # and the hub reports KRYPTKEEPER_ENV=trial. For a real install see
 # docs/deployment.md.
 #
-# The hub image comes from ghcr.io/bpmforge. Set KK_VERSION to pin a release (the
+# Images come from ghcr.io/bpmforge. Set KK_VERSION to pin a release (the
 # default, latest, must be 1.1 or newer: older images have no `demo` command).
-# Releases do not publish a web console image, so the first `up` builds it from
-# this checkout; later runs reuse it.
-# To build the hub from this checkout as well, add the build override:
+# To build from this checkout instead, add the build override:
 #   docker compose -f deploy/try/compose.yaml -f deploy/try/compose.build.yaml up --build
 name: ${KK_PROJECT:-kryptkeeper-try}
 
@@ -45,8 +44,15 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # The hub reads its trust store once, so the demo OpenBao CA must exist
+      # before it starts.
+      openbao-tls:
+        condition: service_completed_successfully
     environment:
       KRYPTKEEPER_ENV: trial
+      # Trust the demo OpenBao CA in addition to the system roots. Demo only:
+      # a real hub reaches Vault or OpenBao through its normal trust store.
+      SSL_CERT_DIR: /demo-trust
       AUTH_MODE: bootstrap
       # The seeder's credential. Demo only: never reuse this value.
       APP_BOOTSTRAP_TOKEN: trial-only-bootstrap-token-0123456789abcdef
@@ -82,6 +88,7 @@ services:
     volumes:
       - appdata:/var/kryptkeeper
       - tls-trust:/var/kryptkeeper/tls-trust
+      - demo-trust:/demo-trust:ro
     healthcheck:
       test: ["CMD", "/healthcheck"]
       interval: 3s
@@ -91,10 +98,7 @@ services:
     restart: unless-stopped
 
   console:
-    build:
-      context: ../..
-      dockerfile: Dockerfile.dashboard
-    image: ${KK_DASHBOARD_IMAGE:-kryptkeeper-try-dashboard}:${KK_VERSION:-local}
+    image: ${KK_DASHBOARD_IMAGE:-ghcr.io/bpmforge/kryptkeeper-dashboard}:${KK_VERSION:-latest}
     ports:
       - "127.0.0.1:${KK_UI_PORT:-3000}:8080"
     volumes:
@@ -129,6 +133,47 @@ services:
     entrypoint: ["sh", "-c"]
     command: ["apk add -q --no-cache openssl >/dev/null && cd /etc/nginx && openssl req -x509 -newkey rsa:3072 -nodes -days 365 -subj /CN=demo-web2.demo.example -addext subjectAltName=DNS:demo-web2.demo.example,DNS:demo-web2 -keyout k.pem -out c.pem 2>/dev/null && printf 'server { listen 8443 ssl; ssl_certificate /etc/nginx/c.pem; ssl_certificate_key /etc/nginx/k.pem; location / { return 200 \"demo-web2\\n\"; } }' > conf.d/default.conf && exec nginx -g 'daemon off;'"]
 
+  # A Vault-compatible server for the crypto estate pages: dev mode (memory
+  # storage, one unseal key, no audit device, all reported as findings) with a
+  # TLS listener for the hub. openbao-setup adds keys, secrets and the
+  # read-only token the hub's source uses.
+  openbao-tls:
+    image: alpine:3.21
+    entrypoint: ["sh", "/scripts/tls.sh"]
+    volumes:
+      - ./openbao/tls.sh:/scripts/tls.sh:ro
+      - openbao-tls:/openbao-tls
+      - demo-trust:/demo-trust
+    restart: "no"
+
+  openbao:
+    image: openbao/openbao:2.4.4
+    depends_on:
+      openbao-tls:
+        condition: service_completed_successfully
+    command: ["server", "-dev", "-dev-root-token-id=trial-only-openbao-root", "-dev-listen-address=127.0.0.1:8201", "-config=/openbao/listener.hcl"]
+    volumes:
+      - ./openbao/listener.hcl:/openbao/listener.hcl:ro
+      - openbao-tls:/openbao-tls:ro
+    restart: unless-stopped
+
+  openbao-setup:
+    image: openbao/openbao:2.4.4
+    depends_on:
+      openbao:
+        condition: service_started
+    entrypoint: ["sh", "/scripts/setup.sh"]
+    environment:
+      BAO_ADDR: https://openbao:8200
+      BAO_CACERT: /demo-trust/openbao-ca.pem
+      BAO_TOKEN: trial-only-openbao-root
+    volumes:
+      - ./openbao/setup.sh:/scripts/setup.sh:ro
+      - openbao-token:/openbao-token
+      - ../../docs/ops/policies/vault-posture.hcl:/policy/vault-posture.hcl:ro
+      - demo-trust:/demo-trust:ro
+    restart: "no"
+
   # One-shot: runs `kryptkeeper demo seed`, waits for the hub itself, exits.
   # Safe to re-run: it refuses a hub that is already seeded.
   seeder:
@@ -140,10 +185,17 @@ services:
         condition: service_started
       demo-web2:
         condition: service_started
+      openbao-setup:
+        condition: service_completed_successfully
     environment:
       KRYPTKEEPER_DEMO_TOKEN: trial-only-bootstrap-token-0123456789abcdef
+      # Read by seeders from 2.2 on; an older one ignores them and seeds
+      # certificates only.
+      KRYPTKEEPER_DEMO_VAULT_URL: https://openbao:8200
+      KRYPTKEEPER_DEMO_VAULT_TOKEN_FILE: /openbao-token/token
     volumes:
       - tls-trust:/tls:ro
+      - openbao-token:/openbao-token:ro
     command:
       - demo
       - seed
@@ -157,3 +209,6 @@ volumes:
   pgdata:
   appdata:
   tls-trust:
+  demo-trust:
+  openbao-tls:
+  openbao-token:

@@ -1,6 +1,7 @@
 # Cloud KMS key custody (AWS / GCP / Azure)
 
-Applies when `KRYPTKEEPER_KEY_BACKEND=cloudkms-*`. Private keys are created
+Applies when `KRYPTKEEPER_KEY_BACKEND=cloudkms` with `KRYPTKEEPER_KMS_PROVIDER=aws`, `gcp`
+or `azure` (or when `cloudkms` is listed in `KRYPTKEEPER_KEY_BACKENDS`, below). Private keys are created
 inside the provider and never leave it; the hub holds only references and
 public keys.
 
@@ -117,6 +118,8 @@ naming the backend.
 |---|---|---|---|---|---|---|
 | RSA-3072 | yes | yes (`rsa-3072`) | yes | yes (`RSA_3072`) | yes (`RSA_SIGN_PKCS1_3072_SHA256`) | yes (`kty RSA`, `key_size 3072`) |
 | Ed25519 | yes | yes | no (refused) | no (refused) | no (refused) | no (refused) |
+| ML-DSA-44/65/87 | yes | no (refused) | no (refused) | yes, from 2.1 (`ML_DSA_44/65/87`) | no (refused) | no (refused) |
+| Hybrid (ECDSA + ML-DSA) | yes | no (refused) | no (refused) | no (refused) | no (refused) | no (refused) |
 
 RSA-3072 provider confirmation (checked 2026-10-15): AWS KMS key spec reference
 lists RSA_2048, RSA_3072 and RSA_4096; GCP Cloud KMS algorithms page lists
@@ -125,6 +128,14 @@ PKCS#11 support is verified against SoftHSM2 (`-tags pkcs11`). Policy note: the
 default keygen policy requires 4096 bits for CA keys via `/keys`, while
 `POST /cas` accepts RSA-3072; set `KRYPTKEEPER_KEYGEN_CA_MIN_RSA_BITS=3072` to
 align the policy with the CA matrix.
+
+ML-DSA in AWS KMS (D-391): Kryptkeeper computes the FIPS 204 message representative
+(mu) itself and sends KMS the external-mu message type, so certificates and CRLs
+larger than KMS's 4096-byte message limit sign too. The IAM role needs
+`kms:CreateKey`, `kms:GetPublicKey`, `kms:Sign` and `kms:TagResource`. The hub must be
+built with Go's `crypto/mldsa` to parse the KMS public key, so a build pinned to the
+FIPS module v1.0.0 (the FIPS image today) refuses it. This path is covered by unit
+tests only; it has not run against AWS KMS or an emulator.
 
 Ed25519 chains are not validated by Windows/ADCS clients or many TLS stacks; use
 them for internal, SSH and workload CAs, not for WSTEP/autoenrollment.

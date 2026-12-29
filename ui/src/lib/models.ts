@@ -34,6 +34,9 @@ export type CertificateRecord = {
   // here, so nothing in the UI could tell an automated certificate from one
   // that needs a human.
   renewal_method?: string;
+  // Set when every cloud resource holding this discovered certificate was
+  // deleted at the source and nothing else reports it (W38-05).
+  removed_at_source?: string;
   status?: string;
   team_id?: string;
   owner_email?: string;
@@ -241,6 +244,9 @@ export type DashboardSummary = {
     unmanaged?: number;
     // Active certificates with no owner team (W22-24); same predicate as ?owner=unassigned.
     unowned?: number;
+    // Active leaves valid for 48 hours or less (mesh workload certificates),
+    // left out of total and the expiry counts (W24-51).
+    short_lived?: number;
   };
   discovery?: {
     discovered_endpoints?: number;

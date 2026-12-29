@@ -245,6 +245,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/certificates/{fingerprint}/cloud-locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cloud resources a certificate was found in
+         * @description The AWS ACM, Azure Key Vault and GCP Certificate Manager entries cloud scans found this certificate in, current and removed (W38-05). Access follows the certificate; under multi-tenancy only the links the caller's tenant scans wrote are returned.
+         */
+        get: operations["getCertificateCloudLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/certificates/{fingerprint}/revoke": {
         parameters: {
             query?: never;
@@ -7249,6 +7269,23 @@ export interface components {
              */
             revocation_scope?: "ca" | "inventory_only" | "upstream";
         };
+        CertificateCloudLocation: {
+            /** @description aws-acm, azure-keyvault or gcp-certmanager */
+            provider: string;
+            /** @description AWS account, Azure vault or GCP project */
+            account: string;
+            region: string;
+            /** @description ARN or resource name of the cloud entry */
+            resource_id: string;
+            /** @description Status the provider reported */
+            status: string;
+            in_use: boolean;
+            first_seen_at: string;
+            last_seen_at: string;
+            /** @description false once a scan of its scope no longer found it */
+            currently_active: boolean;
+            removed_at?: string;
+        };
         CertificateItem: {
             fingerprint_sha256?: string;
             serial_number?: string;
@@ -7258,6 +7295,8 @@ export interface components {
              * @enum {string}
              */
             ownership_source?: "manual" | "cmdb" | "import" | "agent";
+            /** @description When every cloud resource this discovered certificate was found in had been deleted at the source and no endpoint served it (W38-05). Such a certificate stays listed as a record but is no longer counted as active. Omitted while anything still reports it. */
+            removed_at_source?: string;
             subject_alt_names?: string[];
             uri_sans?: string[];
             issuer_cn?: string;
@@ -8416,7 +8455,7 @@ export interface components {
             bt_min_le_key_bytes?: number;
             /** @description Policy asks for Secure-Connections-only mode */
             bt_require_sc_only?: boolean;
-            /** @description Days after which an unchanged bond is stale (default 365; 0 turns the check off) */
+            /** @description Days after which an unchanged bond is stale (default 365; 0 in a request keeps the default) */
             bt_stale_bond_days?: number;
             /** @description Age after which a local account secret is overdue for rotation (default 365) */
             account_secret_max_age_days?: number;
@@ -9298,7 +9337,7 @@ export interface components {
             resource?: string;
             principal?: string;
             certificates?: {
-                /** @description Active certificates: not revoked and not superseded by a renewal. Expiring/expired counts use the same rule. */
+                /** @description Active certificates: not revoked and not superseded by a renewal. Expiring/expired counts use the same rule. Leaves valid for 48 hours or less are left out and counted in `short_lived` instead (W24-51). */
                 total?: number;
                 /** @description Revoked certificates, reported separately from `total`. */
                 revoked?: number;
@@ -9306,6 +9345,8 @@ export interface components {
                 expired?: number;
                 /** @description Active certificates with no owner team (W22-24). Equals the `meta.total` of `GET /certificates?owner=unassigned`. */
                 unowned?: number;
+                /** @description Active leaves valid for 48 hours or less, such as service-mesh workload certificates (W24-51). They stay in the inventory and reports but are left out of `total` and the expiry counts. */
+                short_lived?: number;
                 source?: string;
             };
             discovery?: {
@@ -10184,6 +10225,55 @@ export interface operations {
         responses: {
             /** @description Chain */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCertificateCloudLocations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fingerprint: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cloud locations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            fingerprint_sha256: string;
+                            removed_at_source?: string;
+                            locations: components["schemas"]["CertificateCloudLocation"][];
+                        };
+                    };
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Outside the caller's team or tenant */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

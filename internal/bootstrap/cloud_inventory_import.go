@@ -53,6 +53,9 @@ type cloudImportSummary struct {
 	Known    int `json:"known"`    // fingerprint already in the inventory: deduplicated, linked
 	Skipped  int `json:"skipped"`  // not enough information to store honestly
 	Removed  int `json:"removed_at_source"`
+	// Retired counts certificate rows no longer reported anywhere after
+	// this sweep (removed_at_source set).
+	Retired int `json:"retired,omitempty"`
 	// MetadataOnly counts rows keyed by the synthetic fingerprint.
 	MetadataOnly int      `json:"metadata_only"`
 	Failed       []string `json:"failed,omitempty"`
@@ -298,7 +301,40 @@ func importCloudCertificates(ctx context.Context, db *sql.DB, postgres bool, ten
 			out.Removed += int(n)
 		}
 	}
+	if out.Removed > 0 {
+		n, err := retireCertificatesRemovedAtSource(ctx, db, postgres, provider, tenant, stamp)
+		if err != nil {
+			logging.Warnf("cloud inventory: retire certificates removed at source: %v", err)
+		}
+		out.Retired = n
+	}
 	return out
+}
+
+// retireCertificatesRemovedAtSource marks the discovered rows whose links this
+// sweep retired and that nothing else still reports: no active cloud link in
+// any tenant, and no endpoint serving them. A managed row is never touched,
+// and a row with another source (a network scan found it first) keeps its
+// own lifecycle. The row stays as a record; the next discovery that sees it
+// clears the mark (discoveredCertConflictUpdate*).
+func retireCertificatesRemovedAtSource(ctx context.Context, db *sql.DB, postgres bool, provider, tenant, stamp string) (int, error) {
+	q := `UPDATE certificates SET removed_at_source = ?, updated_at = ?
+WHERE source = 'discovery_cloud' AND management_state <> 'managed' AND removed_at_source IS NULL
+  AND fingerprint_sha256 IN (SELECT fingerprint_sha256 FROM certificate_cloud_resources
+                             WHERE provider = ? AND tenant = ? AND removed_at = ?)
+  AND NOT EXISTS (SELECT 1 FROM certificate_cloud_resources r
+                  WHERE r.fingerprint_sha256 = certificates.fingerprint_sha256 AND r.currently_active = ?)
+  AND NOT EXISTS (SELECT 1 FROM certificate_endpoints ce
+                  WHERE ce.certificate_fingerprint = certificates.fingerprint_sha256 AND ce.currently_active = ?)`
+	if postgres {
+		q = rebindPostgres(q)
+	}
+	res, err := db.ExecContext(ctx, q, stamp, stamp, provider, tenant, stamp, boolArg(true, postgres), boolArg(true, postgres))
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	return int(n), err
 }
 
 // linkCloudResource records where a certificate row was found. A resource

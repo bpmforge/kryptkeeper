@@ -170,7 +170,7 @@ export default function Users() {
           />
         ) : (
           <div className="overflow-x-auto rounded-xl border border-border" {...scrollableProps}>
-            <table className="min-w-[44rem] divide-y divide-border">
+            <table className="w-full min-w-[44rem] divide-y divide-border">
               <thead className="bg-background/80">
                 <tr>
                   {["Email", "Role", "Status", "Last seen", "Actions"].map(

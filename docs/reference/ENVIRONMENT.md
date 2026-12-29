@@ -19,7 +19,8 @@ port (default `8080`) — they are joined to form the listen address.
 | `KRYPTKEEPER_DB_MODE` | No | `sqlite` (default) or `postgres` |
 | `KRYPTKEEPER_DB_MAX_OPEN_CONNS` / `KRYPTKEEPER_DB_MAX_IDLE_CONNS` | No | PostgreSQL pool size per store (defaults `3` / `1`); see [deployment.md](../deployment.md) |
 | `KRYPTKEEPER_DB_DSN` / `DATABASE_URL` | If postgres | PostgreSQL connection string |
-| `KRYPTKEEPER_KEY_BACKEND` | No | `software` (default, PKCS#8), `pkcs11`, `cloudkms` (with `KRYPTKEEPER_KMS_PROVIDER=aws\|gcp\|azure`), `vault` — see [Key Storage](#key-storage) for what is tested |
+| `KRYPTKEEPER_KEY_BACKEND` | No | `software` (default, PKCS#8), `pkcs11`, `cloudkms` (with `KRYPTKEEPER_KMS_PROVIDER=aws\|gcp\|azure`), `vault` — see [Key Storage](../../README.md#key-storage) for what is tested and [CLOUD_KMS.md](../ops/CLOUD_KMS.md) for cloud keys |
+| `KRYPTKEEPER_KEY_BACKENDS` | No | Extra backends to run beside the default (comma-separated, e.g. `cloudkms,pkcs11`); each CA picks one with `key_storage_type` |
 | `KRYPTKEEPER_KEYSTORE_PASSPHRASE` | **Yes** (software keystore) | Encrypts CA private keys at rest; required by Compose and must differ from `APP_BOOTSTRAP_TOKEN` |
 | `KRYPTKEEPER_ALLOW_MISSING_CA_KEYS` | No | Recovery only: start even though an active CA has no key in the keystore (default: the hub refuses to start) |
 | `KEYSTORE_SIGNER_TTL_MINUTES` | No | Idle eviction for decrypted CA signers (default 60) |

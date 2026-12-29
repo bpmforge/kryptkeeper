@@ -210,10 +210,6 @@ func scanScopeTarget(scope string) string {
 	return payload.Target
 }
 
-// source/origin/management_state are literals, not parameters: a cert that
-// arrived via a network scan is discovered and unmanaged until someone
-// claims it — letting the columns default to 'api'/'internal'/'managed'
-// would fabricate provenance.
 // scanScopePorts pulls any custom ports out of a scan_jobs.scope envelope
 // so a requeue replays them.
 func scanScopePorts(scope string) []int {
@@ -229,6 +225,10 @@ func scanScopePorts(scope string) []int {
 	return payload.Ports
 }
 
+// source/origin/management_state are literals, not parameters: a cert that
+// arrived via a network scan is discovered and unmanaged until someone
+// claims it — letting the columns default to 'api'/'internal'/'managed'
+// would fabricate provenance.
 const discoveredCertUpsertColumns = `(fingerprint_sha256, serial_number, subject_dn, common_name,
  subject_alt_names, issuer_dn, valid_from, valid_until,
  public_key_algorithm, signature_algorithm, risk_score, risk_flags, raw_cert_b64, updated_at,
@@ -247,6 +247,8 @@ const discoveredCertUpsertColumns = `(fingerprint_sha256, serial_number, subject
 // flags) is written to certificate_endpoints instead, never here. is_ca is "leaf wins": a cert seen as a served
 // leaf anywhere stays in the leaf inventory even if another endpoint also
 // serves it as part of its chain.
+// Any discovery that sees a certificate again clears removed_at_source: the
+// cloud sweep retires a row only while nothing at all reports it.
 const discoveredCertConflictUpdateSQLite = `
     risk_score = excluded.risk_score, risk_flags = excluded.risk_flags,
     issuer_cn = COALESCE(certificates.issuer_cn, excluded.issuer_cn),
@@ -256,6 +258,7 @@ const discoveredCertConflictUpdateSQLite = `
     issuer_class = COALESCE(excluded.issuer_class, certificates.issuer_class),
     is_ca = MIN(excluded.is_ca, certificates.is_ca),
     spki_sha256 = COALESCE(certificates.spki_sha256, excluded.spki_sha256),
+    removed_at_source = NULL,
     updated_at = excluded.updated_at
 WHERE certificates.management_state <> 'managed'
 `
@@ -269,6 +272,7 @@ const discoveredCertConflictUpdatePostgres = `
     issuer_class = COALESCE(excluded.issuer_class, certificates.issuer_class),
     is_ca = (excluded.is_ca AND certificates.is_ca),
     spki_sha256 = COALESCE(certificates.spki_sha256, excluded.spki_sha256),
+    removed_at_source = NULL,
     updated_at = excluded.updated_at
 WHERE certificates.management_state <> 'managed'
 `
@@ -477,6 +481,7 @@ CREATE TABLE IF NOT EXISTS certificates (
     trust_class TEXT,
     issuer_class TEXT,
     spki_sha256 TEXT,
+    removed_at_source TEXT,
     is_ca INTEGER NOT NULL DEFAULT 0
 );`
 
@@ -546,6 +551,7 @@ CREATE TABLE IF NOT EXISTS certificates (
     trust_class TEXT,
     issuer_class TEXT,
     spki_sha256 TEXT,
+    removed_at_source TEXT,
     is_ca BOOLEAN NOT NULL DEFAULT FALSE
 );`
 
@@ -985,6 +991,7 @@ var discoveryCertMirrorUpgrades = []string{
 	"ALTER TABLE certificates ADD COLUMN trust_class TEXT",
 	"ALTER TABLE certificates ADD COLUMN issuer_class TEXT",
 	"ALTER TABLE certificates ADD COLUMN spki_sha256 TEXT",
+	"ALTER TABLE certificates ADD COLUMN removed_at_source TEXT",
 }
 
 // Trust-verdict columns differ in type by dialect (sqlite has no BOOLEAN).
@@ -1717,9 +1724,6 @@ UPDATE scan_jobs SET status = 'cancelled', error_message = ? WHERE id = ? AND st
 }
 
 func (s *sqliteDiscoveryStore) RequeueScanJob(ctx context.Context, scanJobID string, reason string) (DiscoveryScanJobActionResult, error) {
-	now := time.Now().UTC()
-	newID := fmt.Sprintf("scan-%d", now.UnixNano())
-
 	if err := requireDiscoveryJobVisible(ctx, s.db, scanJobID, "?", "?"); err != nil {
 		return DiscoveryScanJobActionResult{}, err
 	}
@@ -1731,20 +1735,20 @@ func (s *sqliteDiscoveryStore) RequeueScanJob(ctx context.Context, scanJobID str
 
 	// The copy stays in the original job's tenant even when a super-admin
 	// requeues it: whose scan this is doesn't change with who pressed retry.
-	_, err = s.db.ExecContext(ctx, `
-INSERT INTO scan_jobs (id, type, connector, scope, status, error_message, tenant)
-VALUES (?, ?, 'api', ?, 'queued', ?, ?)
-`, newID, scanType, scope, fmt.Sprintf("requeue of %s: %s", scanJobID, reason), jobTenant)
+	// It runs through CreateScan with the original target and ports: a row
+	// inserted as 'queued' had no runner and sat there until a restart
+	// failed it, and the ports were lost.
+	created, err := s.CreateScan(withDiscoveryTenant(ctx, jobTenant), scanType, scanScopeTarget(scope), scanScopePorts(scope))
 	if err != nil {
 		return DiscoveryScanJobActionResult{}, err
 	}
 
 	return DiscoveryScanJobActionResult{
 		PreviousID: scanJobID,
-		ScanJobID:  newID,
+		ScanJobID:  created.ID,
 		Status:     "queued",
 		Reason:     reason,
-		QueuedAt:   now.Format(time.RFC3339),
+		QueuedAt:   created.QueuedAt,
 	}, nil
 }
 
@@ -2305,9 +2309,6 @@ UPDATE scan_jobs SET status = 'cancelled', error_message = $1 WHERE id = $2 AND 
 }
 
 func (s *postgresDiscoveryStore) RequeueScanJob(ctx context.Context, scanJobID string, reason string) (DiscoveryScanJobActionResult, error) {
-	now := time.Now().UTC()
-	newID := fmt.Sprintf("scan-%d", now.UnixNano())
-
 	if err := requireDiscoveryJobVisible(ctx, s.db, scanJobID, "$1", "$2"); err != nil {
 		return DiscoveryScanJobActionResult{}, err
 	}
@@ -2319,20 +2320,20 @@ func (s *postgresDiscoveryStore) RequeueScanJob(ctx context.Context, scanJobID s
 
 	// The copy stays in the original job's tenant even when a super-admin
 	// requeues it: whose scan this is doesn't change with who pressed retry.
-	_, err = s.db.ExecContext(ctx, `
-INSERT INTO scan_jobs (id, type, connector, scope, status, error_message, tenant)
-VALUES ($1, $2, 'api', $3, 'queued', $4, $5)
-`, newID, scanType, scope, fmt.Sprintf("requeue of %s: %s", scanJobID, reason), jobTenant)
+	// It runs through CreateScan with the original target and ports: a row
+	// inserted as 'queued' had no runner and sat there until a restart
+	// failed it, and the ports were lost.
+	created, err := s.CreateScan(withDiscoveryTenant(ctx, jobTenant), scanType, scanScopeTarget(scope), scanScopePorts(scope))
 	if err != nil {
 		return DiscoveryScanJobActionResult{}, err
 	}
 
 	return DiscoveryScanJobActionResult{
 		PreviousID: scanJobID,
-		ScanJobID:  newID,
+		ScanJobID:  created.ID,
 		Status:     "queued",
 		Reason:     reason,
-		QueuedAt:   now.Format(time.RFC3339),
+		QueuedAt:   created.QueuedAt,
 	}, nil
 }
 

@@ -8,6 +8,40 @@ Kryptkeeper adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-28
+
+Release notes: [docs/release/RELEASE_NOTES_v2.1.2.md](docs/release/RELEASE_NOTES_v2.1.2.md).
+
+### Fixed
+
+- The web console image `ghcr.io/bpmforge/kryptkeeper-dashboard` is published. 2.1.1 meant to publish it, but the build failed: the public OpenAPI spec listed the Git provider `forge` as `forge`, so the console's generated types no longer matched its code. The public spec names `forge` again. The five-minute demo and the Helm chart's `dashboard.enabled` pull this image.
+
+## [2.1.1] - 2026-12-28
+
+Release notes: [docs/release/RELEASE_NOTES_v2.1.1.md](docs/release/RELEASE_NOTES_v2.1.1.md).
+
+### Added
+
+- The five-minute demo fills the crypto estate pages. `kryptkeeper demo seed` scans a small sample repository with the real scanner and uploads the result (12 findings, including a private key it generates on the spot and never stores), and the try-it compose file adds an OpenBao server in dev mode that the seeder connects as a read-only source (3 transit keys, 3 KV secrets, findings for memory storage, one unseal key and no audit device). `demo reset` removes both. The OpenBao settings come from environment variables, so an older seeder image ignores them.
+- First-run screen offers "See what I already have" (scan the network, connect a cloud account or Vault, scan a repository) next to the CA setup wizard, plus a skip.
+- Crypto estate > Policy edits the crypto policy in the console: standard profile, key and secret age limits, customer-managed keys, host encryption and Bluetooth thresholds. pki-admin edits; other roles read it.
+- Alert rules can go to a notify plugin: the rule form offers enabled notify plugins and API-token credentials and builds the `<plugin>/<credential>` target.
+- The certificate page shows where cloud scans found a certificate (provider, account or vault, region, resource), from the new `GET /api/v1/certificates/{fingerprint}/cloud-locations`.
+
+### Changed
+
+- Navigation: the crypto estate group sits under Certificates instead of near the bottom, groups fold, and only Today, Certificates and Crypto estate start open. The group holding the current page always stays open, and the choice is remembered. Machine Identities and SPIFFE moved to Access; Key Management to Certificates. Cloud Keys is now Keys, since it lists Vault and OpenBao keys too.
+- The dashboard risk gauge's word follows the worst finding: one critical certificate makes it "high", one high finding "elevated", whatever the average score. Live activity shows readable text ("PQC wave member added") instead of raw audit codes.
+- A discovered cloud certificate whose every cloud entry was deleted, and that no endpoint serves, is retired: it stays listed as "Removed at the source" but no longer counts as active (migration 000415). Any scan that finds it again brings it back.
+- Dashboard counts leave out leaves valid for 48 hours or less, such as service-mesh workload certificates, and the Active Certs tile says how many (`certificates.short_lived`). They stay in the inventory and reports.
+- The sidebar shows the signed-in user above the role; the first wizard step no longer grabs focus on load; Migration names its sources as the vendors do ("Microsoft AD CS"); the 404 page has a heading; the Users table spans its panel; report schedule tables scroll on phones; an uploaded repository's source reads "Updated by code scans" rather than waiting for a refresh.
+
+### Fixed
+
+- Releases now publish and sign the web console image `ghcr.io/bpmforge/kryptkeeper-dashboard` (and move its `latest`). The five-minute demo and the Helm chart's `dashboard.enabled` pull it, but no release had published it, so a public pull was denied; until the next release, build it with `deploy/try/compose.build.yaml`.
+- Docs that no longer matched the product: the 2.1.0 release notes now list ML-DSA on `crypto/mldsa` and ML-DSA CA keys in AWS KMS (unit-tested only, now in the preview register); `CLOUD_KMS.md` named a `cloudkms-*` backend value that does not exist and had no ML-DSA row; the README lists the proven RDP and SQL Server install modes; the website said Windows templates can be limited to AD groups (planned for 2.2); the roadmap dropped rows that shipped and moved open rows off released versions; version examples moved to 2.1.0.
+- Retrying a scan now runs it. The retry used to add a "queued" job that nothing picked up (a restart later marked it failed), and it dropped the scan's custom ports; it now runs at once with the original target and ports.
+
 ## [2.1.0] - 2026-12-18
 
 Release notes: [docs/release/RELEASE_NOTES_v2.1.0.md](docs/release/RELEASE_NOTES_v2.1.0.md).
@@ -19,16 +53,13 @@ Release notes: [docs/release/RELEASE_NOTES_v2.1.0.md](docs/release/RELEASE_NOTES
 ### Changed
 
 - The README leads with a demo, a five-minute try-it and who Kryptkeeper is for.
+- ML-DSA keys run on Go's standard `crypto/mldsa` and are stored as their 32-byte seed. On a build with the Go FIPS module v1.26.0, `GODEBUG=fips140=only` now allows ML-DSA. Builds on module v1.0.0 (the FIPS image today) fall back to CIRCL as before. ML-DSA keys created before this release keep working on CIRCL; rotate them to move them to the new form (D-391).
 
 ### Fixed
 
 - Discovery counted only X25519MLKEM768 as ML-KEM. A TLS server that negotiated SecP256r1MLKEM768, SecP384r1MLKEM1024 or ML-KEM-1024 showed as classical with a `CurveID(0x...)` group; the probe now names and offers all four, so CNSA 2.0 servers that take ML-KEM-1024 only are reached.
 - `VALIDITY_EXCEEDS_200_DAYS` started on 2027-03-15, a year late: CA/B Forum SC-081v3's 200-day maximum applies from 2026-03-15. It now does, and the new `VALIDITY_EXCEEDS_100_DAYS` (15 points) applies from 2027-03-15 to certificates of 101 to 200 days. Risk scores rise for certificates valid longer than 200 days.
 - Post-quantum guidance followed draft and superseded documents. The Algorithm Sunset page cited SP 800-131A rev. 3 and NIST IR 8413 and recommended RSA-3072 or P-256 for RSA-2048 and P-224; it now follows the final NIST IR 8547 (every RSA and ECC size deprecated after 2030, disallowed after 2035) and recommends ML-DSA.
-
-### Changed
-
-- ML-DSA keys run on Go's standard `crypto/mldsa` and are stored as their 32-byte seed. On a build with the Go FIPS module v1.26.0, `GODEBUG=fips140=only` now allows ML-DSA. Builds on module v1.0.0 (the FIPS image today) fall back to CIRCL as before. ML-DSA keys created before this release keep working on CIRCL; rotate them to move them to the new form (D-391).
 
 ### Added
 
